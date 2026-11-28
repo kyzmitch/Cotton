@@ -15,7 +15,7 @@ public enum AddedTabPosition: Int, CaseIterable, Sendable {
     case afterSelected = 1
 }
 
-public enum TabAddSpeed {
+public enum TabAddSpeed: Sendable {
     case immediately
     case after(DispatchTimeInterval)
 }

@@ -34,7 +34,7 @@ extension CommandExecutionData {
     /// should assign the returned entry first, then await via `loadOrJoin`.
     public func startingOrJoiningLoad(
         operation: @escaping @Sendable () async throws -> Output
-    ) -> (entry: Self, task: Task<Output, E>?) {
+    ) -> (entry: Self, task: InProgressTask<Output, E>?) {
         switch self {
         case .inProgress(let task):
             return (self, task)
@@ -43,43 +43,17 @@ extension CommandExecutionData {
             case .success:
                 return (self, nil)
             case .failure:
-                let task = makeLoadTask(operation)
+                let task = InProgressTask<Output, E>(operation)
                 return (.inProgress(task), task)
             }
         case .notStarted, .started:
-            let task = makeLoadTask(operation)
+            let task = InProgressTask<Output, E>(operation)
             return (.inProgress(task), task)
         }
     }
 }
 
-extension CommandExecutionData {
-    /// Swift only exposes throwing `Task` initializers when `Failure == Error`.
-    /// `CommandExecutionData.inProgress` stores `Task<Output, E>`, so this bridges
-    /// a throwing unstructured task into that associated type.
-    public static func makeInProgressTask(
-        _ operation: @escaping @Sendable () async throws -> Output
-    ) -> Task<Output, E> {
-        let erasing = Task<Output, Error> {
-            do {
-                return try await operation()
-            } catch let error as E {
-                throw error
-            } catch {
-                throw E(zombyInstance: true)
-            }
-        }
-        return unsafeBitCast(erasing, to: Task<Output, E>.self)
-    }
-}
-
 private extension CommandExecutionData {
-    func makeLoadTask(
-        _ operation: @escaping @Sendable () async throws -> Output
-    ) -> Task<Output, E> {
-        Self.makeInProgressTask(operation)
-    }
-
     func cachedSuccessValue() throws -> Output {
         guard
             case let .finished(output) = self,
@@ -91,21 +65,15 @@ private extension CommandExecutionData {
     }
 
     mutating func awaitAndPromote(
-        _ task: Task<Output, E>
+        _ task: InProgressTask<Output, E>
     ) async throws -> Output {
-        do {
+        do throws(E) {
             let value = try await task.value
             self = .finished(output: .success(value))
             return value
-        } catch is CancellationError where Task.isCancelled {
-            throw CancellationError()
-        } catch let error as E {
+        } catch {
             self = .finished(output: .failure(error))
             throw error
-        } catch {
-            let wrapped = E(zombyInstance: true)
-            self = .finished(output: .failure(wrapped))
-            throw wrapped
         }
     }
 }

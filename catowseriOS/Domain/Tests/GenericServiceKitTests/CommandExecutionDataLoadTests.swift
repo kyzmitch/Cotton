@@ -190,4 +190,23 @@ struct CommandExecutionDataLoadTests {
         }
         #expect(value == 3)
     }
+
+    @Test func nonDomainFailureIsStoredAsZombyInstance() async throws {
+        struct UnrelatedError: Error {}
+        let cache = LoadCache()
+        do {
+            _ = try await cache.loadOrJoin {
+                throw UnrelatedError()
+            }
+            Issue.record("Expected the load to fail")
+        } catch let error as TestKitError {
+            #expect(error == .zombyInstance)
+        }
+        guard case .finished(let output) = await cache.snapshot(),
+              case .failure(let stored) = output else {
+            Issue.record("Expected .finished(.failure) for a non-domain error")
+            return
+        }
+        #expect(stored == .zombyInstance)
+    }
 }

@@ -147,6 +147,44 @@ struct TabsDataServiceCacheTests {
         #expect(tabs.map(\.id) == [added.id])
         #expect(!tabs.contains(where: { $0.id == existing.id }))
     }
+
+    @Test func delayedAddNotificationDoesNotHoldMutationLock() async throws {
+        let existing = CoreBrowser.Tab(contentType: .blank)
+        let repository = FakeTabsRepository(tabs: [existing], selectedTabId: existing.id)
+        let positioning = FakeTabsStates(addSpeed: .after(.seconds(30)))
+        let service = await TabsDataService(repository, positioning, nil)
+        let gate = AsyncGate()
+        await repository.setAddGate(gate)
+        let added = CoreBrowser.Tab(contentType: .blank)
+        let addCompletion = CompletionFlag()
+
+        let add = Task {
+            let data = await service.sendCommand(.addTab(added, select: true), nil)
+            await addCompletion.markDone()
+            return data
+        }
+        await gate.waitForEntry()
+        async let select = service.sendCommand(.selectTab(existing), nil)
+        await gate.open()
+        let selectData = await select
+
+        #expect(await !addCompletion.isDone)
+        #expect(try finishedIdentifier(selectData.selectedTabId) == existing.id)
+        add.cancel()
+        let addData = await add.value
+        #expect(try finishedIndex(addData.tabAdded) == 1)
+        #expect(try finishedTabs(addData.allTabs).map(\.id) == [existing.id, added.id])
+        let finalData = await service.sendCommand(.getSelectedTabId, nil)
+        #expect(try finishedIdentifier(finalData.selectedTabId) == existing.id)
+    }
+}
+
+private actor CompletionFlag {
+    private(set) var isDone = false
+
+    func markDone() {
+        isDone = true
+    }
 }
 
 private func finishedTabs(_ data: AllTabsData) throws -> [CoreBrowser.Tab] {

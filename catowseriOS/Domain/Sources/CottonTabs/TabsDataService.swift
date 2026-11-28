@@ -198,6 +198,7 @@ private extension TabsDataService {
             _ = try await fetchAllTabs()
         } catch {
             // Failure is already stored on `allTabs` / `tabsCount`.
+            CottonLogger.tabs.debug("Failed to fetch all tabs: \(error)")
         }
         return serviceData
     }
@@ -206,15 +207,20 @@ private extension TabsDataService {
         _ tab: CoreBrowser.Tab,
         select: Bool
     ) async -> TabsServiceData {
-        await waitThenRunMutation {
+        let (data, delayedNotification) = await waitThenRunMutation {
             await self.performAddTab(tab, select: select)
         }
+        // Waiting for the add animation must not hold the mutation lock.
+        if let delayedNotification {
+            await notifyObserversAfterDelay(delayedNotification)
+        }
+        return data
     }
 
     func performAddTab(
         _ tab: CoreBrowser.Tab,
         select: Bool
-    ) async -> TabsServiceData {
+    ) async -> (TabsServiceData, DelayedTabAddedNotification?) {
         let positionType = await positioning.addPosition
         var tabs: [CoreBrowser.Tab]
         let selectedTabIdentifier: CoreBrowser.Tab.ID
@@ -223,10 +229,10 @@ private extension TabsDataService {
             selectedTabIdentifier = await resolvedSelectedTabId()
         } catch let error as TabsListError {
             serviceData.tabAdded = .finished(output: .failure(error))
-            return serviceData
+            return (serviceData, nil)
         } catch {
             serviceData.tabAdded = .finished(output: .failure(.noAnyTabs))
-            return serviceData
+            return (serviceData, nil)
         }
         let newIndex = positionType.addTab(tab, to: &tabs, selectedTabIdentifier)
         if observingType.isSystemObservation {
@@ -236,16 +242,20 @@ private extension TabsDataService {
         }
         do {
             let addedTab = try await tabsRepository.add(tab, select: select)
-            await handleTabAdded(addedTab, index: newIndex, select: select)
             serviceData.tabAdded = .finished(output: .success(newIndex))
             // update state with new tabs array (+ 1 new tab)
             serviceData.allTabs = .finished(output: .success(tabs))
+            if select {
+                serviceData.selectedTabId = .finished(output: .success(addedTab.id))
+            }
+            let delayedNotification = await handleTabAdded(addedTab, index: newIndex, select: select)
+            return (serviceData, delayedNotification)
         } catch {
             // It doesn't matter, on view level it must be added right away
             CottonLogger.tabs.error("Failed to add this tab to cache: \(error)")
             serviceData.tabAdded = .finished(output: .failure(.repositoryFailure(error as NSError)))
+            return (serviceData, nil)
         }
-        return serviceData
     }
 
     func handleCloseTabCommand(_ tab: CoreBrowser.Tab) async -> TabsServiceData {
@@ -575,49 +585,60 @@ extension TabsDataService: TabsSubject {
 // MARK: - private functions
 
 private extension TabsDataService {
+    /// Notifies observers right away, or returns the notification to deliver
+    /// after the configured delay once the mutation lock is released.
     func handleTabAdded(
         _ tab: CoreBrowser.Tab,
         index: Int,
         select: Bool
-    ) async {
-        /// can select new tab only after adding it, this is because corresponding view should be in the list
+    ) async -> DelayedTabAddedNotification? {
         switch positioning.addSpeed {
         case .immediately:
-            removeWeakObserversIfNeeded()
-            for observer in tabObservers {
-                await observer.tabDidAdd(tab, at: index)
-            }
-            if select {
-                serviceData.selectedTabId = .finished(output: .success(tab.id))
-                if observingType.isSystemObservation {
-                    await notifyAboutNewSelectedTab(tab.id)
-                } else {
-                    selectedTabIdInput.yield(tab.id)
-                }
-            }
+            await notifyObserversAboutAddedTab(tab, index: index, select: select)
+            return nil
         case .after(let interval):
-            do {
-                if #available(iOS 16, *) {
-                    try await Task.sleep(for: interval.dispatchValue)
+            return DelayedTabAddedNotification(tab: tab, select: select, interval: interval)
+        }
+    }
 
-                } else {
-                    try await Task.sleep(nanoseconds: interval.inNanoseconds)
-                }
-                removeWeakObserversIfNeeded()
-                for observer in tabObservers {
-                    await observer.tabDidAdd(tab, at: index)
-                }
-                if select {
-                    serviceData.selectedTabId = .finished(output: .success(tab.id))
-                    if observingType.isSystemObservation {
-                        await notifyAboutNewSelectedTab(tab.id)
-                    } else {
-                        selectedTabIdInput.yield(tab.id)
-                    }
-                }
-            } catch {
-                CottonLogger.tabs.error("Failed to wait before adding a new tab: \(error)")
+    func notifyObserversAfterDelay(_ notification: DelayedTabAddedNotification) async {
+        do {
+            if #available(iOS 16, *) {
+                try await Task.sleep(for: notification.interval.dispatchValue)
+            } else {
+                try await Task.sleep(nanoseconds: notification.interval.inNanoseconds)
             }
+        } catch {
+            CottonLogger.tabs.error("Failed to wait before adding a new tab: \(error)")
+            return
+        }
+        // Other mutations may have run during the delay: skip a tab closed meanwhile,
+        // use its current index, and don't override a selection made meanwhile.
+        let tabId = notification.tab.id
+        guard let tabTuple = (try? await resolvedAllTabs())?.element(by: tabId) else {
+            return
+        }
+        let select = notification.select && selectedTabIdentifier == tabId
+        await notifyObserversAboutAddedTab(tabTuple.tab, index: tabTuple.index, select: select)
+    }
+
+    /// can select new tab only after adding it, this is because corresponding view should be in the list
+    func notifyObserversAboutAddedTab(
+        _ tab: CoreBrowser.Tab,
+        index: Int,
+        select: Bool
+    ) async {
+        removeWeakObserversIfNeeded()
+        for observer in tabObservers {
+            await observer.tabDidAdd(tab, at: index)
+        }
+        guard select else {
+            return
+        }
+        if observingType.isSystemObservation {
+            await notifyAboutNewSelectedTab(tab.id)
+        } else {
+            selectedTabIdInput.yield(tab.id)
         }
     }
 
@@ -678,15 +699,16 @@ private extension TabsDataService {
                 throw TabsListError.repositoryFailure(error as NSError)
             }
         }
+        // `loadOrJoin` mutates a local copy across its await, so publish `.inProgress`
+        // on `allTabs` and `tabsCount` first; reentrant callers then join this load,
+        // and `loadOrJoin` below joins the same task instead of starting another.
         let (next, task) = serviceData.allTabs.startingOrJoiningLoad(operation: operation)
         serviceData.allTabs = next
         if let task {
-            serviceData.tabsCount = .inProgress(
-                CommandExecutionData<Void, Int, TabsListError>.makeInProgressTask {
-                    let loadedTabs = try await task.value
-                    return loadedTabs.count
-                }
-            )
+            serviceData.tabsCount = .inProgress(InProgressTask {
+                let loadedTabs = try await task.value
+                return loadedTabs.count
+            })
         }
         var allTabs = serviceData.allTabs
         do {
@@ -716,6 +738,8 @@ private extension TabsDataService {
                 return fallback
             }
         }
+        // Publish `.inProgress` before awaiting so reentrant callers join this load
+        // (see `fetchAllTabs`).
         let (next, _) = serviceData.selectedTabId.startingOrJoiningLoad(operation: operation)
         serviceData.selectedTabId = next
         var selectedTabId = serviceData.selectedTabId
@@ -783,9 +807,9 @@ private extension TabsDataService {
         }
     }
 
-    func waitThenRunMutation(
-        _ work: () async -> TabsServiceData
-    ) async -> TabsServiceData {
+    func waitThenRunMutation<Output>(
+        _ work: () async -> Output
+    ) async -> Output {
         while case .inProgress(let existing) = mutationLock {
             _ = try? await existing.value
         }
@@ -873,15 +897,22 @@ private extension AddedTabPosition {
     }
 }
 
+/// Observer notification about an added tab, delivered after `interval`.
+private struct DelayedTabAddedNotification {
+    let tab: CoreBrowser.Tab
+    let select: Bool
+    let interval: DispatchTimeInterval
+}
+
 /// Signals completion of one mutation so waiters can start the next.
 private final class MutationLockGate: @unchecked Sendable {
-    let task: Task<Void, TabsListError>
+    let task: InProgressTask<Void, TabsListError>
     private let continuation: AsyncStream<Void>.Continuation
 
     init() {
         let (stream, continuation) = AsyncStream<Void>.makeStream()
         self.continuation = continuation
-        self.task = CommandExecutionData<Void, Void, TabsListError>.makeInProgressTask {
+        self.task = InProgressTask {
             for await _ in stream {
                 break
             }
