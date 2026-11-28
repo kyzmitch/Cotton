@@ -6,10 +6,12 @@
 //  Copyright © 2019 Cotton (former Catowser). All rights reserved.
 //
 
+import AutoMockable
 import CoreBrowser
 import GenericServiceKit
 import Foundation
 import CottonDependencyAssembly
+import CottonLogs
 
 /// Tabs list data service which can be used as a subject for observers.
 actor TabsDataService: TabsDataServiceProtocol {
@@ -38,6 +40,8 @@ actor TabsDataService: TabsDataServiceProtocol {
     private let observingType: ObservingApiType
     /// Service data
     public var serviceData: ServiceData
+    /// Shared wait-then-start lock for every mutation that writes `allTabs` / `selectedTabId`.
+    private var mutationLock: CommandExecutionData<Void, Void, TabsListError> = .notStarted
 
     /// tabs computed property
     var tabs: [CoreBrowser.Tab] {
@@ -105,7 +109,7 @@ actor TabsDataService: TabsDataServiceProtocol {
             try await fetchTabs()
         } catch {
             if ProcessInfo.unitTesting {
-                print("Failed to init tabs data service: \(error)")
+                CottonLogger.tabs.fault("Failed to init tabs data service: \(error)")
             } else {
                 fatalError("Failed to init tabs data service: \(error)")
             }
@@ -122,7 +126,7 @@ actor TabsDataService: TabsDataServiceProtocol {
         case .getSelectedTabId:
             return handleSelectedTabIdCommand()
         case .getAllTabs:
-            return handleFetchAllTabsCommand()
+            return await handleFetchAllTabsCommand()
         case .addTab(let value, let select):
             return await handleAddTabCommand(value, select: select)
         case .closeTab(let value):
@@ -189,7 +193,13 @@ private extension TabsDataService {
         return serviceData
     }
 
-    func handleFetchAllTabsCommand() -> TabsServiceData {
+    func handleFetchAllTabsCommand() async -> TabsServiceData {
+        do {
+            _ = try await fetchAllTabs()
+        } catch {
+            // Failure is already stored on `allTabs` / `tabsCount`.
+            CottonLogger.tabs.debug("Failed to fetch all tabs: \(error)")
+        }
         return serviceData
     }
 
@@ -197,15 +207,32 @@ private extension TabsDataService {
         _ tab: CoreBrowser.Tab,
         select: Bool
     ) async -> TabsServiceData {
+        let (data, delayedNotification) = await waitThenRunMutation {
+            await self.performAddTab(tab, select: select)
+        }
+        // Waiting for the add animation must not hold the mutation lock.
+        if let delayedNotification {
+            await notifyObserversAfterDelay(delayedNotification)
+        }
+        return data
+    }
+
+    func performAddTab(
+        _ tab: CoreBrowser.Tab,
+        select: Bool
+    ) async -> (TabsServiceData, DelayedTabAddedNotification?) {
         let positionType = await positioning.addPosition
-        guard
-            case let .finished(allTabsValue) = serviceData.allTabs,
-            case var .success(tabs) = allTabsValue,
-            case let .finished(selectedTabValue) = serviceData.selectedTabId,
-            case let .success(selectedTabIdentifier) = selectedTabValue
-        else {
+        var tabs: [CoreBrowser.Tab]
+        let selectedTabIdentifier: CoreBrowser.Tab.ID
+        do {
+            tabs = try await resolvedAllTabs()
+            selectedTabIdentifier = await resolvedSelectedTabId()
+        } catch let error as TabsListError {
+            serviceData.tabAdded = .finished(output: .failure(error))
+            return (serviceData, nil)
+        } catch {
             serviceData.tabAdded = .finished(output: .failure(.noAnyTabs))
-            return serviceData
+            return (serviceData, nil)
         }
         let newIndex = positionType.addTab(tab, to: &tabs, selectedTabIdentifier)
         if observingType.isSystemObservation {
@@ -215,20 +242,31 @@ private extension TabsDataService {
         }
         do {
             let addedTab = try await tabsRepository.add(tab, select: select)
-            await handleTabAdded(addedTab, index: newIndex, select: select)
             serviceData.tabAdded = .finished(output: .success(newIndex))
             // update state with new tabs array (+ 1 new tab)
             serviceData.allTabs = .finished(output: .success(tabs))
+            if select {
+                serviceData.selectedTabId = .finished(output: .success(addedTab.id))
+            }
+            let delayedNotification = await handleTabAdded(addedTab, index: newIndex, select: select)
+            return (serviceData, delayedNotification)
         } catch {
             // It doesn't matter, on view level it must be added right away
-            print("Failed to add this tab to cache: \(error)")
+            CottonLogger.tabs.error("Failed to add this tab to cache: \(error)")
             serviceData.tabAdded = .finished(output: .failure(.repositoryFailure(error as NSError)))
+            return (serviceData, nil)
         }
-        return serviceData
     }
 
     func handleCloseTabCommand(_ tab: CoreBrowser.Tab) async -> TabsServiceData {
+        await waitThenRunMutation {
+            await self.performCloseTab(tab)
+        }
+    }
+
+    func performCloseTab(_ tab: CoreBrowser.Tab) async -> TabsServiceData {
         do {
+            _ = try await resolvedAllTabs()
             let removedTabs = try await tabsRepository.remove(tabs: [tab])
             guard let removedTab = removedTabs.first else {
                 throw TabsListError.failToRemoveTab
@@ -236,9 +274,12 @@ private extension TabsDataService {
             try await handleCachedTabRemove(removedTab)
             // Selection after close is owned by CloseTabUseCase; service only persists removal.
             serviceData.tabClosed = .finished(output: .success(nil))
+        } catch let error as TabsListError {
+            CottonLogger.tabs.error("Failure to remove tab from cache: \(error)")
+            serviceData.tabClosed = .finished(output: .failure(error))
         } catch {
             // tab view should be removed immediately on view level anyway
-            print("Failure to remove tab from cache: \(error)")
+            CottonLogger.tabs.error("Failure to remove tab from cache: \(error)")
             serviceData.tabClosed = .finished(
                 output: .failure(.repositoryFailure(error as NSError))
             )
@@ -247,10 +288,19 @@ private extension TabsDataService {
     }
 
     func handleCloseTabWithIdCommand(_ tabId: Tab.ID) async -> TabsServiceData {
-        guard
-            case let .finished(allTabsValue) = serviceData.allTabs,
-            case let .success(tabs) = allTabsValue
-        else {
+        await waitThenRunMutation {
+            await self.performCloseTabWithId(tabId)
+        }
+    }
+
+    func performCloseTabWithId(_ tabId: Tab.ID) async -> TabsServiceData {
+        let tabs: [CoreBrowser.Tab]
+        do {
+            tabs = try await resolvedAllTabs()
+        } catch let error as TabsListError {
+            serviceData.tabClosed = .finished(output: .failure(error))
+            return serviceData
+        } catch {
             serviceData.tabClosed = .finished(output: .failure(.noAnyTabs))
             return serviceData
         }
@@ -259,15 +309,24 @@ private extension TabsDataService {
             serviceData.tabClosed = .finished(output: .success(tabId))
             return serviceData
         }
-        return await handleCloseTabCommand(tabToRemove)
+        return await performCloseTab(tabToRemove)
     }
 
     func handleCloseAllCommand() async -> TabsServiceData {
+        await waitThenRunMutation {
+            await self.performCloseAll()
+        }
+    }
+
+    func performCloseAll() async -> TabsServiceData {
         let contentState = await positioning.contentState
-        guard
-            case let .finished(allTabsValue) = serviceData.allTabs,
-            case let .success(tabsCopy) = allTabsValue
-        else {
+        let tabsCopy: [CoreBrowser.Tab]
+        do {
+            tabsCopy = try await resolvedAllTabs()
+        } catch let error as TabsListError {
+            serviceData.allTabsClosed = .finished(output: .failure(error))
+            return serviceData
+        } catch {
             serviceData.allTabsClosed = .finished(output: .failure(.noAnyTabs))
             return serviceData
         }
@@ -293,7 +352,7 @@ private extension TabsDataService {
             serviceData.allTabs = .finished(output: .success([tab]))
         } catch {
             // tab view should be removed immediately on view level anyway
-            print("Failure to remove tab and reset to one tab: \(error)")
+            CottonLogger.tabs.error("Failure to remove tab and reset to one tab: \(error)")
         }
         let void: Void = ()
         serviceData.allTabsClosed = .finished(output: .success(void))
@@ -302,18 +361,18 @@ private extension TabsDataService {
     }
 
     func handleSelectTabCommand(_ tab: CoreBrowser.Tab) async -> TabsServiceData {
-        guard
-            case let .finished(selectedTabValue) = serviceData.selectedTabId,
-            case let .success(selectedTabIdentifier) = selectedTabValue
-        else {
-            serviceData.tabSelected = .finished(output: .failure(.selectedNotFound))
-            return serviceData
+        await waitThenRunMutation {
+            await self.performSelectTab(tab)
         }
+    }
+
+    func performSelectTab(_ tab: CoreBrowser.Tab) async -> TabsServiceData {
+        let selectedTabIdentifier = await resolvedSelectedTabId()
         do {
             let identifier = try await tabsRepository.select(tab: tab)
             let void: Void = ()
             guard identifier != selectedTabIdentifier else {
-                print("Tab is already selected")
+                CottonLogger.tabs.warning("Tab is already selected")
                 serviceData.tabSelected = .finished(output: .success(void))
                 return serviceData
             }
@@ -325,7 +384,7 @@ private extension TabsDataService {
                 selectedTabIdInput.yield(identifier)
             }
         } catch {
-            print("Failed to select tab with id \(tab.id) \(error)")
+            CottonLogger.tabs.error("Failed to select tab with id \(tab.id) \(error)")
             serviceData.tabSelected = .finished(output: .failure(.repositoryFailure(error as NSError)))
         }
         return serviceData
@@ -334,17 +393,22 @@ private extension TabsDataService {
     func handleReplaceTabContentCommand(
         _ tabContent: CoreBrowser.Tab.ContentType
     ) async -> TabsServiceData {
-        guard
-            case let .finished(selectedTabValue) = serviceData.selectedTabId,
-            case let .success(selectedTabIdentifier) = selectedTabValue
-        else {
-            serviceData.tabContentReplaced = .finished(output: .failure(.selectedNotFound))
-            return serviceData
+        await waitThenRunMutation {
+            await self.performReplaceTabContent(tabContent)
         }
-        guard
-            case let .finished(allTabsValue) = serviceData.allTabs,
-            case var .success(tabs) = allTabsValue
-        else {
+    }
+
+    func performReplaceTabContent(
+        _ tabContent: CoreBrowser.Tab.ContentType
+    ) async -> TabsServiceData {
+        let selectedTabIdentifier = await resolvedSelectedTabId()
+        var tabs: [CoreBrowser.Tab]
+        do {
+            tabs = try await resolvedAllTabs()
+        } catch let error as TabsListError {
+            serviceData.tabContentReplaced = .finished(output: .failure(error))
+            return serviceData
+        } catch {
             serviceData.tabContentReplaced = .finished(output: .failure(.noAnyTabs))
             return serviceData
         }
@@ -378,29 +442,32 @@ private extension TabsDataService {
             serviceData.tabContentReplaced = .finished(output: .success(void))
             return serviceData
         } catch {
-            print("Failed to update tab content to storage \(error)")
+            CottonLogger.tabs.error("Failed to update tab content to storage \(error)")
             serviceData.tabContentReplaced = .finished(output: .failure(.repositoryFailure(error as NSError)))
             return serviceData
         }
     }
 
     func handleUpdateSelectedTabPreviewCommand(_ image: Data?) async -> TabsServiceData {
-        guard
-            case let .finished(selectedTabValue) = serviceData.selectedTabId,
-            case let .success(selectedTabIdentifier) = selectedTabValue
-        else {
-            serviceData.tabContentReplaced = .finished(output: .failure(.selectedNotFound))
-            return serviceData
+        await waitThenRunMutation {
+            await self.performUpdateSelectedTabPreview(image)
         }
+    }
+
+    func performUpdateSelectedTabPreview(_ image: Data?) async -> TabsServiceData {
+        let selectedTabIdentifier = await resolvedSelectedTabId()
         let defaultValue = positioning.defaultSelectedTabId
         guard selectedTabIdentifier != defaultValue else {
             serviceData.tabPreviewUpdated = .finished(output: .failure(.onlyDefaultTabPresent))
             return serviceData
         }
-        guard
-            case let .finished(allTabsValue) = serviceData.allTabs,
-            case var .success(tabs) = allTabsValue
-        else {
+        var tabs: [CoreBrowser.Tab]
+        do {
+            tabs = try await resolvedAllTabs()
+        } catch let error as TabsListError {
+            serviceData.tabPreviewUpdated = .finished(output: .failure(error))
+            return serviceData
+        } catch {
             serviceData.tabPreviewUpdated = .finished(output: .failure(.noAnyTabs))
             return serviceData
         }
@@ -409,10 +476,6 @@ private extension TabsDataService {
             return serviceData
         }
         var tab = tabTuple.tab
-        guard let tabTuple = tabs.element(by: selectedTabIdentifier) else {
-            serviceData.tabPreviewUpdated = .finished(output: .failure(.selectedNotFound))
-            return serviceData
-        }
         let tabIndex = tabTuple.index
         if case .site = tab.contentType, image == nil {
             serviceData.tabPreviewUpdated = .finished(output: .failure(.wrongTabContent))
@@ -522,49 +585,60 @@ extension TabsDataService: TabsSubject {
 // MARK: - private functions
 
 private extension TabsDataService {
+    /// Notifies observers right away, or returns the notification to deliver
+    /// after the configured delay once the mutation lock is released.
     func handleTabAdded(
         _ tab: CoreBrowser.Tab,
         index: Int,
         select: Bool
-    ) async {
-        /// can select new tab only after adding it, this is because corresponding view should be in the list
+    ) async -> DelayedTabAddedNotification? {
         switch positioning.addSpeed {
         case .immediately:
-            removeWeakObserversIfNeeded()
-            for observer in tabObservers {
-                await observer.tabDidAdd(tab, at: index)
-            }
-            if select {
-                serviceData.selectedTabId = .finished(output: .success(tab.id))
-                if observingType.isSystemObservation {
-                    await notifyAboutNewSelectedTab(tab.id)
-                } else {
-                    selectedTabIdInput.yield(tab.id)
-                }
-            }
+            await notifyObserversAboutAddedTab(tab, index: index, select: select)
+            return nil
         case .after(let interval):
-            do {
-                if #available(iOS 16, *) {
-                    try await Task.sleep(for: interval.dispatchValue)
+            return DelayedTabAddedNotification(tab: tab, select: select, interval: interval)
+        }
+    }
 
-                } else {
-                    try await Task.sleep(nanoseconds: interval.inNanoseconds)
-                }
-                removeWeakObserversIfNeeded()
-                for observer in tabObservers {
-                    await observer.tabDidAdd(tab, at: index)
-                }
-                if select {
-                    serviceData.selectedTabId = .finished(output: .success(tab.id))
-                    if observingType.isSystemObservation {
-                        await notifyAboutNewSelectedTab(tab.id)
-                    } else {
-                        selectedTabIdInput.yield(tab.id)
-                    }
-                }
-            } catch {
-                print("Failed to wait before adding a new tab: \(error)")
+    func notifyObserversAfterDelay(_ notification: DelayedTabAddedNotification) async {
+        do {
+            if #available(iOS 16, *) {
+                try await Task.sleep(for: notification.interval.dispatchValue)
+            } else {
+                try await Task.sleep(nanoseconds: notification.interval.inNanoseconds)
             }
+        } catch {
+            CottonLogger.tabs.error("Failed to wait before adding a new tab: \(error)")
+            return
+        }
+        // Other mutations may have run during the delay: skip a tab closed meanwhile,
+        // use its current index, and don't override a selection made meanwhile.
+        let tabId = notification.tab.id
+        guard let tabTuple = (try? await resolvedAllTabs())?.element(by: tabId) else {
+            return
+        }
+        let select = notification.select && selectedTabIdentifier == tabId
+        await notifyObserversAboutAddedTab(tabTuple.tab, index: tabTuple.index, select: select)
+    }
+
+    /// can select new tab only after adding it, this is because corresponding view should be in the list
+    func notifyObserversAboutAddedTab(
+        _ tab: CoreBrowser.Tab,
+        index: Int,
+        select: Bool
+    ) async {
+        removeWeakObserversIfNeeded()
+        for observer in tabObservers {
+            await observer.tabDidAdd(tab, at: index)
+        }
+        guard select else {
+            return
+        }
+        if observingType.isSystemObservation {
+            await notifyAboutNewSelectedTab(tab.id)
+        } else {
+            selectedTabIdInput.yield(tab.id)
         }
     }
 
@@ -572,7 +646,14 @@ private extension TabsDataService {
     func handleCachedTabRemove(
         _ tab: CoreBrowser.Tab
     ) async throws(TabsListError) {
-        var tabs = tabs
+        var tabs: [CoreBrowser.Tab]
+        do {
+            tabs = try await resolvedAllTabs()
+        } catch let error as TabsListError {
+            throw error
+        } catch {
+            throw .noAnyTabs
+        }
         guard let closedTabIndex = tabs.firstIndex(of: tab) else {
             throw .closingNonExistingTab
         }
@@ -587,31 +668,157 @@ private extension TabsDataService {
     }
 
     func fetchTabs() async throws {
-        async let cachedTabs = tabsRepository.fetchAllTabs()
-        async let defaultContentType = positioning.contentState
-        var cachedData = try await TabsAppStartInfo(
-            cachedTabs,
-            defaultContentType
-        )
+        var tabs = try await fetchAllTabs()
         let selectedTabId: Tab.ID
-        if cachedData.tabs.isEmpty {
-            let tab = CoreBrowser.Tab(contentType: cachedData.defaultContentType)
+        if tabs.isEmpty {
+            let defaultContentType = await positioning.contentState
+            let tab = CoreBrowser.Tab(contentType: defaultContentType)
             let savedTab = try await tabsRepository.add(tab, select: true)
-            cachedData.tabs = [savedTab]
+            tabs = [savedTab]
+            serviceData.allTabs = .finished(output: .success(tabs))
+            serviceData.tabsCount = .finished(output: .success(tabs.count))
             selectedTabId = tab.id
+            serviceData.selectedTabId = .finished(output: .success(selectedTabId))
         } else {
-            selectedTabId = try await tabsRepository.fetchSelectedTabId()
+            selectedTabId = await fetchSelectedTabId(forceReloadPlaceholder: true)
         }
-        serviceData.allTabs = .finished(output: .success(cachedData.tabs))
-        serviceData.tabsCount = .finished(output: .success(cachedData.tabs.count))
-        serviceData.selectedTabId = .finished(output: .success(selectedTabId))
         if observingType.isSystemObservation {
-            await notifyAboutNewTabs(cachedData.tabs, nil)
+            await notifyAboutNewTabs(tabs, nil)
             await notifyAboutNewSelectedTab(selectedTabId)
         } else {
-            tabsCountInput.yield(cachedData.tabs.count)
+            tabsCountInput.yield(tabs.count)
             selectedTabIdInput.yield(selectedTabId)
         }
+    }
+
+    func fetchAllTabs() async throws -> [CoreBrowser.Tab] {
+        let operation: @Sendable () async throws -> [CoreBrowser.Tab] = { [tabsRepository] in
+            do {
+                return try await tabsRepository.fetchAllTabs()
+            } catch {
+                throw TabsListError.repositoryFailure(error as NSError)
+            }
+        }
+        // `loadOrJoin` mutates a local copy across its await, so publish `.inProgress`
+        // on `allTabs` and `tabsCount` first; reentrant callers then join this load,
+        // and `loadOrJoin` below joins the same task instead of starting another.
+        let (next, task) = serviceData.allTabs.startingOrJoiningLoad(operation: operation)
+        serviceData.allTabs = next
+        if let task {
+            serviceData.tabsCount = .inProgress(InProgressTask {
+                let loadedTabs = try await task.value
+                return loadedTabs.count
+            })
+        }
+        var allTabs = serviceData.allTabs
+        do {
+            let tabs = try await allTabs.loadOrJoin(operation: operation)
+            serviceData.allTabs = allTabs
+            serviceData.tabsCount = .finished(output: .success(tabs.count))
+            return tabs
+        } catch let error as TabsListError {
+            serviceData.allTabs = allTabs
+            serviceData.tabsCount = .finished(output: .failure(error))
+            throw error
+        }
+    }
+
+    func fetchSelectedTabId(forceReloadPlaceholder: Bool) async -> Tab.ID {
+        let fallback = positioning.defaultSelectedTabId
+        if forceReloadPlaceholder {
+            if case .finished(let output) = serviceData.selectedTabId,
+               case .success = output {
+                serviceData.selectedTabId = .notStarted
+            }
+        }
+        let operation: @Sendable () async throws -> Tab.ID = { [tabsRepository] in
+            do {
+                return try await tabsRepository.fetchSelectedTabId()
+            } catch {
+                return fallback
+            }
+        }
+        // Publish `.inProgress` before awaiting so reentrant callers join this load
+        // (see `fetchAllTabs`).
+        let (next, _) = serviceData.selectedTabId.startingOrJoiningLoad(operation: operation)
+        serviceData.selectedTabId = next
+        var selectedTabId = serviceData.selectedTabId
+        do {
+            let identifier = try await selectedTabId.loadOrJoin(operation: operation)
+            serviceData.selectedTabId = selectedTabId
+            return identifier
+        } catch {
+            serviceData.selectedTabId = .finished(output: .success(fallback))
+            return fallback
+        }
+    }
+
+    func resolvedAllTabs() async throws -> [CoreBrowser.Tab] {
+        switch serviceData.allTabs {
+        case .inProgress(let task):
+            do {
+                let tabs = try await task.value
+                serviceData.allTabs = .finished(output: .success(tabs))
+                serviceData.tabsCount = .finished(output: .success(tabs.count))
+                return tabs
+            } catch let error as TabsListError {
+                serviceData.allTabs = .finished(output: .failure(error))
+                serviceData.tabsCount = .finished(output: .failure(error))
+                throw error
+            } catch {
+                let wrapped = TabsListError.repositoryFailure(error as NSError)
+                serviceData.allTabs = .finished(output: .failure(wrapped))
+                serviceData.tabsCount = .finished(output: .failure(wrapped))
+                throw wrapped
+            }
+        case .finished(let output):
+            switch output {
+            case .success(let tabs):
+                return tabs
+            case .failure(let error):
+                throw error
+            }
+        case .notStarted, .started:
+            throw TabsListError.noAnyTabs
+        }
+    }
+
+    func resolvedSelectedTabId() async -> CoreBrowser.Tab.ID {
+        let fallback = positioning.defaultSelectedTabId
+        switch serviceData.selectedTabId {
+        case .inProgress(let task):
+            do {
+                let identifier = try await task.value
+                serviceData.selectedTabId = .finished(output: .success(identifier))
+                return identifier
+            } catch {
+                serviceData.selectedTabId = .finished(output: .success(fallback))
+                return fallback
+            }
+        case .finished(let output):
+            switch output {
+            case .success(let identifier):
+                return identifier
+            case .failure:
+                return fallback
+            }
+        case .notStarted, .started:
+            return fallback
+        }
+    }
+
+    func waitThenRunMutation<Output>(
+        _ work: () async -> Output
+    ) async -> Output {
+        while case .inProgress(let existing) = mutationLock {
+            _ = try? await existing.value
+        }
+        let gate = MutationLockGate()
+        mutationLock = .inProgress(gate.task)
+        let result = await work()
+        gate.finish()
+        mutationLock = .finished(output: .success(()))
+        return result
     }
 
     func subscribeForTabsCountChange() {
@@ -687,6 +894,34 @@ private extension AddedTabPosition {
             tabs.insert(tab, at: newIndex)
         }
         return newIndex
+    }
+}
+
+/// Observer notification about an added tab, delivered after `interval`.
+private struct DelayedTabAddedNotification {
+    let tab: CoreBrowser.Tab
+    let select: Bool
+    let interval: DispatchTimeInterval
+}
+
+/// Signals completion of one mutation so waiters can start the next.
+private final class MutationLockGate: @unchecked Sendable {
+    let task: InProgressTask<Void, TabsListError>
+    private let continuation: AsyncStream<Void>.Continuation
+
+    init() {
+        let (stream, continuation) = AsyncStream<Void>.makeStream()
+        self.continuation = continuation
+        self.task = InProgressTask {
+            for await _ in stream {
+                break
+            }
+        }
+    }
+
+    func finish() {
+        continuation.yield(())
+        continuation.finish()
     }
 }
 
