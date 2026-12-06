@@ -1,7 +1,7 @@
-public struct CottonLogger: Sendable {
-    public let category: LogCategory
+public struct CottonLogger<Category: LogCategorizing>: Sendable {
+    public let category: Category
 
-    public init(_ category: LogCategory) {
+    public init(_ category: Category) {
         self.category = category
     }
 
@@ -63,7 +63,7 @@ public struct CottonLogger: Sendable {
         let resolvedMessage = message()
         LoggerConfiguration.backend.log(
             level,
-            category: category,
+            category: category.osLogCategory,
             message: resolvedMessage,
             file: file,
             function: function,

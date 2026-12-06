@@ -1,8 +1,8 @@
 {
   "Package.swift": {
-    "mtime": 1790785472.2201748,
-    "seen": 1790792721.673078,
-    "ast_hash": "6bd1a678f6dff12fdf6c1762516046c4",
+    "mtime": 1796535208.623585,
+    "seen": 1796535211.8864582,
+    "ast_hash": "31f2cd1cd90b2d7f0c8a6faef9ddeab0",
     "semantic_hash": ""
   },
   "Sources/AutoMockable/AutoMockable.swift": {
@@ -18,21 +18,15 @@
     "semantic_hash": ""
   },
   "Sources/CottonLoggerKit/CottonLogger.swift": {
-    "mtime": 1790785470.0897527,
-    "seen": 1790792721.673086,
-    "ast_hash": "82278f3c1fd18db20eec2c1cbd9f6966",
+    "mtime": 1796535039.1560256,
+    "seen": 1796535123.472311,
+    "ast_hash": "82df44886e5dbff6579a6901b82e2c54",
     "semantic_hash": ""
   },
   "Sources/CottonLoggerKit/LogBackend.swift": {
-    "mtime": 1790753205.8494837,
-    "seen": 1790753252.940416,
-    "ast_hash": "bfd6df58f4f3ece2fccc474b93572724",
-    "semantic_hash": ""
-  },
-  "Sources/CottonLoggerKit/LogCategory.swift": {
-    "mtime": 1790753205.5794182,
-    "seen": 1790753252.940416,
-    "ast_hash": "96e95d737c0c217bae9ff3c5ef3b2648",
+    "mtime": 1796535038.9844487,
+    "seen": 1796535123.472312,
+    "ast_hash": "9ddf1ee6ac029a4566697341682097e0",
     "semantic_hash": ""
   },
   "Sources/CottonLoggerKit/LogLevel.swift": {
@@ -48,9 +42,9 @@
     "semantic_hash": ""
   },
   "Sources/CottonLoggerKit/SystemLogBackend.swift": {
-    "mtime": 1790753206.9599466,
-    "seen": 1790753252.940417,
-    "ast_hash": "99a5a5f78a04c3344d572143422a826b",
+    "mtime": 1796535039.1405115,
+    "seen": 1796535123.4723158,
+    "ast_hash": "64827a663313733c4c4114c33c317b16",
     "semantic_hash": ""
   },
   "Sources/CottonNetworking/AlamofireReachabilityAdaptee.swift": {
@@ -576,9 +570,9 @@
     "semantic_hash": ""
   },
   "Tests/CottonLoggerKitTests/CottonLoggerKitTests.swift": {
-    "mtime": 1790788508.5013273,
-    "seen": 1790792721.6731389,
-    "ast_hash": "9532c759100b30e2d3f612d5f3e7b756",
+    "mtime": 1796535208.3291798,
+    "seen": 1796535211.88655,
+    "ast_hash": "41c4c031ff722a68959494bcf393b36d",
     "semantic_hash": ""
   },
   "Tests/CottonPluginsTests/CSSBackgroundImageTests.swift": {
@@ -654,9 +648,21 @@
     "semantic_hash": ""
   },
   "Sources/CottonLogs/CottonLogs.swift": {
-    "mtime": 1790785470.0335317,
-    "seen": 1790792721.6730921,
-    "ast_hash": "0758a26049739982c84f78c0c49ad088",
+    "mtime": 1796535208.3283439,
+    "seen": 1796535211.886475,
+    "ast_hash": "0ec5f40ba05afc6d4123d766d7f60a87",
+    "semantic_hash": ""
+  },
+  "Sources/CottonLoggerKit/LogCategorizing.swift": {
+    "mtime": 1796535038.9800832,
+    "seen": 1796535123.4723132,
+    "ast_hash": "05d8baf1b73a211ce91602a1e728c958",
+    "semantic_hash": ""
+  },
+  "Sources/CottonLogs/LogCategory.swift": {
+    "mtime": 1796535208.25157,
+    "seen": 1796535211.886476,
+    "ast_hash": "87d08cca4e62f6a5180183c6592a7045",
     "semantic_hash": ""
   }
 }

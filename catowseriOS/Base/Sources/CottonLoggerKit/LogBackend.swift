@@ -1,7 +1,7 @@
 public protocol LogBackend: Sendable {
     func log(
         _ level: LogLevel,
-        category: LogCategory,
+        category: String,
         message: String,
         file: String,
         function: String,

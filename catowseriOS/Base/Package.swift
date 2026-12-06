@@ -207,7 +207,8 @@ let package = Package(
         .testTarget(
             name: "CottonLoggerKitTests",
             dependencies: [
-                .target(name: .cottonLoggerKit)
+                .target(name: .cottonLoggerKit),
+                .target(name: .cottonLogs)
             ]
         )
     ],

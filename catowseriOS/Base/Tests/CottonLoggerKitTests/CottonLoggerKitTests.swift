@@ -1,11 +1,12 @@
 import CottonLoggerKit
+import CottonLogs
 import Foundation
 import Testing
 
 private final class CapturingLogBackend: LogBackend, @unchecked Sendable {
     struct Record: Equatable {
         let level: LogLevel
-        let category: LogCategory
+        let category: String
         let message: String
     }
 
@@ -14,7 +15,7 @@ private final class CapturingLogBackend: LogBackend, @unchecked Sendable {
 
     func log(
         _ level: LogLevel,
-        category: LogCategory,
+        category: String,
         message: String,
         file: String,
         function: String,
@@ -32,6 +33,7 @@ private final class CapturingLogBackend: LogBackend, @unchecked Sendable {
     }
 }
 
+@Suite(.serialized)
 struct CottonLoggerKitTests {
     @Test func minimumLevelFiltersBelowThresholdAndSkipsAutoclosure() {
         let backend = CapturingLogBackend()
@@ -45,7 +47,7 @@ struct CottonLoggerKitTests {
 
         #expect(evaluationCount == 0)
         #expect(backend.snapshot() == [
-            CapturingLogBackend.Record(level: .info, category: .general, message: "delivered")
+            CapturingLogBackend.Record(level: .info, category: LogCategory.general.osLogCategory, message: "delivered")
         ])
     }
 
@@ -70,8 +72,8 @@ struct CottonLoggerKitTests {
 
         let records = backend.snapshot()
         #expect(records.count == 2)
-        #expect(records[0].category == .tabs)
-        #expect(records[1].category == .custom("MyFeature"))
+        #expect(records[0].category == LogCategory.tabs.osLogCategory)
+        #expect(records[1].category == LogCategory.custom("MyFeature").osLogCategory)
     }
 
     @Test func messageAutoclosureEvaluatedExactlyOnceWhenLogged() {

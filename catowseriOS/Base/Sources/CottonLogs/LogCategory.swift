@@ -1,4 +1,4 @@
-public enum LogCategory: Sendable, Equatable {
+public enum LogCategory: Sendable, Equatable, LogCategorizing {
     case networking
     case plugins
     case restKit
@@ -13,7 +13,7 @@ public enum LogCategory: Sendable, Equatable {
     case general
     case custom(String)
 
-    var osLogCategory: String {
+    public var osLogCategory: String {
         switch self {
         case .networking:
             return "networking"

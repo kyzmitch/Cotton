@@ -8,7 +8,7 @@ public struct SystemLogBackend: LogBackend {
 
     public func log(
         _ level: LogLevel,
-        category: LogCategory,
+        category: String,
         message: String,
         file: String,
         function: String,
@@ -17,7 +17,7 @@ public struct SystemLogBackend: LogBackend {
         if #available(iOS 14.0, macOS 11.0, *) {
             let logger = Logger(
                 subsystem: Self.subsystem,
-                category: category.osLogCategory
+                category: category
             )
             switch level {
             case .debug:
@@ -32,7 +32,7 @@ public struct SystemLogBackend: LogBackend {
                 logger.fault("\(message, privacy: .public)")
             }
         } else {
-            let log = OSLog(subsystem: Self.subsystem, category: category.osLogCategory)
+            let log = OSLog(subsystem: Self.subsystem, category: category)
             os_log("%{public}@", log: log, type: level.osLogType, message)
         }
     }
