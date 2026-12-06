@@ -20,6 +20,8 @@ actor FakeTabsRepository: @preconcurrency TabsRepository {
     private(set) var fetchSelectedCount = 0
     private(set) var addCount = 0
     private(set) var removeCount = 0
+    /// `TabsRepository.update` is synchronous, so it cannot hop onto this actor and records here instead.
+    nonisolated let updatedTabs = TabsLog()
 
     init(
         tabs: [CoreBrowser.Tab] = [],
@@ -94,10 +96,8 @@ actor FakeTabsRepository: @preconcurrency TabsRepository {
         return tab
     }
 
-    func update(tab: CoreBrowser.Tab) throws -> CoreBrowser.Tab {
-        if let index = storedTabs.firstIndex(where: { $0.id == tab.id }) {
-            storedTabs[index] = tab
-        }
+    nonisolated func update(tab: CoreBrowser.Tab) throws -> CoreBrowser.Tab {
+        updatedTabs.append(tab)
         return tab
     }
 
@@ -110,5 +110,18 @@ actor FakeTabsRepository: @preconcurrency TabsRepository {
             tabs.contains(candidate)
         }
         return tabs
+    }
+}
+
+final class TabsLog: @unchecked Sendable {
+    private let lock = NSLock()
+    private var tabs: [CoreBrowser.Tab] = []
+
+    var all: [CoreBrowser.Tab] {
+        lock.withLock { tabs }
+    }
+
+    func append(_ tab: CoreBrowser.Tab) {
+        lock.withLock { tabs.append(tab) }
     }
 }
