@@ -48,7 +48,11 @@ import CottonTabs
         /// factory should be a singleton as well
         private func registerTabsUseCases() async {
             let dataService = await ServiceRegistry.shared.tabsService
+            registerTabsWriteUseCases(dataService)
+            registerTabsReadUseCases(dataService)
+        }
 
+        private func registerTabsWriteUseCases(_ dataService: any TabsDataServiceProtocol) {
             let strategy = NearbySelectionStrategy()
             let selectTabUseCase: any SelectTabUseCase = SelectTabUseCaseImpl(dataService)
             useCaseLocator.registerTyped(
@@ -74,7 +78,12 @@ import CottonTabs
                 of: (any CloseTabUseCase).self
             )
 
-            let closeAllTabsUseCase: any CloseAllTabsUseCase = CloseAllTabsUseCaseImpl(dataService)
+            let closeAllTabsUseCase: any CloseAllTabsUseCase = CloseAllTabsUseCaseImpl(
+                dataService,
+                addTabUseCase,
+                selectTabUseCase,
+                DefaultTabProvider.shared
+            )
             useCaseLocator.registerTyped(
                 closeAllTabsUseCase,
                 of: (any CloseAllTabsUseCase).self
@@ -85,7 +94,9 @@ import CottonTabs
                 replaceSelectedTabUseCase,
                 of: (any ReplaceSelectedTabUseCase).self
             )
+        }
 
+        private func registerTabsReadUseCases(_ dataService: any TabsDataServiceProtocol) {
             // Register ReadAllTabsUseCase
             let readAllTabsUseCase: any ReadAllTabsUseCase = ReadAllTabsUseCaseImpl(dataService)
             useCaseLocator.registerTyped(
