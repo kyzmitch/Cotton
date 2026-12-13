@@ -8,10 +8,13 @@
 
 import Foundation
 @preconcurrency import ReactiveSwift
+import CoreBrowser
 import CottonNetworking
 import CottonPlugins
 import CottonUseCases
 import CottonLogs
+import FeatureFlags
+import FeatureFlagsKit
 
 @MainActor
 protocol FileDownloadDelegate: AnyObject {
@@ -31,6 +34,7 @@ final class FileDownloadViewModel {
   private let downloadOutput: MutableProperty<DownloadState>
   private let resourceSizeOutput: MutableProperty<Int?>
   private var resolvedFileExtension: String?
+  private var pendingChosenQuality: VideoQualityOption?
 
   lazy var downloadStateSignal: Signal<DownloadState, Never> = downloadOutput.signal
   lazy var resourceSizeSignal: Signal<Int?, Never> = resourceSizeOutput.signal
@@ -67,8 +71,17 @@ final class FileDownloadViewModel {
     probeRemoteResource()
   }
 
-  func download() {
-  Task { await startDownload() }
+  func download(chosenQuality: VideoQualityOption? = nil) {
+    pendingChosenQuality = chosenQuality
+    Task { await startDownload() }
+  }
+
+  func reportFailure(_ error: DownloadError) {
+    downloadOutput.value = .error(error)
+  }
+
+  func resetToInitialState() {
+    downloadOutput.value = .initial
   }
 
   private func probeRemoteResource() {
@@ -106,11 +119,16 @@ final class FileDownloadViewModel {
           forMediaURL: videoSource.url,
           pageURL: videoSource.pageURL
         )
+        let preference = await FeatureManager.shared.videoQualityPreferenceValue()
+        let hlsPreference: HLSVariantPreference = preference == .highest ? .highest : .lowest
         let configured = ConfiguredDownload(
           base: videoSource,
           requestHeaders: headers,
-          fileExtension: resolvedFileExtension
+          fileExtension: resolvedFileExtension,
+          hlsVariantPreference: hlsPreference,
+          chosenVideoQuality: pendingChosenQuality
         )
+        pendingChosenQuality = nil
         producer = try downloadUseCase.startDownload(
           source: videoSource,
           configured: configured,

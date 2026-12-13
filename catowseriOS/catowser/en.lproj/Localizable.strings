@@ -108,4 +108,17 @@
 "txt_video_quality_menu_footer" = "When off, the default quality is used. Touch and hold Download to choose another quality.";
 "txt_hls_row_disabled_in_app_off" = "Turn on “Allow downloads that play only in Cotton” in Settings to save HLS videos.";
 "txt_plays_in_cotton_only" = "Plays in Cotton only";
+"txt_quality_menu_height" = "%dp";
+"txt_quality_menu_height_fps" = "%dp · %d fps";
+"txt_quality_menu_bitrate" = "%dk";
+"txt_quality_menu_size_estimate" = "≈ %@";
+"txt_quality_menu_bitrate_mbps" = "%.1f Mbps";
+"txt_quality_menu_not_enough_space" = "Not enough space";
+"btn_play_offline_hls" = "Play";
+"btn_delete_offline_hls" = "Delete";
+"ttl_delete_offline_hls" = "Delete download?";
+"msg_delete_offline_hls" = "This removes the offline video from your device.";
+"ttl_delete_offline_hls_failed" = "Couldn't delete";
+"ttl_hls_package_missing" = "Video unavailable";
+"msg_hls_package_missing" = "The offline copy was removed or couldn't be found.";
 /* ===== END cotton-2 downloads UI ===== */

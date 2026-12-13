@@ -9,7 +9,7 @@ import FeatureFlagsKit
 import Foundation
 import Testing
 
-@Suite
+@Suite(.serialized)
 struct DownloadSettingsFeatureTests {
     @Test func allowHLSInAppPlaybackDefaultsToOn() {
         #expect(AllowHLSInAppPlayback.defaultValue == true)

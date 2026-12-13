@@ -23,7 +23,8 @@ protocol FilesGridPresenter: AnyObject {
 @MainActor
 protocol FileDownloadViewDelegate: AnyObject {
     func didRequestOpen(local url: URL, from sourceView: DownloadButtonCellView)
-    func didPressDownload(callback: @escaping (FileDownloadViewModel?) -> Void)
+    func didRequestPlayOfflineHLS(at packageURL: URL, from sourceView: DownloadButtonCellView)
+    func didRequestDeleteOfflineHLS(at packageURL: URL, from sourceView: DownloadButtonCellView)
     func didEncounterInsufficientSpace(_ error: InsufficientSpaceError, lowerQualityWouldFit: Bool)
 }
 
@@ -155,19 +156,13 @@ extension FilesGridViewController {
         configureDownloadCellLayout(cell, tableView: tableView)
         cell.delegate = self
         let presentation = source.rowPresentation(listIndex: listIndex, allowHLSInAppPlayback: allowHLSInAppPlayback)
-        let viewModel: FileDownloadViewModel? = presentation.isDownloadable
-            ? FileDownloadViewModel(
-                with: source,
-                name: presentation.title,
-                videoSource: source,
-                contextProvider: VideoDownloadDependencies.contextProvider,
-                downloadUseCase: VideoDownloadDependencies.downloadUseCase
-            )
+        let rowViewModel: VideoDownloadRowViewModel? = presentation.isDownloadable
+            ? VideoDownloadRowViewModel(source: source, presentationTitle: presentation.title)
             : nil
         cell.configureDetectedVideoSource(
             source,
             listIndex: listIndex,
-            viewModel: viewModel,
+            rowViewModel: rowViewModel,
             allowHLSInAppPlayback: allowHLSInAppPlayback
         )
     }
@@ -227,10 +222,34 @@ extension FilesGridViewController: FileDownloadViewDelegate {
         present(activity, animated: true)
     }
 
-    func didPressDownload(callback: @escaping (FileDownloadViewModel?) -> Void) {
-        // can be removed, but can be used if we want to provide
-        // an interface for more than one links for the same resource
-        callback(nil)
+    func didRequestPlayOfflineHLS(at packageURL: URL, from sourceView: DownloadButtonCellView) {
+        let player = OfflineHLSPlayerViewController(packageURL: packageURL)
+        present(player, animated: true)
+    }
+
+    func didRequestDeleteOfflineHLS(at packageURL: URL, from sourceView: DownloadButtonCellView) {
+        let title = NSLocalizedString("ttl_delete_offline_hls", comment: "Delete offline HLS title")
+        let message = NSLocalizedString("msg_delete_offline_hls", comment: "Delete offline HLS message")
+        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: NSLocalizedString("ttl_common_cancel", comment: "Cancel"), style: .cancel))
+        alert.addAction(UIAlertAction(
+            title: NSLocalizedString("btn_delete_offline_hls", comment: "Delete"),
+            style: .destructive
+        ) { [weak self] _ in
+            do {
+                try VideoDownloadDependencies.deleteOfflineHLSPackage.execute(packageURL: packageURL)
+                sourceView.rowViewModel?.fileDownloadViewModel.resetToInitialState()
+            } catch {
+                let errorAlert = UIAlertController(
+                    title: NSLocalizedString("ttl_delete_offline_hls_failed", comment: "Delete failed"),
+                    message: error.localizedDescription,
+                    preferredStyle: .alert
+                )
+                errorAlert.addAction(UIAlertAction(title: NSLocalizedString("btn_ok", comment: "OK"), style: .default))
+                self?.present(errorAlert, animated: true)
+            }
+        })
+        present(alert, animated: true)
     }
 
     func didEncounterInsufficientSpace(_ error: InsufficientSpaceError, lowerQualityWouldFit: Bool) {

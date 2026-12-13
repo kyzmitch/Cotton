@@ -108,4 +108,17 @@
 "txt_video_quality_menu_footer" = "Когда выключено, используется качество по умолчанию. Нажмите и удерживайте «Скачать», чтобы выбрать другое качество.";
 "txt_hls_row_disabled_in_app_off" = "Включите «Разрешить загрузки только для воспроизведения в Cotton» в настройках, чтобы сохранять видео HLS.";
 "txt_plays_in_cotton_only" = "Только в Cotton";
+"txt_quality_menu_height" = "%dp";
+"txt_quality_menu_height_fps" = "%dp · %d к/с";
+"txt_quality_menu_bitrate" = "%dk";
+"txt_quality_menu_size_estimate" = "≈ %@";
+"txt_quality_menu_bitrate_mbps" = "%.1f Мбит/с";
+"txt_quality_menu_not_enough_space" = "Недостаточно места";
+"btn_play_offline_hls" = "Воспроизвести";
+"btn_delete_offline_hls" = "Удалить";
+"ttl_delete_offline_hls" = "Удалить загрузку?";
+"msg_delete_offline_hls" = "Офлайн-копия будет удалена с устройства.";
+"ttl_delete_offline_hls_failed" = "Не удалось удалить";
+"ttl_hls_package_missing" = "Видео недоступно";
+"msg_hls_package_missing" = "Офлайн-копия удалена или не найдена.";
 /* ===== END cotton-2 downloads UI ===== */
