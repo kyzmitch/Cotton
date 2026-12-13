@@ -49,10 +49,10 @@
 
 ## 6. Swift: UI rows and states
 
-- [ ] 6.1 Row presentation: title, poster, kind badge (MP4/HLS/DASH), size, duration; disabled rows with reasons for `blob`, `dash`, and `protected` sources
-- [ ] 6.2 Deny-list (`youtube.com`, `youtu.be`, `youtube-nocookie.com`, `googlevideo.com` → "YouTube"; `music.apple.com` → "Apple Music"; subdomains included) matched against the page host, the reporting frame host, and the source host before sources are published to the UI; the per-tab store keeps only the denied display names and clears them with the sources on navigation; unit tests for host matching including subdomains and an embedded player
-- [ ] 6.3 Localised strings (`en`, `ru`) for all new labels, menu entries, and error messages
-- [ ] 6.4 Make the deny-list visible (design Decision 14): for a tab with only denied sources, enable the Downloads button (`BrowserToolbarView` on iPhone, `TabletSearchBarViewController` on iPad) without showing the link-tags bar automatically, and show the "Cotton doesn't download videos from <service>." alert on tap; for a tab that also has allowed sources, add one non-interactive information row per denied service at the top of `FilesGridViewController`
+- [x] 6.1 Row presentation: title, poster, kind badge (MP4/HLS/DASH), size, duration; disabled rows with reasons for `blob`, `dash`, and `protected` sources
+- [x] 6.2 Deny-list (`youtube.com`, `youtu.be`, `youtube-nocookie.com`, `googlevideo.com` → "YouTube"; `music.apple.com` → "Apple Music"; subdomains included) matched against the page host, the reporting frame host, and the source host before sources are published to the UI; the per-tab store keeps only the denied display names and clears them with the sources on navigation; unit tests for host matching including subdomains and an embedded player
+- [x] 6.3 Localised strings (`en`, `ru`) for all new labels, menu entries, and error messages
+- [x] 6.4 Make the deny-list visible (design Decision 14): for a tab with only denied sources, enable the Downloads button (`BrowserToolbarView` on iPhone, `TabletSearchBarViewController` on iPad) without showing the link-tags bar automatically, and show the "Cotton doesn't download videos from <service>." alert on tap; for a tab that also has allowed sources, add one non-interactive information row per denied service at the top of `FilesGridViewController`
 
 ## 7. Progressive download with page context
 
