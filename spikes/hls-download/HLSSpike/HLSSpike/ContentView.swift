@@ -76,13 +76,13 @@ struct ContentView: View {
                         .disabled(isRunning)
 
                         Button("Play downloaded") {
-                            guard let url = runner.lastDownloadedPackageURL else { return }
+                            guard let url = downloadStore.mostRecentPackageURL else { return }
                             Task {
-                                await playbackSession.play(packageURL: url) { runner.logLine($0) }
+                                await playPackage(at: url)
                             }
                         }
                         .buttonStyle(.bordered)
-                        .disabled(runner.lastDownloadedPackageURL == nil)
+                        .disabled(downloadStore.mostRecentPackageURL == nil)
                     }
 
                     downloadedSection
@@ -109,8 +109,12 @@ struct ContentView: View {
                 .padding()
             }
             .navigationTitle("HLSSpike")
+            .onAppear {
+                downloadStore.runPathSelfCheck { runner.logLine($0) }
+            }
             .sheet(isPresented: $playbackSession.isPresentingPlayer, onDismiss: {
                 playbackSession.dismissPlayer()
+                runner.persistLog()
             }) {
                 if let player = playbackSession.player {
                     AVPlayerViewControllerRepresentable(player: player)
@@ -123,8 +127,16 @@ struct ContentView: View {
     @ViewBuilder
     private var downloadedSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Downloaded")
-                .font(.subheadline.bold())
+            HStack {
+                Text("Downloaded")
+                    .font(.subheadline.bold())
+                Spacer()
+                Button("Rescan disk") {
+                    _ = downloadStore.rescanDisk { runner.logLine($0) }
+                    runner.persistLog()
+                }
+                .buttonStyle(.bordered)
+            }
             if downloadStore.downloads.isEmpty {
                 Text("No saved downloads yet.")
                     .font(.caption)
@@ -141,13 +153,14 @@ struct ContentView: View {
                             Button("Play") {
                                 guard let url = download.absoluteURL else { return }
                                 Task {
-                                    await playbackSession.play(packageURL: url) { runner.logLine($0) }
+                                    await playPackage(at: url)
                                 }
                             }
                             .buttonStyle(.bordered)
                             Button("Delete", role: .destructive) {
                                 let freed = downloadStore.deleteDownload(download)
                                 runner.logLine("deleted \(download.fixtureName): freed \(byteLabel(freed))")
+                                runner.persistLog()
                             }
                             .buttonStyle(.bordered)
                         }
@@ -158,6 +171,11 @@ struct ContentView: View {
                 }
             }
         }
+    }
+
+    private func playPackage(at url: URL) async {
+        await playbackSession.play(packageURL: url) { runner.logLine($0) }
+        runner.persistLog()
     }
 
     private func applyFixture(_ fixture: SpikeFixture) {

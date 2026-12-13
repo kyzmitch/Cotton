@@ -62,13 +62,19 @@ final class HLSDownloadRunner: NSObject, ObservableObject {
             ))
             if let packageURL = downloadedPackageURL {
                 lastDownloadedPackageURL = packageURL
-                downloadStore.registerDownload(
+                switch downloadStore.registerDownload(
                     packageURL: packageURL,
                     fixtureName: currentFixtureName,
                     variantLabel: chosenVariantLabel,
                     sizeBytes: downloadedPackageRecursiveBytes
-                )
-                append("saved to Downloaded list (\(currentFixtureName), \(chosenVariantLabel))")
+                ) {
+                case let .success(entry):
+                    append("saved to Downloaded list (\(entry.fixtureName), \(entry.variantLabel))")
+                    append("stored relative path: \(entry.relativePath)")
+                    append("resolved path: \(entry.resolvedURL().path)")
+                case let .failure(reason):
+                    append("FAILED to save Downloaded list: \(reason)")
+                }
             }
             if runExportLadder {
                 try await exportDownloadedPackage(tryAllRungs: tryAllExportRungs)
@@ -84,6 +90,10 @@ final class HLSDownloadRunner: NSObject, ObservableObject {
 
     func logLine(_ line: String) {
         append(line)
+    }
+
+    func persistLog() {
+        persistLogToDocuments()
     }
 
     // MARK: - Download
