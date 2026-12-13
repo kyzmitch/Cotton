@@ -1,8 +1,9 @@
 import SwiftUI
+import UIKit
 
 struct ContentView: View {
     @StateObject private var runner = HLSDownloadRunner()
-    @State private var serverURL = "http://127.0.0.1:8765/smoke-ts/index.m3u8"
+    @State private var serverURL = ""
     @State private var isRunning = false
 
     var body: some View {
@@ -13,9 +14,10 @@ struct ContentView: View {
                 Text("Point at the Mac server (`python3 server.py`). On device use your Mac LAN IP, not 127.0.0.1.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                TextField("Master / media playlist URL", text: $serverURL)
+                TextField("http://<mac-ip>:8765/smoke-ts/index.m3u8", text: $serverURL)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
+                    .keyboardType(.URL)
                     .textFieldStyle(.roundedBorder)
                 Button(isRunning ? "Running…" : "Run download + export") {
                     guard !isRunning else { return }
@@ -28,14 +30,25 @@ struct ContentView: View {
                 .buttonStyle(.borderedProminent)
                 .disabled(isRunning)
 
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 4) {
-                        ForEach(Array(runner.logLines.enumerated()), id: \.offset) { _, line in
-                            Text(line)
-                                .font(.system(.caption, design: .monospaced))
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
+                HStack(spacing: 12) {
+                    Button("Copy log") {
+                        UIPasteboard.general.string = runner.logText
                     }
+                    .buttonStyle(.bordered)
+                    .disabled(runner.logLines.isEmpty)
+
+                    ShareLink(item: runner.logText) {
+                        Label("Share log", systemImage: "square.and.arrow.up")
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(runner.logLines.isEmpty)
+                }
+
+                ScrollView {
+                    Text(runner.logText)
+                        .font(.system(.caption, design: .monospaced))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .textSelection(.enabled)
                 }
             }
             .padding()
