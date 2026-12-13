@@ -10,15 +10,18 @@ public struct ConfiguredDownload: Downloadable, Sendable {
   public let base: AnyDownloadable
   public let requestHeaders: [String: String]
   public let fileExtension: String?
+  public let hlsVariantPreferenceValue: HLSVariantPreference
 
   public init(
     base: Downloadable,
     requestHeaders: [String: String] = [:],
-    fileExtension: String? = nil
+    fileExtension: String? = nil,
+    hlsVariantPreference: HLSVariantPreference = .highest
   ) {
     self.base = AnyDownloadable(base)
     self.requestHeaders = requestHeaders
     self.fileExtension = fileExtension
+    self.hlsVariantPreferenceValue = hlsVariantPreference
   }
 
   public var url: URL { base.url }

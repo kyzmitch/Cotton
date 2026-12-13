@@ -20,11 +20,17 @@ public protocol DownloadVideoSourceUseCase: AutoMockable, Sendable {
 
 public final class DownloadVideoSourceUseCaseImpl: DownloadVideoSourceUseCase {
   private let progressiveStrategy = ProgressiveDownloadStrategy()
-  private let appleHLSStrategy = AppleHLSDownloadStrategy()
+  private let appleHLSStrategy: AppleHLSDownloadStrategy
   private let ensureFreeSpace: EnsureFreeSpaceUseCase
 
-  public init(ensureFreeSpace: EnsureFreeSpaceUseCase) {
+  public init(
+    ensureFreeSpace: EnsureFreeSpaceUseCase,
+    allowHLSInAppPlayback: @escaping @Sendable () -> Bool = { true }
+  ) {
     self.ensureFreeSpace = ensureFreeSpace
+    self.appleHLSStrategy = AppleHLSDownloadStrategy(
+      gating: ClosureHLSInAppPlaybackGating(allowHLSInAppPlayback)
+    )
   }
 
   public func peakDiskUse(for source: DetectedVideoSource, probedSizeBytes: Int?) -> Int64? {

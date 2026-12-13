@@ -1,0 +1,269 @@
+import AVFoundation
+import Foundation
+@preconcurrency import ReactiveSwift
+import Testing
+@testable import CottonNetworking
+
+@Suite
+struct AppleHLSDownloadStrategyTests {
+  private struct SampleHLSDownload: Downloadable {
+    let url: URL
+    var hostname: String { url.host ?? "host" }
+    var fileDescription: String { "sample" }
+    var requestHeaders: [String: String]
+  }
+
+  private final class FakeHLSSession: HLSAssetDownloadSessioning, @unchecked Sendable {
+    private let lock = NSLock()
+    var prepareCount = 0
+    var startCount = 0
+    var lastChosenIndex: Int?
+    var lastRequest: HLSAssetDownloadRequest?
+    var onStart: (@Sendable (Int?) -> Void)?
+    var progressFraction: Double = 0.5
+    var completionResult: Result<URL, Error> = .success(
+      URL(fileURLWithPath: "/tmp/fake.movpkg", isDirectory: true)
+    )
+
+    func prepareForDownloads() {
+      lock.lock()
+      prepareCount += 1
+      lock.unlock()
+    }
+
+    func startDownload(
+      _ request: HLSAssetDownloadRequest,
+      chosenVariantIndex: Int?,
+      progress: @escaping @Sendable (Progress) -> Void,
+      completion: @escaping @Sendable (Result<URL, Error>) -> Void
+    ) -> any HLSAssetDownloadCancellable {
+      lock.lock()
+      startCount += 1
+      lastChosenIndex = chosenVariantIndex
+      lastRequest = request
+      let handler = onStart
+      let fraction = progressFraction
+      let result = completionResult
+      lock.unlock()
+      handler?(chosenVariantIndex)
+      let reported = Progress(totalUnitCount: 100)
+      reported.completedUnitCount = Int64(fraction * 100)
+      progress(reported)
+      completion(result)
+      return FakeCancelToken()
+    }
+  }
+
+  private final class FakeCancelToken: @unchecked Sendable, HLSAssetDownloadCancellable {
+    private let lock = NSLock()
+    private var cancelledFlag = false
+
+    var cancelled: Bool {
+      lock.lock()
+      defer { lock.unlock() }
+      return cancelledFlag
+    }
+
+    func cancel() {
+      lock.lock()
+      cancelledFlag = true
+      lock.unlock()
+    }
+  }
+
+  private struct FakeVariantLister: HLSVariantListing {
+    let variants: [HLSVariantDescriptor]
+
+    func listVariants(for request: HLSAssetDownloadRequest) async throws -> [HLSVariantDescriptor] {
+      _ = request
+      return variants
+    }
+  }
+
+  private final class HangingHLSSession: HLSAssetDownloadSessioning, @unchecked Sendable {
+    let token = FakeCancelToken()
+
+    func prepareForDownloads() {}
+
+    func startDownload(
+      _ request: HLSAssetDownloadRequest,
+      chosenVariantIndex: Int?,
+      progress: @escaping @Sendable (Progress) -> Void,
+      completion: @escaping @Sendable (Result<URL, Error>) -> Void
+    ) -> any HLSAssetDownloadCancellable {
+      _ = request
+      _ = chosenVariantIndex
+      _ = progress
+      _ = completion
+      return token
+    }
+  }
+
+  @Test func avURLAssetOptionsIncludeCookieAndUserAgent() {
+    let url = URL(string: "https://cdn.example/vod.m3u8")!
+    let options = HLSAssetURLRequestContext.avURLAssetOptions(
+      url: url,
+      requestHeaders: [
+        "Cookie": "sid=abc",
+        "User-Agent": "CottonTest/1.0",
+      ]
+    )
+    #expect(options[AVURLAssetHTTPUserAgentKey] as? String == "CottonTest/1.0")
+    let cookies = options[AVURLAssetHTTPCookiesKey] as? [HTTPCookie]
+    #expect(cookies?.count == 1)
+    #expect(cookies?.first?.name == "sid")
+    #expect(cookies?.first?.value == "abc")
+  }
+
+  @Test func variantPickerChoosesHighestResolution() {
+    let variants = [
+      HLSVariantDescriptor(presentationWidth: 640, presentationHeight: 360, peakBitRate: 800_000),
+      HLSVariantDescriptor(presentationWidth: 1920, presentationHeight: 1080, peakBitRate: 5_000_000),
+    ]
+    let index = HLSVariantPicker.chosenIndex(in: variants, preference: .highest)
+    #expect(index == 1)
+  }
+
+  @Test func refusesWhenInAppSettingOff() async {
+    let fakeSession = FakeHLSSession()
+    let strategy = AppleHLSDownloadStrategy(
+      gating: ClosureHLSInAppPlaybackGating { false },
+      downloadSession: fakeSession,
+      variantLister: FakeVariantLister(variants: [])
+    )
+    let file = SampleHLSDownload(
+      url: URL(string: "https://cdn.example/vod.m3u8")!,
+      requestHeaders: [:]
+    )
+    let error = await producerFailure(strategy.download(file: file, session: FailingDownloadSession()))
+    guard case .hlsInAppPlaybackDisabled = error else {
+      Issue.record("expected hlsInAppPlaybackDisabled, got \(error)")
+      return
+    }
+    #expect(fakeSession.startCount == 0)
+  }
+
+  @Test func forwardsChosenVariantIndexForHighest() async throws {
+    let fakeSession = FakeHLSSession()
+    let lister = FakeVariantLister(variants: [
+      HLSVariantDescriptor(presentationWidth: 640, presentationHeight: 360, peakBitRate: 800_000),
+      HLSVariantDescriptor(presentationWidth: 1280, presentationHeight: 720, peakBitRate: 2_500_000),
+    ])
+    let strategy = AppleHLSDownloadStrategy(
+      downloadSession: fakeSession,
+      variantLister: lister
+    )
+    let file = ConfiguredDownload(
+      base: SampleHLSDownload(
+        url: URL(string: "https://cdn.example/master.m3u8")!,
+        requestHeaders: [:]
+      ),
+      requestHeaders: ["User-Agent": "UA/1", "Cookie": "a=b"],
+      hlsVariantPreference: .highest
+    )
+    let url = try await producerCompleteURL(strategy.download(file: file, session: FailingDownloadSession()))
+    #expect(fakeSession.startCount == 1)
+    #expect(fakeSession.lastChosenIndex == 1)
+    #expect(fakeSession.lastRequest?.requestHeaders["User-Agent"] == "UA/1")
+    #expect(url.path.contains("fake.movpkg"))
+  }
+
+  @Test func forwardsProgressEvents() async throws {
+    let fakeSession = FakeHLSSession()
+    fakeSession.progressFraction = 0.42
+    let strategy = AppleHLSDownloadStrategy(
+      downloadSession: fakeSession,
+      variantLister: FakeVariantLister(variants: [])
+    )
+    let file = SampleHLSDownload(
+      url: URL(string: "https://cdn.example/vod.m3u8")!,
+      requestHeaders: [:]
+    )
+    let progressValues = try await producerProgressValues(
+      strategy.download(file: file, session: FailingDownloadSession())
+    )
+    #expect(progressValues.contains { $0.fractionCompleted > 0.4 && $0.fractionCompleted < 0.45 })
+  }
+
+  @Test func cancelsActiveDownload() async throws {
+    let hangingSession = HangingHLSSession()
+    let strategy = AppleHLSDownloadStrategy(
+      downloadSession: hangingSession,
+      variantLister: FakeVariantLister(variants: [])
+    )
+    let file = SampleHLSDownload(
+      url: URL(string: "https://cdn.example/vod.m3u8")!,
+      requestHeaders: [:]
+    )
+  let disposable = strategy.download(file: file, session: FailingDownloadSession()).start()
+    try await Task.sleep(nanoseconds: 100_000_000)
+    disposable.dispose()
+    #expect(hangingSession.token.cancelled)
+  }
+
+  @Test func preparesSessionOnConstruction() {
+    let fakeSession = FakeHLSSession()
+    _ = AppleHLSDownloadStrategy(downloadSession: fakeSession, variantLister: FakeVariantLister(variants: []))
+    #expect(fakeSession.prepareCount >= 1)
+  }
+}
+
+private struct FailingDownloadSession: DownloadSessioning {
+  func download(_ file: Downloadable) -> FileDownloadProducer {
+    _ = file
+    return FileDownloadProducer { observer, _ in
+      observer.send(error: .networkError("unused"))
+    }
+  }
+
+  func probeResource(at url: URL, headers: [String: String]) -> RemoteFileInfoProducer {
+    _ = url
+    _ = headers
+    return RemoteFileInfoProducer { observer, _ in
+      observer.send(error: .networkError("unused"))
+    }
+  }
+}
+
+private func producerFailure(_ producer: FileDownloadProducer) async -> DownloadError {
+  await withCheckedContinuation { continuation in
+    producer.start { event in
+      if case .failed(let error) = event {
+        continuation.resume(returning: error)
+      }
+    }
+  }
+}
+
+private func producerCompleteURL(_ producer: FileDownloadProducer) async throws -> URL {
+  try await withCheckedThrowingContinuation { continuation in
+    producer.start { event in
+      switch event {
+      case .value(.complete(let url)):
+        continuation.resume(returning: url)
+      case .failed(let error):
+        continuation.resume(throwing: error)
+      default:
+        break
+      }
+    }
+  }
+}
+
+private func producerProgressValues(_ producer: FileDownloadProducer) async throws -> [Progress] {
+  try await withCheckedThrowingContinuation { continuation in
+    var values: [Progress] = []
+    producer.start { event in
+      switch event {
+      case .value(.progress(let progress)):
+        values.append(progress)
+      case .value(.complete):
+        continuation.resume(returning: values)
+      case .failed(let error):
+        continuation.resume(throwing: error)
+      default:
+        break
+      }
+    }
+  }
+}
