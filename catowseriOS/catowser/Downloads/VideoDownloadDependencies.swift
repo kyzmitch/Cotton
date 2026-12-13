@@ -6,6 +6,7 @@
 import CoreBrowser
 import CottonNetworking
 import CottonUseCases
+import FeatureFlags
 
 @MainActor
 enum VideoDownloadDependencies {
@@ -15,7 +16,8 @@ enum VideoDownloadDependencies {
     diskSpace: diskSpaceProvider
   )
   static let downloadUseCase: DownloadVideoSourceUseCase = DownloadVideoSourceUseCaseImpl(
-    ensureFreeSpace: ensureFreeSpace
+    ensureFreeSpace: ensureFreeSpace,
+    allowHLSInAppPlayback: { AllowHLSInAppPlayback.storedBoolValue() }
   )
   static let downloadSession: DownloadSessioning = DefaultDownloadSession()
 }

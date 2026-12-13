@@ -91,6 +91,14 @@
         "identifier" : "CottonPluginsTests",
         "name" : "CottonPluginsTests"
       }
+    },
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:catowser.xcodeproj",
+        "identifier" : "C0A7E7052F70000100UI0087",
+        "name" : "CottonAppTests"
+      }
     }
   ],
   "version" : 1

@@ -33,4 +33,8 @@ extension ApplicationEnumFeature {
     public static var webUserAgent: ApplicationEnumFeature<WebUserAgentFeature> {
         return ApplicationEnumFeature<WebUserAgentFeature>(feature: EnumFeaturesHolder.webUserAgent)
     }
+    /// Default video quality preference
+    public static var videoQualityPreference: ApplicationEnumFeature<VideoQualityPreferenceFeature> {
+        return ApplicationEnumFeature<VideoQualityPreferenceFeature>(feature: EnumFeaturesHolder.videoQualityPreference)
+    }
 }

@@ -196,6 +196,11 @@
 		C22599631F7BEF6D000E4C3A /* WebViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C22599621F7BEF6D000E4C3A /* WebViewController.swift */; };
 		C22599671F7BF301000E4C3A /* MainBrowserViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C22599661F7BF301000E4C3A /* MainBrowserViewController.swift */; };
 		C27371171F7A341900900F03 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = C27371191F7A341900900F03 /* Localizable.strings */; };
+
+		C0A7E7022F70000100UI0087 /* InsufficientSpacePresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A7E7012F70000100UI0087 /* InsufficientSpacePresentation.swift */; };
+		C0A7E7042F70000100UI0087 /* VideoQualityPreferenceMenuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A7E7032F70000100UI0087 /* VideoQualityPreferenceMenuView.swift */; };
+		C0A7E70F2F70000100UI0087 /* FileDownloadViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A7E70E2F70000100UI0087 /* FileDownloadViewModelTests.swift */; };
+		C0A7E7112F70000100UI0087 /* InsufficientSpacePresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A7E7102F70000100UI0087 /* InsufficientSpacePresentationTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -205,6 +210,14 @@
 			proxyType = 1;
 			remoteGlobalIDString = 756AE6B92CA348BF00938FCC;
 			remoteInfo = DataServiceKit;
+		};
+
+		C0A7E7122F70000100UI0087 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 8435A48F1EED5E700020102F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 8435A4961EED5E700020102F;
+			remoteInfo = Cotton;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -386,6 +399,12 @@
 		C27371181F7A341900900F03 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		C273711A1F7A345800900F03 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/LaunchScreen.strings; sourceTree = "<group>"; };
 		C273711B1F7A345A00900F03 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/Localizable.strings; sourceTree = "<group>"; };
+
+		C0A7E7012F70000100UI0087 /* InsufficientSpacePresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsufficientSpacePresentation.swift; sourceTree = "<group>"; };
+		C0A7E7032F70000100UI0087 /* VideoQualityPreferenceMenuView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoQualityPreferenceMenuView.swift; sourceTree = "<group>"; };
+		C0A7E7062F70000100UI0087 /* CottonAppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CottonAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0A7E70E2F70000100UI0087 /* FileDownloadViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileDownloadViewModelTests.swift; sourceTree = "<group>"; };
+		C0A7E7102F70000100UI0087 /* InsufficientSpacePresentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsufficientSpacePresentationTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -422,6 +441,14 @@
 				75D2F3192E74C23100556C5B /* AutoMockable in Frameworks */,
 				75C252BA2E75E7F9000D457A /* GenericServiceKit in Frameworks */,
 				8A6CD6D424585D830068ACB5 /* Combine.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+
+		C0A7E7092F70000100UI0087 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -590,6 +617,7 @@
 				60A82C4C22549446008210D9 /* FilesGridViewController.storyboard */,
 				60C2C8EB226F32B700F5D869 /* FileDownloadViewModel.swift */,
 				AA7D00202F60A00100DOWNLD /* VideoDownloadDependencies.swift */,
+				C0A7E7012F70000100UI0087 /* InsufficientSpacePresentation.swift */,
 			);
 			path = Downloads;
 			sourceTree = "<group>";
@@ -638,6 +666,7 @@
 			children = (
 				60D52D26225CAE0300CB56F0 /* catowser.entitlements */,
 				759AE09529146C96008CE4EE /* Mockfile */,
+				C0A7E7072F70000100UI0087 /* CottonAppTests */,
 				8435A4991EED5E700020102F /* catowser */,
 				8435A4981EED5E700020102F /* Products */,
 				5906B47E95A37FC0872DBD1A /* Frameworks */,
@@ -648,6 +677,7 @@
 			isa = PBXGroup;
 			children = (
 				8435A4971EED5E700020102F /* Cotton Dev.app */,
+				C0A7E7062F70000100UI0087 /* CottonAppTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -784,6 +814,7 @@
 				754249D22944B3F9002D6505 /* AppUIFrameworkTypeModel.swift */,
 				755E107D27C1660200D90AD0 /* WebSearchSettingsModel.swift */,
 				75F0A0042F60200100B6B80D /* WebUserAgentSettingsModel.swift */,
+				C0A7E7032F70000100UI0087 /* VideoQualityPreferenceMenuView.swift */,
 				8AB8018927C3E597002D6628 /* BaseMenuView.swift */,
 				75196D0C2944AF8B00B3A45B /* SiteMenuViewController.swift */,
 			);
@@ -799,6 +830,16 @@
 				8AF3351F29E4A33100A486CF /* SuggestionRowView.swift */,
 			);
 			path = SearchSuggestions;
+			sourceTree = "<group>";
+		};
+
+		C0A7E7072F70000100UI0087 /* CottonAppTests */ = {
+			isa = PBXGroup;
+			children = (
+				C0A7E70E2F70000100UI0087 /* FileDownloadViewModelTests.swift */,
+				C0A7E7102F70000100UI0087 /* InsufficientSpacePresentationTests.swift */,
+			);
+			path = CottonAppTests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -850,6 +891,33 @@
 			productReference = 8435A4971EED5E700020102F /* Cotton Dev.app */;
 			productType = "com.apple.product-type.application";
 		};
+
+		C0A7E7052F70000100UI0087 /* CottonAppTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C0A7E70B2F70000100UI0087 /* Build configuration list for PBXNativeTarget "CottonAppTests" */;
+			buildPhases = (
+				C0A7E7082F70000100UI0087 /* Sources */,
+				C0A7E7092F70000100UI0087 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C0A7E70A2F70000100UI0087 /* PBXTargetDependency */,
+			);
+			name = CottonAppTests;
+			packageProductDependencies = (
+				75696D292EFF1DBE007C26DC /* CottonNetworking */,
+				756138BE2EFFFD3500A6F605 /* CottonUseCases */,
+				756138BA2EFFC2FE00A6F605 /* CottonPlugins */,
+				75D2F3002E74C0DD00556C5B /* CottonBase */,
+				75D2F3182E74C23100556C5B /* AutoMockable */,
+				75F0A0022F50100100B6B80D /* CottonLogs */,
+				8AD4F51B28F49219009C4BDC /* ReactiveSwift */,
+			);
+			productName = CottonAppTests;
+			productReference = C0A7E7062F70000100UI0087 /* CottonAppTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -899,6 +967,7 @@
 			projectRoot = "";
 			targets = (
 				8435A4961EED5E700020102F /* Cotton */,
+				C0A7E7052F70000100UI0087 /* CottonAppTests */,
 				7E8949E866832B2BB787758D /* Gryphon */,
 				AD03AC9B2C076D3F0BF786B8 /* Kotlin */,
 			);
@@ -1053,6 +1122,7 @@
 				750EDEBB2949215900212A4E /* MainBrowserViewModel.swift in Sources */,
 				60C2C8EC226F32B700F5D869 /* FileDownloadViewModel.swift in Sources */,
 				AA7D00022F60A00100DOWNLD /* VideoDownloadDependencies.swift in Sources */,
+				C0A7E7022F70000100UI0087 /* InsufficientSpacePresentation.swift in Sources */,
 				8A1C1C1D24850F3F0098F2F1 /* WebViewController+SiteNavigationDelegate.swift in Sources */,
 				8AB9BE1B28FF0CE7002063C2 /* CAGradientLayer+CatowserExtension.swift in Sources */,
 				8AD8A169245D6F7400BE8070 /* WebViewLoadingErrorHandler.swift in Sources */,
@@ -1076,6 +1146,7 @@
 				8AF3352029E4A33100A486CF /* SuggestionRowView.swift in Sources */,
 				755E108027C1668A00D90AD0 /* WebSearchSettingsModel.swift in Sources */,
 				75F0A0032F60200100B6B80D /* WebUserAgentSettingsModel.swift in Sources */,
+				C0A7E7042F70000100UI0087 /* VideoQualityPreferenceMenuView.swift in Sources */,
 				8A9D9D8F2971E05F0047734C /* TabletTabsView.swift in Sources */,
 				8A9D9D832971D6B10047734C /* TabletView.swift in Sources */,
 				8A23989328622FCA005DA801 /* ViewModelFactory.swift in Sources */,
@@ -1098,12 +1169,28 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+
+		C0A7E7082F70000100UI0087 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C0A7E70F2F70000100UI0087 /* FileDownloadViewModelTests.swift in Sources */,
+				C0A7E7112F70000100UI0087 /* InsufficientSpacePresentationTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
 		756AE6E72CA34B8E00938FCC /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			targetProxy = 756AE6E62CA34B8E00938FCC /* PBXContainerItemProxy */;
+		};
+
+		C0A7E70A2F70000100UI0087 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 8435A4961EED5E700020102F /* Cotton */;
+			targetProxy = C0A7E7122F70000100UI0087 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -1371,6 +1458,50 @@
 			};
 			name = Release;
 		};
+
+		C0A7E70C2F70000100UI0087 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGNING_ALLOWED = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.ae.cotton-browser.apptests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Cotton Dev.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Cotton Dev";
+			};
+			name = Debug;
+		};
+
+		C0A7E70D2F70000100UI0087 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGNING_ALLOWED = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.ae.cotton-browser.apptests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Cotton Dev.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Cotton Dev";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1406,6 +1537,16 @@
 			buildConfigurations = (
 				129F8F11F5089CE8BE27E5C7 /* Release */,
 				1649E904EBE6AFF1E5E8CDCD /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+
+		C0A7E70B2F70000100UI0087 /* Build configuration list for PBXNativeTarget "CottonAppTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C0A7E70C2F70000100UI0087 /* Debug */,
+				C0A7E70D2F70000100UI0087 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -32,6 +32,8 @@ extension FeatureManager.StateHolder {
             keyStr = .observingApiKey
         case is WebUserAgent:
             keyStr = .webUserAgentKey
+        case is VideoQualityPreference:
+            keyStr = .videoQualityPreferenceKey
         default:
             assertionFailure("Attempt to search for not supported enum feature type")
             return nil
@@ -96,6 +98,15 @@ extension FeatureManager.StateHolder {
     /// Selected web view User-Agent preset
     public func webUserAgentValue() async -> WebUserAgent {
         let feature: ApplicationEnumFeature = .webUserAgent
+        guard let source = source(for: feature) else {
+            return feature.defaultEnumValue
+        }
+        return await source.currentEnumValue(of: feature)
+    }
+
+    /// Default video quality when the per-download picker is off
+    public func videoQualityPreferenceValue() async -> VideoQualityPreference {
+        let feature: ApplicationEnumFeature = .videoQualityPreference
         guard let source = source(for: feature) else {
             return feature.defaultEnumValue
         }

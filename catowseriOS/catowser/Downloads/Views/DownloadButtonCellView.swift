@@ -117,9 +117,13 @@ final class DownloadButtonCellView: UITableViewCell {
     func configureDetectedVideoSource(
         _ source: DetectedVideoSource,
         listIndex: Int,
-        viewModel preparedViewModel: FileDownloadViewModel? = nil
+        viewModel preparedViewModel: FileDownloadViewModel? = nil,
+        allowHLSInAppPlayback: Bool = true
     ) {
-        let presentation = source.rowPresentation(listIndex: listIndex)
+        let presentation = source.rowPresentation(
+            listIndex: listIndex,
+            allowHLSInAppPlayback: allowHLSInAppPlayback
+        )
         titleLabel.text = presentation.title
 
         let badge = NSLocalizedString(presentation.kindBadge, comment: "Video kind badge")
@@ -146,7 +150,11 @@ final class DownloadButtonCellView: UITableViewCell {
             return
         }
 
-        resourceSizeLabel.text = nil
+        if let inAppKey = presentation.inAppOnlyLabelKey {
+            resourceSizeLabel.text = NSLocalizedString(inAppKey, comment: "HLS plays only in Cotton")
+        } else {
+            resourceSizeLabel.text = nil
+        }
         viewModel = preparedViewModel ?? FileDownloadViewModel(with: source, name: presentation.title)
     }
 
@@ -178,12 +186,7 @@ final class DownloadButtonCellView: UITableViewCell {
     }
 
     private func applyInsufficientSpaceLine(_ info: InsufficientSpaceError) {
-        let formatter = ByteCountFormatter()
-        formatter.countStyle = .file
-        let needed = formatter.string(fromByteCount: info.requiredBytes)
-        let available = formatter.string(fromByteCount: info.availableBytes)
-        let format = NSLocalizedString("txt_insufficient_space_row", comment: "Insufficient space row summary")
-        resourceSizeLabel.text = String(format: format, needed, available)
+        resourceSizeLabel.text = InsufficientSpacePresentation.rowSummary(for: info)
     }
 
     deinit {
@@ -216,8 +219,8 @@ extension DownloadButtonCellView: FileDownloadDelegate {
         delegate?.didRequestOpen(local: url, from: self)
     }
 
-    func didEncounterInsufficientSpace(_ error: InsufficientSpaceError) {
-        delegate?.didEncounterInsufficientSpace(error)
+    func didEncounterInsufficientSpace(_ error: InsufficientSpaceError, lowerQualityWouldFit: Bool) {
+        delegate?.didEncounterInsufficientSpace(error, lowerQualityWouldFit: lowerQualityWouldFit)
     }
 }
 

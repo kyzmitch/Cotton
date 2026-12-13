@@ -26,6 +26,14 @@ extension ApplicationFeature {
     public static var videoDownloadSnifferEnabled: ApplicationFeature<VideoDownloadSnifferEnabled> {
         return ApplicationFeature<VideoDownloadSnifferEnabled>()
     }
+    /// Ask which quality to use on each video download
+    public static var askVideoQuality: ApplicationFeature<AskVideoQuality> {
+        return ApplicationFeature<AskVideoQuality>()
+    }
+    /// Offer HLS downloads that play only inside Cotton
+    public static var allowHLSInAppPlayback: ApplicationFeature<AllowHLSInAppPlayback> {
+        return ApplicationFeature<AllowHLSInAppPlayback>()
+    }
 }
 
 /// DNS over HTTPS
@@ -49,6 +57,22 @@ public enum JavaScriptEnabled: BasicFeature {
     /// Default value when it is not stored in the source yet
     public static let defaultValue: Bool = true
     /// Source where the value is stored
+    public static let source: FeatureSource.Type = LocalFeatureSource.self
+}
+
+/// Per-download quality picker before starting a video download.
+public enum AskVideoQuality: BasicFeature {
+    public typealias Value = Bool
+    public static let key = "ios.downloads.ask_quality"
+    public static let defaultValue = true
+    public static let source: FeatureSource.Type = LocalFeatureSource.self
+}
+
+/// HLS offline packages playable inside Cotton (not exported to Files yet).
+public enum AllowHLSInAppPlayback: BasicFeature {
+    public typealias Value = Bool
+    public static let key = "ios.downloads.hls_in_app_playback"
+    public static let defaultValue = true
     public static let source: FeatureSource.Type = LocalFeatureSource.self
 }
 

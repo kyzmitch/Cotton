@@ -16,7 +16,7 @@ import CottonLogs
 @MainActor
 protocol FileDownloadDelegate: AnyObject {
   func didPressOpenFile(withLocal url: URL)
-  func didEncounterInsufficientSpace(_ error: InsufficientSpaceError)
+  func didEncounterInsufficientSpace(_ error: InsufficientSpaceError, lowerQualityWouldFit: Bool)
 }
 
 @MainActor
@@ -38,6 +38,8 @@ final class FileDownloadViewModel {
   var downloadState: DownloadState { downloadOutput.value }
   let labelText: String
   weak var delegate: FileDownloadDelegate?
+  /// Set by the row before download when a lower quality would pass the free-space check (task 10.5).
+  var lowerQualityWouldFit = false
 
   init(
     with batch: Downloadable,
@@ -117,7 +119,7 @@ final class FileDownloadViewModel {
         )
       } else {
         try ensureFreeSpace.execute(requiredBytes: resourceSizeOutput.value.map(Int64.init))
-        producer = CottonNetworking.download(file: batch, session: DownloadSessionProvider.shared.session)
+        producer = downloadSession.download(batch)
       }
       observe(producer)
     } catch let error as DownloadError {
@@ -150,13 +152,17 @@ final class FileDownloadViewModel {
     CottonLogger.downloads.error("download error: \(error)")
     if case .insufficientSpace(let info) = error {
       downloadOutput.value = .insufficientSpace(info)
-      delegate?.didEncounterInsufficientSpace(info)
+      delegate?.didEncounterInsufficientSpace(info, lowerQualityWouldFit: lowerQualityWouldFit)
       return
     }
     if case .outOfDiskSpace = error {
-      downloadOutput.value = .insufficientSpace(
-        InsufficientSpaceError(requiredBytes: 0, availableBytes: 0, reserveBytes: DiskSpacePolicy.reserveBytes)
+      let placeholder = InsufficientSpaceError(
+        requiredBytes: 0,
+        availableBytes: 0,
+        reserveBytes: DiskSpacePolicy.reserveBytes
       )
+      downloadOutput.value = .insufficientSpace(placeholder)
+      delegate?.didEncounterInsufficientSpace(placeholder, lowerQualityWouldFit: lowerQualityWouldFit)
       return
     }
     downloadOutput.value = .error(error)

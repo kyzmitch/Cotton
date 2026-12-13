@@ -24,6 +24,12 @@ extension WebAutoCompletionSource: EnumDefaultValueSupportable {
     }
 }
 
+extension VideoQualityPreference: EnumDefaultValueSupportable {
+    public var defaultValue: VideoQualityPreference {
+        .highest
+    }
+}
+
 extension AsyncApiType: /* @retroactive */ EnumDefaultValueSupportable {
     public var defaultValue: AsyncApiType {
         return .asyncAwait

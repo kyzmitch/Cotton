@@ -11,6 +11,8 @@ import CoreBrowser
 // needed for `Downloadable`
 import CottonNetworking
 import CottonPlugins
+import FeatureFlags
+import FeatureFlagsKit
 
 @MainActor
 protocol FilesGridPresenter: AnyObject {
@@ -22,13 +24,14 @@ protocol FilesGridPresenter: AnyObject {
 protocol FileDownloadViewDelegate: AnyObject {
     func didRequestOpen(local url: URL, from sourceView: DownloadButtonCellView)
     func didPressDownload(callback: @escaping (FileDownloadViewModel?) -> Void)
-    func didEncounterInsufficientSpace(_ error: InsufficientSpaceError)
+    func didEncounterInsufficientSpace(_ error: InsufficientSpaceError, lowerQualityWouldFit: Bool)
 }
 
 final class FilesGridViewController: UITableViewController, CollectionViewInterface {
     private var backLayer: CAGradientLayer?
 
     fileprivate var filesDataSource: TagsSiteDataSource?
+    private var allowHLSInAppPlayback = true
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -42,6 +45,7 @@ final class FilesGridViewController: UITableViewController, CollectionViewInterf
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         navigationController?.setNavigationBarHidden(false, animated: false)
+        Task { await refreshDownloadPresentationSettings() }
     }
 
     override func viewDidLayoutSubviews() {
@@ -150,7 +154,7 @@ extension FilesGridViewController {
         cell.selectionStyle = .none
         configureDownloadCellLayout(cell, tableView: tableView)
         cell.delegate = self
-        let presentation = source.rowPresentation(listIndex: listIndex)
+        let presentation = source.rowPresentation(listIndex: listIndex, allowHLSInAppPlayback: allowHLSInAppPlayback)
         let viewModel: FileDownloadViewModel? = presentation.isDownloadable
             ? FileDownloadViewModel(
                 with: source,
@@ -160,7 +164,17 @@ extension FilesGridViewController {
                 downloadUseCase: VideoDownloadDependencies.downloadUseCase
             )
             : nil
-        cell.configureDetectedVideoSource(source, listIndex: listIndex, viewModel: viewModel)
+        cell.configureDetectedVideoSource(
+            source,
+            listIndex: listIndex,
+            viewModel: viewModel,
+            allowHLSInAppPlayback: allowHLSInAppPlayback
+        )
+    }
+
+    private func refreshDownloadPresentationSettings() async {
+        allowHLSInAppPlayback = await FeatureManager.shared.boolValue(of: .allowHLSInAppPlayback)
+        tableView.reloadData()
     }
 
     private func configureDownloadCellLayout(_ cell: DownloadButtonCellView, tableView: UITableView) {
@@ -219,30 +233,26 @@ extension FilesGridViewController: FileDownloadViewDelegate {
         callback(nil)
     }
 
-    func didEncounterInsufficientSpace(_ error: InsufficientSpaceError) {
-        presentInsufficientSpaceAlert(error)
+    func didEncounterInsufficientSpace(_ error: InsufficientSpaceError, lowerQualityWouldFit: Bool) {
+        presentInsufficientSpaceAlert(error, lowerQualityWouldFit: lowerQualityWouldFit)
     }
 
-    private func presentInsufficientSpaceAlert(_ error: InsufficientSpaceError) {
-        let formatter = ByteCountFormatter()
-        formatter.countStyle = .file
-        let needed = formatter.string(fromByteCount: error.requiredBytes)
-        let available = formatter.string(fromByteCount: error.availableBytes)
-        let toFree = formatter.string(fromByteCount: error.bytesToFree)
-        let storagePath = UIDevice.current.userInterfaceIdiom == .pad
-            ? NSLocalizedString("txt_ipad_storage_path", comment: "iPad storage settings path")
-            : NSLocalizedString("txt_iphone_storage_path", comment: "iPhone storage settings path")
-
-        let title = NSLocalizedString("ttl_insufficient_storage", comment: "Insufficient storage alert title")
-        let format = NSLocalizedString("msg_insufficient_storage", comment: "Insufficient storage alert body")
-        var message = String(format: format, needed, available, toFree, storagePath)
-
-        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(
-            title: NSLocalizedString("btn_ok", comment: "OK"),
-            style: .default
-        ))
-        present(alert, animated: true)
+    private func presentInsufficientSpaceAlert(_ error: InsufficientSpaceError, lowerQualityWouldFit: Bool) {
+        Task {
+            let askQualityEnabled = await FeatureManager.shared.boolValue(of: .askVideoQuality)
+            let copy = InsufficientSpacePresentation.alertCopy(
+                for: error,
+                idiom: UIDevice.current.userInterfaceIdiom,
+                askQualityEnabled: askQualityEnabled,
+                lowerQualityWouldFit: lowerQualityWouldFit
+            )
+            let alert = UIAlertController(title: copy.title, message: copy.message, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(
+                title: NSLocalizedString("btn_ok", comment: "OK"),
+                style: .default
+            ))
+            present(alert, animated: true)
+        }
     }
 }
 
