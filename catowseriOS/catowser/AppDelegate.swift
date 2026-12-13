@@ -43,6 +43,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         )
         UIImageView.af.sharedImageDownloader = ImageDownloader(session: session)
 
+        VideoDownloadDependencies.prepareOfflineHLSPackagesOnLaunch()
+
         return start()
     }
 }

@@ -31,6 +31,10 @@ struct AppleHLSDownloadStrategyTests {
       lock.unlock()
     }
 
+    func waitUntilCleanupIsReady() async {}
+
+    func protectedOfflinePackageRelativePaths() -> Set<String> { [] }
+
     func startDownload(
       _ request: HLSAssetDownloadRequest,
       chosenVariantIndex: Int?,
@@ -84,6 +88,10 @@ struct AppleHLSDownloadStrategyTests {
     let token = FakeCancelToken()
 
     func prepareForDownloads() {}
+
+    func waitUntilCleanupIsReady() async {}
+
+    func protectedOfflinePackageRelativePaths() -> Set<String> { [] }
 
     func startDownload(
       _ request: HLSAssetDownloadRequest,

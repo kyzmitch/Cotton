@@ -25,11 +25,13 @@ public final class DownloadVideoSourceUseCaseImpl: DownloadVideoSourceUseCase {
 
   public init(
     ensureFreeSpace: EnsureFreeSpaceUseCase,
-    allowHLSInAppPlayback: @escaping @Sendable () -> Bool = { true }
+    allowHLSInAppPlayback: @escaping @Sendable () -> Bool = { true },
+    hlsPackagePersisting: any HLSDownloadPackagePersisting = PassThroughHLSDownloadPackagePersisting()
   ) {
     self.ensureFreeSpace = ensureFreeSpace
     self.appleHLSStrategy = AppleHLSDownloadStrategy(
-      gating: ClosureHLSInAppPlaybackGating(allowHLSInAppPlayback)
+      gating: ClosureHLSInAppPlaybackGating(allowHLSInAppPlayback),
+      packagePersisting: hlsPackagePersisting
     )
   }
 

@@ -54,6 +54,13 @@ final class HLSAssetDownloadTaskCompletionCoordinator: @unchecked Sendable {
     lock.unlock()
   }
 
+  func protectedRelativePaths(homeDirectory: String = NSHomeDirectory()) -> Set<String> {
+    lock.lock()
+    let locations = packageLocationsByTaskID.values
+    lock.unlock()
+    return Set(locations.compactMap { HLSOfflinePackagePathResolver.relativePath(from: $0, homeDirectory: homeDirectory) })
+  }
+
   @discardableResult
   func complete(taskID: Int, error: Error?) -> Bool {
     lock.lock()

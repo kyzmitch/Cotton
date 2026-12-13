@@ -35,6 +35,8 @@ public protocol HLSAssetDownloadCancellable: Sendable {
 public protocol HLSAssetDownloadSessioning: AnyObject, Sendable {
   /// Cancel stale background tasks and delete partial packages (no resume across relaunch).
   func prepareForDownloads()
+  func waitUntilCleanupIsReady() async
+  func protectedOfflinePackageRelativePaths() -> Set<String>
   func startDownload(
     _ request: HLSAssetDownloadRequest,
     chosenVariantIndex: Int?,

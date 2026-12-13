@@ -12,15 +12,18 @@ public final class AppleHLSDownloadStrategy: VideoDownloadStrategy, @unchecked S
   private let gating: any HLSInAppPlaybackGating
   private let downloadSession: any HLSAssetDownloadSessioning
   private let variantLister: any HLSVariantListing
+  private let packagePersisting: any HLSDownloadPackagePersisting
 
   public init(
     gating: any HLSInAppPlaybackGating = AlwaysAllowHLSInAppPlayback(),
     downloadSession: any HLSAssetDownloadSessioning = AVFoundationHLSAssetDownloadSession.shared,
-    variantLister: any HLSVariantListing = AVFoundationHLSVariantLister()
+    variantLister: any HLSVariantListing = AVFoundationHLSVariantLister(),
+    packagePersisting: any HLSDownloadPackagePersisting = PassThroughHLSDownloadPackagePersisting()
   ) {
     self.gating = gating
     self.downloadSession = downloadSession
     self.variantLister = variantLister
+    self.packagePersisting = packagePersisting
     self.downloadSession.prepareForDownloads()
   }
 
@@ -67,8 +70,18 @@ public final class AppleHLSDownloadStrategy: VideoDownloadStrategy, @unchecked S
             completion: { result in
               switch result {
               case .success(let packageURL):
-                observer.send(value: .complete(packageURL))
-                observer.sendCompleted()
+                do {
+                  let finishedURL = try self.packagePersisting.finishSuccessfulDownload(
+                    packageURL: packageURL,
+                    assetTitle: request.assetTitle
+                  )
+                  observer.send(value: .complete(finishedURL))
+                  observer.sendCompleted()
+                } catch let error as DownloadError {
+                  observer.send(error: error)
+                } catch {
+                  observer.send(error: DownloadError(networkError: error))
+                }
               case .failure(let error):
                 observer.send(error: DownloadError(networkError: error))
               }

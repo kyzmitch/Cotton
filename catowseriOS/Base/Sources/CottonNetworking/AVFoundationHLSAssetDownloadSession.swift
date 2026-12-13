@@ -82,6 +82,15 @@ public final class AVFoundationHLSAssetDownloadSession: HLSAssetDownloadSessioni
     self.delegate = HLSAssetDownloadSessionDelegate(coordinator: coordinator)
   }
 
+  public func waitUntilCleanupIsReady() async {
+    prepareForDownloads()
+    await cleanupGate.waitUntilReady()
+  }
+
+  public func protectedOfflinePackageRelativePaths() -> Set<String> {
+    coordinator.protectedRelativePaths()
+  }
+
   public func prepareForDownloads() {
     lock.lock()
     if prepared {
