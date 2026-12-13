@@ -30,11 +30,38 @@ public struct ConfiguredDownload: Downloadable, Sendable {
   public var url: URL { base.url }
   public var hostname: String { base.hostname }
   public var fileDescription: String { base.fileDescription }
-  public var fileName: String { base.fileName }
+  public var fileName: String {
+    let stem = base.fileName
+    guard let chosenVideoQuality else { return stem }
+    return stem + chosenVideoQuality.fileNameSuffix
+  }
   public var excludeFromBackup: Bool { base.excludeFromBackup }
 
   public var qualityListingDurationSeconds: Double? {
     (base as? VideoDurationProvidingDownloadable)?.qualityListingDurationSeconds
+  }
+
+  public func fileAtDestination() -> URL? {
+    if let exact = DownloadStorage.existingFinalLocation(for: self) {
+      return exact
+    }
+    return DownloadStorage.existingFinalLocationMatchingQualityVariants(
+      stem: base.fileName,
+      fileExtension: fileExtension
+    )
+  }
+}
+
+enum HLSQualityFileNaming {
+  static func matchesQualityVariantFileName(_ name: String, stem: String) -> Bool {
+    guard name == stem || name.hasPrefix(stem) else { return false }
+    if name == stem { return true }
+    let suffix = String(name.dropFirst(stem.count))
+    guard suffix.hasPrefix("_") else { return false }
+    let rest = suffix.dropFirst()
+    if rest.hasSuffix("p"), Int(rest.dropLast()) != nil { return true }
+    if rest.hasSuffix("k"), Int(rest.dropLast()) != nil { return true }
+    return false
   }
 }
 

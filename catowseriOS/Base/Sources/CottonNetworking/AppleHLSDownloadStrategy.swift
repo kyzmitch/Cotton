@@ -13,17 +13,22 @@ public final class AppleHLSDownloadStrategy: VideoDownloadStrategy, @unchecked S
   private let downloadSession: any HLSAssetDownloadSessioning
   private let variantLister: any HLSVariantListing
   private let packagePersisting: any HLSDownloadPackagePersisting
+  private let preflightChecker: HLSPlaylistPreflightChecker
 
   public init(
     gating: any HLSInAppPlaybackGating = AlwaysAllowHLSInAppPlayback(),
     downloadSession: any HLSAssetDownloadSessioning = AVFoundationHLSAssetDownloadSession.shared,
     variantLister: any HLSVariantListing = AVFoundationHLSVariantLister(),
-    packagePersisting: any HLSDownloadPackagePersisting = PassThroughHLSDownloadPackagePersisting()
+    packagePersisting: any HLSDownloadPackagePersisting = PassThroughHLSDownloadPackagePersisting(),
+    preflightChecker: HLSPlaylistPreflightChecker = HLSPlaylistPreflightChecker(
+      drmReader: AVFoundationHLSAssetDRMReader()
+    )
   ) {
     self.gating = gating
     self.downloadSession = downloadSession
     self.variantLister = variantLister
     self.packagePersisting = packagePersisting
+    self.preflightChecker = preflightChecker
     self.downloadSession.prepareForDownloads()
   }
 
@@ -32,6 +37,7 @@ public final class AppleHLSDownloadStrategy: VideoDownloadStrategy, @unchecked S
     context: VideoQualityListingContext
   ) async throws -> [VideoQualityOption] {
     guard gating.allowHLSInAppPlayback() else { return [] }
+    try await throwIfPreflightRefuses(file: file, headers: context.requestHeaders)
     let duration = context.durationSeconds ?? file.qualityListingDurationSeconds
     let request = makeListingRequest(for: file, headers: context.requestHeaders)
     let variants = try await variantLister.listVariants(for: request)
@@ -60,14 +66,30 @@ public final class AppleHLSDownloadStrategy: VideoDownloadStrategy, @unchecked S
 
     return FileDownloadProducer { observer, lifetime in
       let pending = PendingHLSAssetDownloadCancellable()
+      let events = HLSDownloadObserverBridge(observer)
       lifetime.observeEnded {
         pending.cancel()
       }
 
+      let downloadSession = self.downloadSession
+      let variantLister = self.variantLister
+      let packagePersisting = self.packagePersisting
+      let preflightChecker = self.preflightChecker
+      let requestHeaders = file.requestHeaders
+      let sourceMarkedProtected = self.sourceMarkedProtected(for: file)
+
       Task {
         do {
-          let variants = try await self.variantLister.listVariants(for: request)
-          let chosenIndex = self.chosenVariantIndex(
+          if let refusal = try await preflightChecker.check(
+            playlistURL: request.playlistURL,
+            requestHeaders: requestHeaders,
+            sourceMarkedProtected: sourceMarkedProtected
+          ) {
+            events.send(error: .hlsRefused(refusal))
+            return
+          }
+          let variants = try await variantLister.listVariants(for: request)
+          let chosenIndex = Self.chosenVariantIndex(
             variants: variants,
             chosenQuality: chosenQuality,
             preference: variantPreference,
@@ -80,35 +102,37 @@ public final class AppleHLSDownloadStrategy: VideoDownloadStrategy, @unchecked S
             variantPreference: variantPreference,
             preloadedVariants: variants
           )
-          let handle = self.downloadSession.startDownload(
+          let handle = downloadSession.startDownload(
             enrichedRequest,
             chosenVariantIndex: chosenIndex,
             progress: { progress in
-              observer.send(value: .progress(progress))
+              events.send(value: .progress(progress))
             },
             completion: { result in
               switch result {
               case .success(let packageURL):
                 do {
-                  let finishedURL = try self.packagePersisting.finishSuccessfulDownload(
+                  let finishedURL = try packagePersisting.finishSuccessfulDownload(
                     packageURL: packageURL,
                     assetTitle: request.assetTitle
                   )
-                  observer.send(value: .complete(finishedURL))
-                  observer.sendCompleted()
+                  events.send(value: .complete(finishedURL))
+                  events.sendCompleted()
                 } catch let error as DownloadError {
-                  observer.send(error: error)
+                  events.send(error: error)
                 } catch {
-                  observer.send(error: DownloadError(networkError: error))
+                  events.send(error: HLSDownloadErrorMapper.mapDownloadFailure(error))
                 }
               case .failure(let error):
-                observer.send(error: DownloadError(networkError: error))
+                events.send(error: HLSDownloadErrorMapper.mapDownloadFailure(error))
               }
             }
           )
           pending.setInner(handle)
+        } catch let error as DownloadError {
+          events.send(error: error)
         } catch {
-          observer.send(error: DownloadError(networkError: error))
+          events.send(error: HLSDownloadErrorMapper.mapDownloadFailure(error))
         }
       }
     }
@@ -120,11 +144,23 @@ public final class AppleHLSDownloadStrategy: VideoDownloadStrategy, @unchecked S
     chosenQuality: VideoQualityOption?
   ) -> Int64? {
     _ = file
-    if let chosenQuality, let estimatedBytes = chosenQuality.estimatedBytes {
-      return estimatedBytes
+    _ = probedSizeBytes
+    guard let chosenQuality, let estimatedBytes = chosenQuality.estimatedBytes else { return nil }
+    return Int64((Double(estimatedBytes) * HLSDiskUsePolicy.peakFactor).rounded())
+  }
+
+  private func throwIfPreflightRefuses(file: Downloadable, headers: [String: String]) async throws {
+    if let refusal = try await preflightChecker.check(
+      playlistURL: file.url,
+      requestHeaders: headers.isEmpty ? file.requestHeaders : headers,
+      sourceMarkedProtected: sourceMarkedProtected(for: file)
+    ) {
+      throw DownloadError.hlsRefused(refusal)
     }
-    guard let probedSizeBytes else { return nil }
-    return Int64(probedSizeBytes)
+  }
+
+  private func sourceMarkedProtected(for file: Downloadable) -> Bool {
+    (file as? HLSProtectionFlagProviding)?.sourceMarkedProtected ?? false
   }
 
   private func makeListingRequest(for file: Downloadable, headers: [String: String]) -> HLSAssetDownloadRequest {
@@ -137,7 +173,7 @@ public final class AppleHLSDownloadStrategy: VideoDownloadStrategy, @unchecked S
     )
   }
 
-  private func chosenVariantIndex(
+  private static func chosenVariantIndex(
     variants: [HLSVariantDescriptor],
     chosenQuality: VideoQualityOption?,
     preference: HLSVariantPreference,
@@ -147,6 +183,26 @@ public final class AppleHLSDownloadStrategy: VideoDownloadStrategy, @unchecked S
       return chosenQuality.variantIndex
     }
     return variants.option(matching: preference, durationSeconds: durationSeconds)?.variantIndex
+  }
+}
+
+private final class HLSDownloadObserverBridge: @unchecked Sendable {
+  private let observer: Signal<ProgressResponse<URL>, DownloadError>.Observer
+
+  init(_ observer: Signal<ProgressResponse<URL>, DownloadError>.Observer) {
+    self.observer = observer
+  }
+
+  func send(value: ProgressResponse<URL>) {
+    observer.send(value: value)
+  }
+
+  func send(error: DownloadError) {
+    observer.send(error: error)
+  }
+
+  func sendCompleted() {
+    observer.sendCompleted()
   }
 }
 

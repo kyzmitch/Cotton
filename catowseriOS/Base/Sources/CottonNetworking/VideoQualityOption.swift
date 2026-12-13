@@ -27,6 +27,17 @@ public struct VideoQualityOption: Equatable, Sendable, Identifiable {
   public let codecs: String?
   public let estimatedBytes: Int64?
 
+  /// File-name suffix such as `_720p` or `_128k` (task 10.6).
+  public var fileNameSuffix: String {
+    if let height = resolution?.height, height > 0 {
+      return "_\(height)p"
+    }
+    if let peakBitRate, peakBitRate > 0 {
+      return "_\(peakBitRate / 1000)k"
+    }
+    return ""
+  }
+
   public init(
     id: String,
     variantIndex: Int,
