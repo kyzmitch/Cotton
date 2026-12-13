@@ -319,7 +319,7 @@ The reserve is one constant (`DiskSpacePolicy.reserveBytes`, initial value 100 M
 
 **Backstops** (estimates are approximate and free space changes while a download runs):
 - Out-of-space errors from any layer, namely `NSFileWriteOutOfSpaceError` (Cocoa code 640), POSIX `ENOSPC`, and `AVError.diskFull` (−11807, often wrapping `OSStatus` −12670), map to the same "not enough storage" message (without exact numbers) and to the usual cleanup: no partial file, package deleted.
-- Strategy A, before marking a download finished (task 9.4): verify that the package still exists (the system may delete downloaded assets when disk space is extremely low) and that free space is at least the package's on-disk size plus the reserve. If not, fail with the same message and remove the package reference.
+- Strategy A, before marking a download finished (task 9.4): verify that the package still exists on disk (the system may delete downloaded assets when disk space is extremely low). **There is no post-download free-space check** — the pre-tap check (above) is the only Cotton-side gate; a successfully finished download is never deleted because free space dropped afterward.
 
 **Privacy.** The capacity keys belong to Apple's required reason API category `NSPrivacyAccessedAPICategoryDiskSpace`. The app's privacy manifest must declare reason `E174.1` (check for sufficient disk space before writing files; the app must behave differently in a way users can observe, which the alert and the blocked download do; the value must not leave the device). No `PrivacyInfo.xcprivacy` exists in the repository today (checked 2026-12-13), so task 8.8 creates or extends one. Capacity and size values are never sent off-device, including to analytics or uploaded logs.
 

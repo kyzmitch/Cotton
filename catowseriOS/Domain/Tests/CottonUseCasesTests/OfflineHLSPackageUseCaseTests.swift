@@ -5,15 +5,6 @@ import Testing
 
 @Suite
 struct OfflineHLSPackageUseCaseTests {
-  private struct FixedDiskSpace: DiskSpaceProviding {
-    var capacity: AvailableDiskSpace
-    func availableCapacityBytes() -> AvailableDiskSpace { capacity }
-  }
-
-  private var plentyOfDiskSpace: AvailableDiskSpace {
-    .known(DiskSpacePolicy.reserveBytes + 10_000_000)
-  }
-
   private final class InMemoryOfflineHLSPackageStore: OfflineHLSPackageStoring, @unchecked Sendable {
     private let lock = NSLock()
     private var records: [OfflineHLSPackageRecord] = []
@@ -77,7 +68,6 @@ struct OfflineHLSPackageUseCaseTests {
     let fixture = try Fixture()
     let save = SaveOfflineHLSPackageUseCaseImpl(
       store: fixture.store,
-      ensureFreeSpace: EnsureFreeSpaceUseCaseImpl(diskSpace: FixedDiskSpace(capacity: .known(1_000_000))),
       configuration: fixture.configuration
     )
     let missing = fixture.home.appendingPathComponent("Library/missing.movpkg", isDirectory: true)
@@ -88,20 +78,17 @@ struct OfflineHLSPackageUseCaseTests {
     #expect(try fixture.store.allRecords().isEmpty)
   }
 
-  @Test func insufficientSpaceDeletesPackageAndThrows() throws {
+  @Test func lowFreeSpaceStillKeepsFinishedPackageAndRecord() throws {
     let fixture = try Fixture()
     let package = try fixture.packageURL()
     let save = SaveOfflineHLSPackageUseCaseImpl(
       store: fixture.store,
-      ensureFreeSpace: EnsureFreeSpaceUseCaseImpl(diskSpace: FixedDiskSpace(capacity: .known(1024))),
       configuration: fixture.configuration
     )
 
-    #expect(throws: DownloadError.self) {
-      _ = try save.execute(packageURL: package, assetTitle: "clip")
-    }
-    #expect(FileManager.default.fileExists(atPath: package.path) == false)
-    #expect(try fixture.store.allRecords().isEmpty)
+    let record = try save.execute(packageURL: package, assetTitle: "clip")
+    #expect(FileManager.default.fileExists(atPath: package.path))
+    #expect(try fixture.store.allRecords() == [record])
   }
 
   @Test func successfulSavePersistsRelativeRecordAndBackupExclusion() throws {
@@ -109,7 +96,6 @@ struct OfflineHLSPackageUseCaseTests {
     let package = try fixture.packageURL()
     let save = SaveOfflineHLSPackageUseCaseImpl(
       store: fixture.store,
-      ensureFreeSpace: EnsureFreeSpaceUseCaseImpl(diskSpace: FixedDiskSpace(capacity: plentyOfDiskSpace)),
       configuration: fixture.configuration
     )
 
@@ -125,7 +111,6 @@ struct OfflineHLSPackageUseCaseTests {
     let package = try fixture.packageURL()
     let save = SaveOfflineHLSPackageUseCaseImpl(
       store: fixture.store,
-      ensureFreeSpace: EnsureFreeSpaceUseCaseImpl(diskSpace: FixedDiskSpace(capacity: plentyOfDiskSpace)),
       configuration: fixture.configuration
     )
     let record = try save.execute(packageURL: package, assetTitle: "clip")
