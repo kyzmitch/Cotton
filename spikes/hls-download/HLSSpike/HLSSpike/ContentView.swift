@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 
 struct ContentView: View {
+    @AppStorage("hlsspike.macIP") private var macIP = ""
     @StateObject private var runner = HLSDownloadRunner()
     @State private var serverURL = ""
     @State private var tryAllRungs = false
@@ -12,15 +13,35 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("HLS strategy A spike (9.1.4–9.1.5)")
                     .font(.headline)
-                Text("Point at the Mac server (`python3 server.py`). On device use your Mac LAN IP, not 127.0.0.1.")
+                Text("Enter your Mac LAN IP, tap a fixture, then run. Use http:// only (no TLS).")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+
+                TextField("192.168.x.x", text: $macIP)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.numbersAndPunctuation)
+                    .textFieldStyle(.roundedBorder)
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(SpikeFixture.allCases) { fixture in
+                            Button(fixture.label) {
+                                applyFixture(fixture)
+                            }
+                            .buttonStyle(.bordered)
+                        }
+                    }
+                }
+
                 TextField("http://<mac-ip>:8765/smoke-ts/index.m3u8", text: $serverURL)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .keyboardType(.URL)
                     .textFieldStyle(.roundedBorder)
+
                 Toggle("Try all rungs even after success", isOn: $tryAllRungs)
+
                 Button(isRunning ? "Running…" : "Run download + export") {
                     guard !isRunning else { return }
                     isRunning = true
@@ -55,6 +76,14 @@ struct ContentView: View {
             }
             .padding()
             .navigationTitle("HLSSpike")
+        }
+    }
+
+    private func applyFixture(_ fixture: SpikeFixture) {
+        if let url = fixture.url(macIP: macIP) {
+            serverURL = url
+        } else {
+            serverURL = "http://<mac-ip>:8765/\(fixture.rawValue)"
         }
     }
 }
