@@ -2,6 +2,7 @@
   "name": "cotton-plugins-scripts",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "Scripts for injection to WKWebView",
   "scripts": {
     "build": "esbuild src/index.js --bundle --format=iife --platform=browser --target=es2018 --outfile=js/__cotton__.js",

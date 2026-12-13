@@ -8,7 +8,7 @@
 
 ## 2. Sniffer JS: pure logic (unit-tested with `node --test`)
 
-- [ ] 2.1 `src/classify.js`: `classify({url, contentType, bodyPrefix})` → `hls | dash | progressive | blob | null`, excluding segments (`.ts`, `.m4s`, init segments) and non-media; tests for every scenario in `video-source-detection` "Source classification"
+- [x] 2.1 `src/classify.js`: `classify({url, contentType, bodyPrefix})` → `hls | dash | progressive | blob | null`, excluding segments (`.ts`, `.m4s`, init segments) and non-media; tests for every scenario in `video-source-detection` "Source classification"
 - [ ] 2.2 `src/url.js`: absolutise against the document base URL, strip fragments, reject non-`http(s)/blob` schemes; tests
 - [ ] 2.3 `src/registry.js`: de-duplicate by URL merging `via`, cap 200 URLs per document, batch with 250 ms debounce and ≤ 50 sources per message, build the v1 envelope; tests with fake timers
 - [ ] 2.4 `src/bridge.js`: capture `webkit.messageHandlers.cottonHandler.postMessage` into a closure at start, serialise with `JSON.stringify`, swallow errors, `log` side channel
