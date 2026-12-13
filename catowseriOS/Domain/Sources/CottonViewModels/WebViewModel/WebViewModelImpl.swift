@@ -211,11 +211,13 @@ private extension WebViewModelImpl {
             return true
         case .injectingPlugins(let pluginsProgram, let urlData, let settings):
             let canInject = settings.canLoadPlugins
+            let injectSniffer = await appContext.isVideoDownloadSnifferEnabled()
             injectPlugins(
                 pluginsProgram,
                 into: configuration,
                 context: urlData.host(),
-                canInject: canInject
+                canInject: canInject,
+                injectVideoSniffer: injectSniffer
             )
             try await super.sendAction(.fetchDoHStatus)
             return true
@@ -366,12 +368,14 @@ extension WebViewModelImpl: WebViewStateContext {
         _ program: any JSPluginsProgram,
         into configuration: WKWebViewConfiguration,
         context host: CottonBase.Host,
-        canInject: Bool
+        canInject: Bool,
+        injectVideoSniffer: Bool
     ) {
         program.inject(
             to: configuration.userContentController,
             context: host,
-            canInject: canInject
+            canInject: canInject,
+            injectVideoSniffer: injectVideoSniffer
         )
     }
 

@@ -30,7 +30,8 @@ private final class FakeWebViewStateContext: WebViewStateContext {
         _ program: any JSPluginsProgram,
         into configuration: WKWebViewConfiguration,
         context host: CottonBase.Host,
-        canInject: Bool
+        canInject: Bool,
+        injectVideoSniffer: Bool
     ) {}
     var webViewConfiguration: WKWebViewConfiguration { WKWebViewConfiguration() }
 }

@@ -66,4 +66,8 @@ final class MockedWebViewContext: WebViewContext, @unchecked Sendable {
     public func appAsyncApiTypeValue() async -> AsyncApiType {
         asyncApiType
     }
+
+    public func isVideoDownloadSnifferEnabled() async -> Bool {
+        true
+    }
 }

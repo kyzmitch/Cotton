@@ -36,7 +36,8 @@ public final class JSPluginsProgramImpl: JSPluginsProgram, @preconcurrency Equat
     public func inject(
         to visitor: WKUserContentController,
         context: CottonBase.Host,
-        canInject: Bool
+        canInject: Bool,
+        injectVideoSniffer: Bool
     ) {
         guard !plugins.isEmpty else {
             return
@@ -48,7 +49,7 @@ public final class JSPluginsProgramImpl: JSPluginsProgram, @preconcurrency Equat
         visitor.removeAllUserScripts() // reset old state
         plugins.forEach { pair in
             do {
-                try pair.plugin.accept(visitor, context, canInject, pair.handler)
+                try pair.plugin.accept(visitor, context, canInject, injectVideoSniffer, pair.handler)
             } catch {
                 let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
                 CottonLogger.plugins.error("\(#function) failed to load plugin: \(message)")

@@ -27,7 +27,9 @@ public struct BasePlugin: JavaScriptPlugin {
         return nil
     }
 
-    public let isMainFrameOnly: Bool = true
+    public let injectionTime: WKUserScriptInjectionTime = .atDocumentStart
+
+    public let isMainFrameOnly: Bool = false
 }
 
 extension String {
@@ -40,6 +42,7 @@ extension BasePlugin: Equatable {
         return lhs.jsFileName == rhs.jsFileName
             && lhs.messageHandlerName == rhs.messageHandlerName
             && lhs.hostKeyword == rhs.hostKeyword
+            && lhs.injectionTime == rhs.injectionTime
             && lhs.isMainFrameOnly == rhs.isMainFrameOnly
     }
 }

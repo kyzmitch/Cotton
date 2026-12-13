@@ -35,4 +35,6 @@ public protocol WebViewContext: Sendable {
     func allowNativeAppRedirects() async -> Bool
     /// Wrapper for feature value from specific app
     func appAsyncApiTypeValue() async -> AsyncApiType
+    /// Wrapper for the video-download sniffer feature flag
+    func isVideoDownloadSnifferEnabled() async -> Bool
 }
