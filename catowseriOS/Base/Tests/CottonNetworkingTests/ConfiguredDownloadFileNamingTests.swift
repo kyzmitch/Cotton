@@ -1,0 +1,90 @@
+import Foundation
+import Testing
+@testable import CottonNetworking
+
+@Suite
+struct ConfiguredDownloadFileNamingTests {
+  private struct StubDownload: Downloadable {
+    let url: URL
+    var hostname: String { "host" }
+    var fileDescription: String { "desc" }
+    var fileName: String { "clip_stem" }
+  }
+
+  @Test func fileNameAddsHeightSuffix() {
+    let quality = VideoQualityOption(
+      id: "hls-variant-0",
+      variantIndex: 0,
+      peakBitRate: 2_500_000,
+      averageBitRate: nil,
+      resolution: VideoQualityResolution(width: 1280, height: 720),
+      frameRate: nil,
+      codecs: nil,
+      estimatedBytes: nil
+    )
+    let configured = ConfiguredDownload(base: StubDownload(url: URL(string: "https://cdn/x.m3u8")!), chosenVideoQuality: quality)
+    #expect(configured.fileName == "clip_stem_720p")
+    #expect(quality.fileNameSuffix == "_720p")
+  }
+
+  @Test func fileNameUsesKbpsWhenNoResolution() {
+    let quality = VideoQualityOption(
+      id: "hls-variant-0",
+      variantIndex: 0,
+      peakBitRate: 128_000,
+      averageBitRate: nil,
+      resolution: nil,
+      frameRate: nil,
+      codecs: nil,
+      estimatedBytes: nil
+    )
+    #expect(quality.fileNameSuffix == "_128k")
+  }
+
+  @Test func fileAtDestinationMatchesAnyQualityDirectory() throws {
+    let base = StubDownload(url: URL(string: "https://cdn/x.m3u8")!)
+    let downloaded720 = VideoQualityOption(
+      id: "hls-variant-0",
+      variantIndex: 0,
+      peakBitRate: 2_500_000,
+      averageBitRate: nil,
+      resolution: VideoQualityResolution(width: 1280, height: 720),
+      frameRate: nil,
+      codecs: nil,
+      estimatedBytes: nil
+    )
+    let downloaded = ConfiguredDownload(base: base, chosenVideoQuality: downloaded720)
+    let onDiskURL = try DownloadStorage.finalLocation(for: downloaded)
+    try? FileManager.default.removeItem(at: onDiskURL)
+    try FileManager.default.createDirectory(at: onDiskURL, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: onDiskURL) }
+    var isDirectory: ObjCBool = false
+    #expect(FileManager.default.fileExists(atPath: onDiskURL.path, isDirectory: &isDirectory))
+    #expect(isDirectory.boolValue)
+    #expect(DownloadStorage.existingFinalLocation(for: downloaded)?.lastPathComponent == "clip_stem_720p")
+    #expect(
+      DownloadStorage.existingFinalLocationMatchingQualityVariants(stem: base.fileName, fileExtension: nil)?
+        .lastPathComponent == "clip_stem_720p"
+    )
+
+    let lookup1080 = VideoQualityOption(
+      id: "hls-variant-1",
+      variantIndex: 1,
+      peakBitRate: 5_000_000,
+      averageBitRate: nil,
+      resolution: VideoQualityResolution(width: 1920, height: 1080),
+      frameRate: nil,
+      codecs: nil,
+      estimatedBytes: nil
+    )
+    let lookup = ConfiguredDownload(base: base, chosenVideoQuality: lookup1080)
+    #expect(lookup.fileName == "clip_stem_1080p")
+    #expect(lookup.fileAtDestination()?.lastPathComponent == "clip_stem_720p")
+  }
+
+  @Test func qualityFileNameMatcherAcceptsHeightAndKbpsSuffixes() {
+    #expect(HLSQualityFileNaming.matchesQualityVariantFileName("clip_stem_720p", stem: "clip_stem"))
+    #expect(HLSQualityFileNaming.matchesQualityVariantFileName("clip_stem_128k", stem: "clip_stem"))
+    #expect(!HLSQualityFileNaming.matchesQualityVariantFileName("clip_stem_extra", stem: "clip_stem"))
+  }
+}

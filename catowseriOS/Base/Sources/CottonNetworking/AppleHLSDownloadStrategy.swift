@@ -12,16 +12,36 @@ public final class AppleHLSDownloadStrategy: VideoDownloadStrategy, @unchecked S
   private let gating: any HLSInAppPlaybackGating
   private let downloadSession: any HLSAssetDownloadSessioning
   private let variantLister: any HLSVariantListing
+  private let packagePersisting: any HLSDownloadPackagePersisting
+  private let preflightChecker: HLSPlaylistPreflightChecker
 
   public init(
     gating: any HLSInAppPlaybackGating = AlwaysAllowHLSInAppPlayback(),
     downloadSession: any HLSAssetDownloadSessioning = AVFoundationHLSAssetDownloadSession.shared,
-    variantLister: any HLSVariantListing = AVFoundationHLSVariantLister()
+    variantLister: any HLSVariantListing = AVFoundationHLSVariantLister(),
+    packagePersisting: any HLSDownloadPackagePersisting = PassThroughHLSDownloadPackagePersisting(),
+    preflightChecker: HLSPlaylistPreflightChecker = HLSPlaylistPreflightChecker(
+      drmReader: AVFoundationHLSAssetDRMReader()
+    )
   ) {
     self.gating = gating
     self.downloadSession = downloadSession
     self.variantLister = variantLister
+    self.packagePersisting = packagePersisting
+    self.preflightChecker = preflightChecker
     self.downloadSession.prepareForDownloads()
+  }
+
+  public func qualityOptions(
+    for file: Downloadable,
+    context: VideoQualityListingContext
+  ) async throws -> [VideoQualityOption] {
+    guard gating.allowHLSInAppPlayback() else { return [] }
+    try await throwIfPreflightRefuses(file: file, headers: context.requestHeaders)
+    let duration = context.durationSeconds ?? file.qualityListingDurationSeconds
+    let request = makeListingRequest(for: file, headers: context.requestHeaders)
+    let variants = try await variantLister.listVariants(for: request)
+    return variants.videoQualityOptions(durationSeconds: duration)
   }
 
   public func download(file: Downloadable, session: DownloadSessioning) -> FileDownloadProducer {
@@ -32,7 +52,10 @@ public final class AppleHLSDownloadStrategy: VideoDownloadStrategy, @unchecked S
       }
     }
 
-    let variantPreference = (file as? HLSVariantPreferringDownloadable)?.hlsVariantPreference ?? .highest
+    let qualityContext = file.asQualityChoosingDownloadable()
+    let variantPreference = qualityContext?.hlsVariantPreference ?? .highest
+    let chosenQuality = qualityContext?.chosenVideoQuality
+    let duration = file.qualityListingDurationSeconds
     let request = HLSAssetDownloadRequest(
       playlistURL: file.url,
       requestHeaders: file.requestHeaders,
@@ -43,14 +66,35 @@ public final class AppleHLSDownloadStrategy: VideoDownloadStrategy, @unchecked S
 
     return FileDownloadProducer { observer, lifetime in
       let pending = PendingHLSAssetDownloadCancellable()
+      let events = HLSDownloadObserverBridge(observer)
       lifetime.observeEnded {
         pending.cancel()
       }
 
+      let downloadSession = self.downloadSession
+      let variantLister = self.variantLister
+      let packagePersisting = self.packagePersisting
+      let preflightChecker = self.preflightChecker
+      let requestHeaders = file.requestHeaders
+      let sourceMarkedProtected = self.sourceMarkedProtected(for: file)
+
       Task {
         do {
-          let variants = try await self.variantLister.listVariants(for: request)
-          let chosenIndex = HLSVariantPicker.chosenIndex(in: variants, preference: variantPreference)
+          if let refusal = try await preflightChecker.check(
+            playlistURL: request.playlistURL,
+            requestHeaders: requestHeaders,
+            sourceMarkedProtected: sourceMarkedProtected
+          ) {
+            events.send(error: .hlsRefused(refusal))
+            return
+          }
+          let variants = try await variantLister.listVariants(for: request)
+          let chosenIndex = Self.chosenVariantIndex(
+            variants: variants,
+            chosenQuality: chosenQuality,
+            preference: variantPreference,
+            durationSeconds: duration
+          )
           let enrichedRequest = HLSAssetDownloadRequest(
             playlistURL: request.playlistURL,
             requestHeaders: request.requestHeaders,
@@ -58,44 +102,129 @@ public final class AppleHLSDownloadStrategy: VideoDownloadStrategy, @unchecked S
             variantPreference: variantPreference,
             preloadedVariants: variants
           )
-          let handle = self.downloadSession.startDownload(
+          let handle = downloadSession.startDownload(
             enrichedRequest,
             chosenVariantIndex: chosenIndex,
             progress: { progress in
-              observer.send(value: .progress(progress))
+              events.send(value: .progress(progress))
             },
             completion: { result in
               switch result {
               case .success(let packageURL):
-                observer.send(value: .complete(packageURL))
-                observer.sendCompleted()
+                do {
+                  let finishedURL = try packagePersisting.finishSuccessfulDownload(
+                    packageURL: packageURL,
+                    assetTitle: request.assetTitle
+                  )
+                  events.send(value: .complete(finishedURL))
+                  events.sendCompleted()
+                } catch let error as DownloadError {
+                  events.send(error: error)
+                } catch {
+                  events.send(error: HLSDownloadErrorMapper.mapDownloadFailure(error))
+                }
               case .failure(let error):
-                observer.send(error: DownloadError(networkError: error))
+                events.send(error: HLSDownloadErrorMapper.mapDownloadFailure(error))
               }
             }
           )
           pending.setInner(handle)
+        } catch let error as DownloadError {
+          events.send(error: error)
         } catch {
-          observer.send(error: DownloadError(networkError: error))
+          events.send(error: HLSDownloadErrorMapper.mapDownloadFailure(error))
         }
       }
     }
   }
 
-  public func peakDiskUse(for file: Downloadable, probedSizeBytes: Int?) -> Int64? {
+  public func peakDiskUse(
+    for file: Downloadable,
+    probedSizeBytes: Int?,
+    chosenQuality: VideoQualityOption?
+  ) -> Int64? {
     _ = file
-    guard let probedSizeBytes else { return nil }
-    return Int64(probedSizeBytes)
+    _ = probedSizeBytes
+    guard let chosenQuality, let estimatedBytes = chosenQuality.estimatedBytes else { return nil }
+    return Int64((Double(estimatedBytes) * HLSDiskUsePolicy.peakFactor).rounded())
+  }
+
+  private func throwIfPreflightRefuses(file: Downloadable, headers: [String: String]) async throws {
+    if let refusal = try await preflightChecker.check(
+      playlistURL: file.url,
+      requestHeaders: headers.isEmpty ? file.requestHeaders : headers,
+      sourceMarkedProtected: sourceMarkedProtected(for: file)
+    ) {
+      throw DownloadError.hlsRefused(refusal)
+    }
+  }
+
+  private func sourceMarkedProtected(for file: Downloadable) -> Bool {
+    (file as? HLSProtectionFlagProviding)?.sourceMarkedProtected ?? false
+  }
+
+  private func makeListingRequest(for file: Downloadable, headers: [String: String]) -> HLSAssetDownloadRequest {
+    HLSAssetDownloadRequest(
+      playlistURL: file.url,
+      requestHeaders: headers.isEmpty ? file.requestHeaders : headers,
+      assetTitle: file.fileName,
+      variantPreference: .highest,
+      preloadedVariants: []
+    )
+  }
+
+  private static func chosenVariantIndex(
+    variants: [HLSVariantDescriptor],
+    chosenQuality: VideoQualityOption?,
+    preference: HLSVariantPreference,
+    durationSeconds: Double?
+  ) -> Int? {
+    if let chosenQuality {
+      return chosenQuality.variantIndex
+    }
+    return variants.option(matching: preference, durationSeconds: durationSeconds)?.variantIndex
   }
 }
 
-/// Optional variant preference on a download context (task 10 will supply explicit quality options).
-public protocol HLSVariantPreferringDownloadable: Downloadable {
+private final class HLSDownloadObserverBridge: @unchecked Sendable {
+  private let observer: Signal<ProgressResponse<URL>, DownloadError>.Observer
+
+  init(_ observer: Signal<ProgressResponse<URL>, DownloadError>.Observer) {
+    self.observer = observer
+  }
+
+  func send(value: ProgressResponse<URL>) {
+    observer.send(value: value)
+  }
+
+  func send(error: DownloadError) {
+    observer.send(error: error)
+  }
+
+  func sendCompleted() {
+    observer.sendCompleted()
+  }
+}
+
+/// Passes the user's explicit quality choice and default-preference fallback for HLS downloads.
+public protocol VideoQualityChoosingDownloadable: Downloadable {
+  var chosenVideoQuality: VideoQualityOption? { get }
   var hlsVariantPreference: HLSVariantPreference { get }
 }
 
-extension ConfiguredDownload: HLSVariantPreferringDownloadable {
+extension ConfiguredDownload: VideoQualityChoosingDownloadable {
   public var hlsVariantPreference: HLSVariantPreference {
     hlsVariantPreferenceValue
+  }
+}
+
+private extension Downloadable {
+  func asQualityChoosingDownloadable() -> VideoQualityChoosingDownloadable? {
+    self as? VideoQualityChoosingDownloadable
+  }
+
+  var qualityListingDurationSeconds: Double? {
+    (self as? VideoDurationProvidingDownloadable)?.qualityListingDurationSeconds
+      ?? (self as? ConfiguredDownload)?.qualityListingDurationSeconds
   }
 }

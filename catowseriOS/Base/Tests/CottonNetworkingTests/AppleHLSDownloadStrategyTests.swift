@@ -4,6 +4,15 @@ import Foundation
 import Testing
 @testable import CottonNetworking
 
+private let vodPlaylistPreflightText = "#EXTM3U\n#EXT-X-ENDLIST\n"
+
+private func makeVODPreflightChecker() -> HLSPlaylistPreflightChecker {
+  HLSPlaylistPreflightChecker(
+    playlistFetcher: FixedPlaylistFetcher(playlistText: vodPlaylistPreflightText),
+    drmReader: nil
+  )
+}
+
 @Suite
 struct AppleHLSDownloadStrategyTests {
   private struct SampleHLSDownload: Downloadable {
@@ -30,6 +39,10 @@ struct AppleHLSDownloadStrategyTests {
       prepareCount += 1
       lock.unlock()
     }
+
+    func waitUntilCleanupIsReady() async {}
+
+    func protectedOfflinePackageRelativePaths() -> Set<String> { [] }
 
     func startDownload(
       _ request: HLSAssetDownloadRequest,
@@ -85,6 +98,10 @@ struct AppleHLSDownloadStrategyTests {
 
     func prepareForDownloads() {}
 
+    func waitUntilCleanupIsReady() async {}
+
+    func protectedOfflinePackageRelativePaths() -> Set<String> { [] }
+
     func startDownload(
       _ request: HLSAssetDownloadRequest,
       chosenVariantIndex: Int?,
@@ -117,8 +134,8 @@ struct AppleHLSDownloadStrategyTests {
 
   @Test func variantPickerChoosesHighestResolution() {
     let variants = [
-      HLSVariantDescriptor(presentationWidth: 640, presentationHeight: 360, peakBitRate: 800_000),
-      HLSVariantDescriptor(presentationWidth: 1920, presentationHeight: 1080, peakBitRate: 5_000_000),
+      HLSVariantDescriptor(sourceVariantIndex: 0, presentationWidth: 640, presentationHeight: 360, peakBitRate: 800_000),
+      HLSVariantDescriptor(sourceVariantIndex: 1, presentationWidth: 1920, presentationHeight: 1080, peakBitRate: 5_000_000),
     ]
     let index = HLSVariantPicker.chosenIndex(in: variants, preference: .highest)
     #expect(index == 1)
@@ -129,7 +146,8 @@ struct AppleHLSDownloadStrategyTests {
     let strategy = AppleHLSDownloadStrategy(
       gating: ClosureHLSInAppPlaybackGating { false },
       downloadSession: fakeSession,
-      variantLister: FakeVariantLister(variants: [])
+      variantLister: FakeVariantLister(variants: []),
+      preflightChecker: makeVODPreflightChecker()
     )
     let file = SampleHLSDownload(
       url: URL(string: "https://cdn.example/vod.m3u8")!,
@@ -146,12 +164,13 @@ struct AppleHLSDownloadStrategyTests {
   @Test func forwardsChosenVariantIndexForHighest() async throws {
     let fakeSession = FakeHLSSession()
     let lister = FakeVariantLister(variants: [
-      HLSVariantDescriptor(presentationWidth: 640, presentationHeight: 360, peakBitRate: 800_000),
-      HLSVariantDescriptor(presentationWidth: 1280, presentationHeight: 720, peakBitRate: 2_500_000),
+      HLSVariantDescriptor(sourceVariantIndex: 0, presentationWidth: 640, presentationHeight: 360, peakBitRate: 800_000),
+      HLSVariantDescriptor(sourceVariantIndex: 1, presentationWidth: 1280, presentationHeight: 720, peakBitRate: 2_500_000),
     ])
     let strategy = AppleHLSDownloadStrategy(
       downloadSession: fakeSession,
-      variantLister: lister
+      variantLister: lister,
+      preflightChecker: makeVODPreflightChecker()
     )
     let file = ConfiguredDownload(
       base: SampleHLSDownload(
@@ -173,7 +192,8 @@ struct AppleHLSDownloadStrategyTests {
     fakeSession.progressFraction = 0.42
     let strategy = AppleHLSDownloadStrategy(
       downloadSession: fakeSession,
-      variantLister: FakeVariantLister(variants: [])
+      variantLister: FakeVariantLister(variants: []),
+      preflightChecker: makeVODPreflightChecker()
     )
     let file = SampleHLSDownload(
       url: URL(string: "https://cdn.example/vod.m3u8")!,
@@ -189,7 +209,8 @@ struct AppleHLSDownloadStrategyTests {
     let hangingSession = HangingHLSSession()
     let strategy = AppleHLSDownloadStrategy(
       downloadSession: hangingSession,
-      variantLister: FakeVariantLister(variants: [])
+      variantLister: FakeVariantLister(variants: []),
+      preflightChecker: makeVODPreflightChecker()
     )
     let file = SampleHLSDownload(
       url: URL(string: "https://cdn.example/vod.m3u8")!,
@@ -201,10 +222,228 @@ struct AppleHLSDownloadStrategyTests {
     #expect(hangingSession.token.cancelled)
   }
 
+  @Test func qualityOptionsComeFromVariantLister() async throws {
+    let lister = FakeVariantLister(variants: [
+      HLSVariantDescriptor(sourceVariantIndex: 0, presentationWidth: 1280, presentationHeight: 720, peakBitRate: 2_500_000),
+      HLSVariantDescriptor(sourceVariantIndex: 1, presentationWidth: 1920, presentationHeight: 1080, peakBitRate: 5_000_000),
+    ])
+    let strategy = AppleHLSDownloadStrategy(
+      variantLister: lister,
+      preflightChecker: makeVODPreflightChecker()
+    )
+    let file = SampleHLSDownload(
+      url: URL(string: "https://cdn.example/master.m3u8")!,
+      requestHeaders: [:]
+    )
+    let options = try await strategy.qualityOptions(
+      for: file,
+      context: VideoQualityListingContext(durationSeconds: 100)
+    )
+    #expect(options.count == 2)
+    #expect(options.first?.resolution?.height == 1080)
+  }
+
+  @Test func downloadUsesChosenVideoQualityVariantIndex() async throws {
+    let fakeSession = FakeHLSSession()
+    let lister = FakeVariantLister(variants: [
+      HLSVariantDescriptor(sourceVariantIndex: 0, presentationWidth: 640, presentationHeight: 360, peakBitRate: 800_000),
+      HLSVariantDescriptor(sourceVariantIndex: 1, presentationWidth: 1280, presentationHeight: 720, peakBitRate: 2_500_000),
+    ])
+    let strategy = AppleHLSDownloadStrategy(
+      downloadSession: fakeSession,
+      variantLister: lister,
+      preflightChecker: makeVODPreflightChecker()
+    )
+    let chosen = VideoQualityOption(
+      id: "hls-variant-0",
+      variantIndex: 0,
+      peakBitRate: 800_000,
+      averageBitRate: nil,
+      resolution: VideoQualityResolution(width: 640, height: 360),
+      frameRate: nil,
+      codecs: nil,
+      estimatedBytes: nil
+    )
+    let file = ConfiguredDownload(
+      base: SampleHLSDownload(url: URL(string: "https://cdn.example/master.m3u8")!, requestHeaders: [:]),
+      chosenVideoQuality: chosen
+    )
+    _ = try await producerCompleteURL(strategy.download(file: file, session: FailingDownloadSession()))
+    #expect(fakeSession.lastChosenIndex == 0)
+  }
+
   @Test func preparesSessionOnConstruction() {
     let fakeSession = FakeHLSSession()
-    _ = AppleHLSDownloadStrategy(downloadSession: fakeSession, variantLister: FakeVariantLister(variants: []))
+    _ = AppleHLSDownloadStrategy(
+      downloadSession: fakeSession,
+      variantLister: FakeVariantLister(variants: []),
+      preflightChecker: makeVODPreflightChecker()
+    )
     #expect(fakeSession.prepareCount >= 1)
+  }
+
+  @Test func refusesLivePlaylistBeforeVariantListerRuns() async {
+    let lister = CountingVariantLister()
+    let checker = HLSPlaylistPreflightChecker(
+      playlistFetcher: FixedPlaylistFetcher(playlistText: "#EXTM3U\n#EXTINF:1,\nseg.ts\n"),
+      drmReader: nil
+    )
+    let strategy = AppleHLSDownloadStrategy(
+      downloadSession: FakeHLSSession(),
+      variantLister: lister,
+      preflightChecker: checker
+    )
+    let file = SampleHLSDownload(url: URL(string: "https://cdn.example/live.m3u8")!, requestHeaders: [:])
+    await #expect(throws: DownloadError.hlsRefused(.livePlaylist)) {
+      _ = try await strategy.qualityOptions(for: file, context: VideoQualityListingContext(durationSeconds: nil))
+    }
+    #expect(await lister.listCount == 0)
+  }
+
+  @Test func downloadRefusesProtectedFlagWithoutStartingSession() async {
+    let fakeSession = FakeHLSSession()
+    let checker = HLSPlaylistPreflightChecker(playlistFetcher: FailingPlaylistFetcher(), drmReader: nil)
+    let strategy = AppleHLSDownloadStrategy(
+      downloadSession: fakeSession,
+      variantLister: FakeVariantLister(variants: []),
+      preflightChecker: checker
+    )
+    let file = ProtectedHLSDownload(url: URL(string: "https://cdn.example/vod.m3u8")!)
+    let error = await producerFailure(strategy.download(file: file, session: FailingDownloadSession()))
+    guard case .hlsRefused(.sourceMarkedProtected) = error else {
+      Issue.record("expected sourceMarkedProtected, got \(error)")
+      return
+    }
+    #expect(fakeSession.startCount == 0)
+  }
+
+  @Test func mapsDownloaderFailureWithRefererHint() async {
+    let fakeSession = FakeHLSSession()
+    fakeSession.completionResult = .failure(DownloadError.httpStatus(403))
+    let checker = HLSPlaylistPreflightChecker(
+      playlistFetcher: FixedPlaylistFetcher(playlistText: "#EXTM3U\n#EXT-X-ENDLIST\n"),
+      drmReader: nil
+    )
+    let strategy = AppleHLSDownloadStrategy(
+      downloadSession: fakeSession,
+      variantLister: FakeVariantLister(variants: []),
+      preflightChecker: checker
+    )
+    let file = SampleHLSDownload(url: URL(string: "https://cdn.example/vod.m3u8")!, requestHeaders: [:])
+    let error = await producerFailure(strategy.download(file: file, session: FailingDownloadSession()))
+    guard case .networkError(let message) = error else {
+      Issue.record("expected enriched network error, got \(error)")
+      return
+    }
+    #expect(message.contains(HLSDownloadMessages.failureRefererHint))
+    #expect(fakeSession.startCount == 1)
+  }
+
+  @Test func doesNotPersistPackageOnDownloadFailure() async {
+    let fakeSession = FakeHLSSession()
+    fakeSession.completionResult = .failure(URLError(.notConnectedToInternet))
+    let persister = CountingPackagePersister()
+    let checker = HLSPlaylistPreflightChecker(
+      playlistFetcher: FixedPlaylistFetcher(playlistText: "#EXTM3U\n#EXT-X-ENDLIST\n"),
+      drmReader: nil
+    )
+    let strategy = AppleHLSDownloadStrategy(
+      downloadSession: fakeSession,
+      variantLister: FakeVariantLister(variants: []),
+      packagePersisting: persister,
+      preflightChecker: checker
+    )
+    let file = SampleHLSDownload(url: URL(string: "https://cdn.example/vod.m3u8")!, requestHeaders: [:])
+    _ = await producerFailure(strategy.download(file: file, session: FailingDownloadSession()))
+    #expect(persister.finishCount == 0)
+  }
+
+  @Test func peakDiskUseUsesEstimatedBytesTimesFactor() {
+    let strategy = AppleHLSDownloadStrategy(
+      variantLister: FakeVariantLister(variants: []),
+      preflightChecker: makeVODPreflightChecker()
+    )
+    let file = SampleHLSDownload(url: URL(string: "https://cdn.example/vod.m3u8")!, requestHeaders: [:])
+    let quality = VideoQualityOption(
+      id: "hls-variant-0",
+      variantIndex: 0,
+      peakBitRate: 2_500_000,
+      averageBitRate: nil,
+      resolution: VideoQualityResolution(width: 1280, height: 720),
+      frameRate: nil,
+      codecs: nil,
+      estimatedBytes: 50_000
+    )
+    #expect(
+      strategy.peakDiskUse(for: file, probedSizeBytes: 9_999_999, chosenQuality: quality) == 50_000
+    )
+    #expect(strategy.peakDiskUse(for: file, probedSizeBytes: 9_999_999, chosenQuality: nil) == nil)
+    let unknownDurationQuality = VideoQualityOption(
+      id: "hls-variant-0",
+      variantIndex: 0,
+      peakBitRate: 2_500_000,
+      averageBitRate: nil,
+      resolution: VideoQualityResolution(width: 1280, height: 720),
+      frameRate: nil,
+      codecs: nil,
+      estimatedBytes: nil
+    )
+    #expect(
+      strategy.peakDiskUse(for: file, probedSizeBytes: nil, chosenQuality: unknownDurationQuality) == nil
+    )
+  }
+}
+
+private struct FixedPlaylistFetcher: HLSPlaylistTextFetching {
+  let playlistText: String
+  func fetchPlaylistText(url: URL, requestHeaders: [String: String]) async throws -> String {
+    _ = url
+    _ = requestHeaders
+    return playlistText
+  }
+}
+
+private struct FailingPlaylistFetcher: HLSPlaylistTextFetching {
+  func fetchPlaylistText(url: URL, requestHeaders: [String: String]) async throws -> String {
+    _ = url
+    _ = requestHeaders
+    throw DownloadError.networkError("should not fetch when protected flag is set")
+  }
+}
+
+private struct ProtectedHLSDownload: Downloadable, HLSProtectionFlagProviding {
+  let url: URL
+  var hostname: String { url.host ?? "host" }
+  var fileDescription: String { "protected" }
+  var requestHeaders: [String: String] { [:] }
+  var sourceMarkedProtected: Bool { true }
+}
+
+private actor CountingVariantLister: HLSVariantListing {
+  private(set) var listCount = 0
+
+  func listVariants(for request: HLSAssetDownloadRequest) async throws -> [HLSVariantDescriptor] {
+    _ = request
+    listCount += 1
+    return []
+  }
+}
+
+private final class CountingPackagePersister: HLSDownloadPackagePersisting, @unchecked Sendable {
+  private let lock = NSLock()
+  var finishCount = 0
+
+  func finishSuccessfulDownload(packageURL: URL, assetTitle: String) throws -> URL {
+    _ = packageURL
+    _ = assetTitle
+    lock.lock()
+    finishCount += 1
+    lock.unlock()
+    return packageURL
+  }
+
+  func removePersistedPackage(packageURL: URL) throws {
+    _ = packageURL
   }
 }
 

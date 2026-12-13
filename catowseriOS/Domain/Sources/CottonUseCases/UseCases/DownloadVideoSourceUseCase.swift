@@ -9,7 +9,17 @@ import CottonPlugins
 @preconcurrency import ReactiveSwift
 
 public protocol DownloadVideoSourceUseCase: AutoMockable, Sendable {
+  func qualityOptions(
+    for source: DetectedVideoSource,
+    configured: ConfiguredDownload,
+    durationSeconds: Double?
+  ) async throws -> [VideoQualityOption]
   func peakDiskUse(for source: DetectedVideoSource, probedSizeBytes: Int?) -> Int64?
+  func peakDiskUse(
+    for source: DetectedVideoSource,
+    configured: ConfiguredDownload,
+    probedSizeBytes: Int?
+  ) -> Int64?
   func startDownload(
     source: DetectedVideoSource,
     configured: ConfiguredDownload,
@@ -18,6 +28,7 @@ public protocol DownloadVideoSourceUseCase: AutoMockable, Sendable {
   ) throws -> FileDownloadProducer
 }
 
+/// Registers progressive vs HLS download strategies (Decision 16 strategy-B seam).
 public final class DownloadVideoSourceUseCaseImpl: DownloadVideoSourceUseCase {
   private let progressiveStrategy = ProgressiveDownloadStrategy()
   private let appleHLSStrategy: AppleHLSDownloadStrategy
@@ -25,16 +36,42 @@ public final class DownloadVideoSourceUseCaseImpl: DownloadVideoSourceUseCase {
 
   public init(
     ensureFreeSpace: EnsureFreeSpaceUseCase,
-    allowHLSInAppPlayback: @escaping @Sendable () -> Bool = { true }
+    allowHLSInAppPlayback: @escaping @Sendable () -> Bool = { true },
+    hlsPackagePersisting: any HLSDownloadPackagePersisting = PassThroughHLSDownloadPackagePersisting()
   ) {
     self.ensureFreeSpace = ensureFreeSpace
     self.appleHLSStrategy = AppleHLSDownloadStrategy(
-      gating: ClosureHLSInAppPlaybackGating(allowHLSInAppPlayback)
+      gating: ClosureHLSInAppPlaybackGating(allowHLSInAppPlayback),
+      packagePersisting: hlsPackagePersisting
     )
   }
 
+  public func qualityOptions(
+    for source: DetectedVideoSource,
+    configured: ConfiguredDownload,
+    durationSeconds: Double?
+  ) async throws -> [VideoQualityOption] {
+    let context = VideoQualityListingContext(
+      requestHeaders: configured.requestHeaders,
+      durationSeconds: durationSeconds ?? configured.qualityListingDurationSeconds
+    )
+    return try await strategy(for: source.kind).qualityOptions(for: configured, context: context)
+  }
+
   public func peakDiskUse(for source: DetectedVideoSource, probedSizeBytes: Int?) -> Int64? {
-    strategy(for: source.kind).peakDiskUse(for: source, probedSizeBytes: probedSizeBytes)
+    peakDiskUse(for: source, configured: ConfiguredDownload(base: source), probedSizeBytes: probedSizeBytes)
+  }
+
+  public func peakDiskUse(
+    for source: DetectedVideoSource,
+    configured: ConfiguredDownload,
+    probedSizeBytes: Int?
+  ) -> Int64? {
+    strategy(for: source.kind).peakDiskUse(
+      for: configured,
+      probedSizeBytes: probedSizeBytes,
+      chosenQuality: configured.chosenVideoQuality
+    )
   }
 
   public func startDownload(
@@ -43,7 +80,9 @@ public final class DownloadVideoSourceUseCaseImpl: DownloadVideoSourceUseCase {
     probedSizeBytes: Int?,
     session: DownloadSessioning
   ) throws -> FileDownloadProducer {
-    try ensureFreeSpace.execute(requiredBytes: peakDiskUse(for: source, probedSizeBytes: probedSizeBytes))
+    try ensureFreeSpace.execute(
+      requiredBytes: peakDiskUse(for: source, configured: configured, probedSizeBytes: probedSizeBytes)
+    )
     guard source.kind != .dash, source.kind != .blob else {
       throw DownloadError.unsupportedVideoKind
     }

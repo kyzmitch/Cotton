@@ -1,0 +1,9 @@
+/* === HLS download refusals (task 9.5) === */
+"hls.refusal.live" = "Это прямая HLS-трансляция; офлайн-сохранение недоступно.";
+"hls.refusal.sample_aes" = "Видео использует шифрование SAMPLE-AES; офлайн-загрузка в Cotton недоступна.";
+"hls.refusal.fairplay" = "Видео защищено FairPlay (skd://); офлайн-загрузка недоступна.";
+"hls.refusal.drm" = "Видео защищено DRM; офлайн-загрузка недоступна.";
+"hls.refusal.protected_flag" = "Страница помечает это видео как защищённое; загрузка недоступна.";
+
+/* === HLS failure hints (task 9.7) === */
+"hls.failure.referer_hint" = " Сервер может принимать запросы только со своих страниц (Referer отправить нельзя).";

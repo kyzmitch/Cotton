@@ -36,6 +36,7 @@ private extension String {
 
 let package = Package(
     name: .basePackage,
+    defaultLocalization: "en",
     platforms: [
         .iOS(.v16),
         .macOS(.v10_15)
@@ -180,6 +181,9 @@ let package = Package(
                 .product(name: .reactiveSwiftFramework, package: .reactiveSwiftFramework),
                 .product(name: .swXmlHashFramework, package: .swXmlHashFramework),
                 .product(name: .alamofireFramework, package: .alamofireFramework)
+            ],
+            resources: [
+                .process("Resources")
             ]
         ),
         .binaryTarget(

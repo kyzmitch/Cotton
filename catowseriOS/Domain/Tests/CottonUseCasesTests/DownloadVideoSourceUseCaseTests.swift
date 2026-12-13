@@ -42,6 +42,34 @@ struct DownloadVideoSourceUseCaseTests {
     }
   }
 
+  @Test func hlsPeakDiskUseNeedsChosenQualityEstimate() {
+    let useCase = DownloadVideoSourceUseCaseImpl(
+      ensureFreeSpace: EnsureFreeSpaceUseCaseImpl(diskSpace: FixedDiskSpace())
+    )
+    let hlsSource = DetectedVideoSource(
+      url: URL(string: "https://cdn.example/vod.m3u8")!,
+      kind: .hls,
+      pageURL: URL(string: "https://example.com/watch"),
+      via: ["dom"],
+      durationSeconds: 600
+    )
+    let quality = VideoQualityOption(
+      id: "hls-variant-0",
+      variantIndex: 0,
+      peakBitRate: 2_500_000,
+      averageBitRate: 2_000_000,
+      resolution: VideoQualityResolution(width: 1280, height: 720),
+      frameRate: nil,
+      codecs: nil,
+      estimatedBytes: 187_500_000
+    )
+    let configured = ConfiguredDownload(base: hlsSource, chosenVideoQuality: quality)
+    #expect(
+      useCase.peakDiskUse(for: hlsSource, configured: configured, probedSizeBytes: 99_999) == 187_500_000
+    )
+    #expect(useCase.peakDiskUse(for: hlsSource, probedSizeBytes: 99_999) == nil)
+  }
+
   @Test func insufficientSpacePreventsRequest() {
     let useCase = DownloadVideoSourceUseCaseImpl(
       ensureFreeSpace: EnsureFreeSpaceUseCaseImpl(

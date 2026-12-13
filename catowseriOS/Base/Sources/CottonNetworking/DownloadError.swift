@@ -26,6 +26,7 @@ public enum DownloadError: LocalizedError, Equatable {
   case outOfDiskSpace
   case unsupportedVideoKind
   case hlsInAppPlaybackDisabled
+  case hlsRefused(HLSDownloadRefusal)
   case redirectRefused
 
   public static func == (lhs: DownloadError, rhs: DownloadError) -> Bool {
@@ -33,6 +34,8 @@ public enum DownloadError: LocalizedError, Equatable {
     case (.httpStatus(let l), .httpStatus(let r)):
       return l == r
     case (.insufficientSpace(let l), .insufficientSpace(let r)):
+      return l == r
+    case (.hlsRefused(let l), .hlsRefused(let r)):
       return l == r
     case (.failedExcludeFromBackup(let l), .failedExcludeFromBackup(let r)):
       return l == r
@@ -68,6 +71,8 @@ public enum DownloadError: LocalizedError, Equatable {
       return "video kind is not supported for download"
     case .hlsInAppPlaybackDisabled:
       return "HLS in-app downloads are disabled in settings"
+    case .hlsRefused(let refusal):
+      return HLSDownloadMessages.message(for: refusal)
     case .redirectRefused:
       return "redirect to unsupported URL scheme refused"
     default:

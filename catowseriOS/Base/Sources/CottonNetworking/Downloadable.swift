@@ -52,18 +52,7 @@ extension Downloadable {
   }
 
   public func fileAtDestination() -> URL? {
-    guard let finalURL = try? DownloadStorage.finalLocation(for: self) else {
-      return nil
-    }
-    if fileExtension != nil {
-      return FileManager.default.fileExists(atPath: finalURL.path) ? finalURL : nil
-    }
-    var isDirectory: ObjCBool = false
-    guard FileManager.default.fileExists(atPath: finalURL.path, isDirectory: &isDirectory),
-      isDirectory.boolValue else {
-      return nil
-    }
-    return finalURL
+    DownloadStorage.existingFinalLocation(for: self)
   }
 
 }
@@ -84,6 +73,53 @@ enum DownloadStorage {
       return documentsURL.appendingPathComponent("\(safeName).\(ext)")
     }
     return documentsURL.appendingPathComponent(safeName, isDirectory: true)
+  }
+
+  static func existingFinalLocation(for file: Downloadable) -> URL? {
+    guard let finalURL = try? finalLocation(for: file) else { return nil }
+    if file.fileExtension != nil {
+      return FileManager.default.fileExists(atPath: finalURL.path) ? finalURL : nil
+    }
+    var isDirectory: ObjCBool = false
+    guard FileManager.default.fileExists(atPath: finalURL.path, isDirectory: &isDirectory),
+      isDirectory.boolValue else {
+      return nil
+    }
+    return finalURL
+  }
+
+  static func existingFinalLocationMatchingQualityVariants(stem: String, fileExtension: String?) -> URL? {
+    let safeStem = stem.replacingOccurrences(of: " ", with: "_")
+    if let stemOnly = existingFinalLocationAtName(safeStem, fileExtension: fileExtension) {
+      return stemOnly
+    }
+    for height in [2160, 1440, 1080, 720, 480, 360, 240] {
+      if let match = existingFinalLocationAtName("\(safeStem)_\(height)p", fileExtension: fileExtension) {
+        return match
+      }
+    }
+    for kbps in [512, 384, 256, 192, 128, 96, 64] {
+      if let match = existingFinalLocationAtName("\(safeStem)_\(kbps)k", fileExtension: fileExtension) {
+        return match
+      }
+    }
+    return nil
+  }
+
+  private static func existingFinalLocationAtName(_ name: String, fileExtension: String?) -> URL? {
+    guard let documentsURL = try? documentsDirectory() else { return nil }
+    let safeName = name.replacingOccurrences(of: " ", with: "_")
+    if let ext = fileExtension, !ext.isEmpty {
+      let fileURL = documentsURL.appendingPathComponent("\(safeName).\(ext)")
+      return FileManager.default.fileExists(atPath: fileURL.path) ? fileURL : nil
+    }
+    let directoryURL = documentsURL.appendingPathComponent(safeName, isDirectory: true)
+    var isDirectory: ObjCBool = false
+    guard FileManager.default.fileExists(atPath: directoryURL.path, isDirectory: &isDirectory),
+      isDirectory.boolValue else {
+      return nil
+    }
+    return directoryURL
   }
 
   static func temporaryDownloadFile() throws -> URL {
