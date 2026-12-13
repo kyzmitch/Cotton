@@ -110,24 +110,41 @@ class HLSRequestHandler(BaseHTTPRequestHandler):
     def do_HEAD(self) -> None:  # noqa: N802
         self._serve("HEAD", head_only=True)
 
+    def _send_response(
+        self,
+        status: HTTPStatus,
+        body: bytes,
+        content_type: str,
+        head_only: bool,
+        extra_headers: Optional[dict[str, str]] = None,
+    ) -> None:
+        """Always set Content-Length so HTTP/1.1 keep-alive completes."""
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        if extra_headers:
+            for name, value in extra_headers.items():
+                self.send_header(name, value)
+        self.end_headers()
+        if not head_only:
+            self.wfile.write(body)
+
     def _serve(self, method: str, head_only: bool = False) -> None:
         path = self.path.split("?", 1)[0]
         headers = {k: v for k, v in self.headers.items()}
 
         gate_status = _gate_allowed(path, headers)
         if gate_status is not None:
+            body = b"Forbidden\n"
             _log_request(method, path, headers, gate_status, self.log_path)
-            self.send_response(gate_status)
-            self.send_header("Content-Type", "text/plain; charset=utf-8")
-            self.end_headers()
-            if not head_only:
-                self.wfile.write(b"Forbidden\n")
+            self._send_response(gate_status, body, "text/plain; charset=utf-8", head_only)
             return
 
         file_path = _resolve_file(path)
         if file_path is None:
+            body = b"Not Found\n"
             _log_request(method, path, headers, HTTPStatus.NOT_FOUND, self.log_path)
-            self.send_error(HTTPStatus.NOT_FOUND)
+            self._send_response(HTTPStatus.NOT_FOUND, body, "text/plain; charset=utf-8", head_only)
             return
 
         data = file_path.read_bytes()
@@ -135,29 +152,51 @@ class HLSRequestHandler(BaseHTTPRequestHandler):
         content_type = CONTENT_TYPES.get(file_path.suffix.lower(), "application/octet-stream")
 
         start = 0
-        end = total - 1
+        end = total - 1 if total else 0
         status = HTTPStatus.OK
+        extra_headers: dict[str, str] = {"Accept-Ranges": "bytes"}
         range_header = self.headers.get("Range")
         if range_header:
             match = re.match(r"bytes=(\d+)-(\d*)", range_header)
-            if match:
-                start = int(match.group(1))
-                end = int(match.group(2)) if match.group(2) else total - 1
-                end = min(end, total - 1)
-                status = HTTPStatus.PARTIAL_CONTENT
+            if not match:
+                body = b"Range Not Satisfiable\n"
+                _log_request(method, path, headers, HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE, self.log_path)
+                extra_headers = {
+                    "Accept-Ranges": "bytes",
+                    "Content-Range": f"bytes */{total}",
+                }
+                self._send_response(
+                    HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE,
+                    body,
+                    "text/plain; charset=utf-8",
+                    head_only,
+                    extra_headers,
+                )
+                return
+            start = int(match.group(1))
+            end = int(match.group(2)) if match.group(2) else total - 1
+            if total == 0 or start >= total or start > end:
+                body = b"Range Not Satisfiable\n"
+                _log_request(method, path, headers, HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE, self.log_path)
+                extra_headers = {
+                    "Accept-Ranges": "bytes",
+                    "Content-Range": f"bytes */{total}",
+                }
+                self._send_response(
+                    HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE,
+                    body,
+                    "text/plain; charset=utf-8",
+                    head_only,
+                    extra_headers,
+                )
+                return
+            end = min(end, total - 1)
+            status = HTTPStatus.PARTIAL_CONTENT
+            extra_headers["Content-Range"] = f"bytes {start}-{end}/{total}"
 
         chunk = data[start : end + 1]
         _log_request(method, path, headers, status, self.log_path)
-
-        self.send_response(status)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Accept-Ranges", "bytes")
-        self.send_header("Content-Length", str(len(chunk)))
-        if status == HTTPStatus.PARTIAL_CONTENT:
-            self.send_header("Content-Range", f"bytes {start}-{end}/{total}")
-        self.end_headers()
-        if not head_only:
-            self.wfile.write(chunk)
+        self._send_response(status, chunk, content_type, head_only, extra_headers)
 
 
 def main() -> int:
