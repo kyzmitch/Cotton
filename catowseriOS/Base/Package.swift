@@ -37,7 +37,7 @@ private extension String {
 let package = Package(
     name: .basePackage,
     platforms: [
-        .iOS(.v13),
+        .iOS(.v16),
         .macOS(.v10_15)
     ],
     products: [

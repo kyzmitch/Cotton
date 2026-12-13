@@ -44,17 +44,11 @@ extension Downloadable {
   public var fileExtension: String? { nil }
 
   public var fileName: String {
-    if #available(iOS 13.0, *) {
-      var md5Hasher = Insecure.MD5()
-      let dataArray = fileDescription.utf8.map { UInt8($0) }
-      md5Hasher.update(data: dataArray)
-      let digest = md5Hasher.finalize()
-      return "\(hostname)_\(digest.description)"
-    } else {
-      var hasher: Hasher = .init()
-      fileDescription.hash(into: &hasher)
-      return "\(hostname)_\(hasher.finalize())"
-    }
+    var md5Hasher = Insecure.MD5()
+    let dataArray = fileDescription.utf8.map { UInt8($0) }
+    md5Hasher.update(data: dataArray)
+    let digest = md5Hasher.finalize()
+    return "\(hostname)_\(digest.description)"
   }
 
   public func fileAtDestination() -> URL? {

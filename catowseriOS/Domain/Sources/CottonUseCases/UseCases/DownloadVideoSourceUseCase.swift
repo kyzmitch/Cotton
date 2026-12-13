@@ -20,6 +20,7 @@ public protocol DownloadVideoSourceUseCase: AutoMockable, Sendable {
 
 public final class DownloadVideoSourceUseCaseImpl: DownloadVideoSourceUseCase {
   private let progressiveStrategy = ProgressiveDownloadStrategy()
+  private let appleHLSStrategy = AppleHLSDownloadStrategy()
   private let ensureFreeSpace: EnsureFreeSpaceUseCase
 
   public init(ensureFreeSpace: EnsureFreeSpaceUseCase) {
@@ -45,8 +46,10 @@ public final class DownloadVideoSourceUseCaseImpl: DownloadVideoSourceUseCase {
 
   private func strategy(for kind: DetectedVideoSource.Kind) -> VideoDownloadStrategy {
     switch kind {
-    case .progressive, .hls:
+    case .progressive:
       return progressiveStrategy
+    case .hls:
+      return appleHLSStrategy
     case .dash, .blob:
       return UnsupportedVideoDownloadStrategy()
     }

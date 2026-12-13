@@ -50,7 +50,7 @@ private extension String {
 
 let package = Package(
     name: .domainPackage,
-    platforms: [.iOS(.v15)],
+    platforms: [.iOS(.v16)],
     products: [
         .library(
             name: .domainPackage,
