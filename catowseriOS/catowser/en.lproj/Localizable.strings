@@ -46,6 +46,12 @@
 "txt_video_not_downloadable_protected" = "This video is protected and can't be saved.";
 "txt_not_downloadable" = "Unavailable";
 
+"ttl_insufficient_storage" = "Not enough storage";
+"msg_insufficient_storage" = "This video needs about %@, but only %@ is available. Free up at least %@ in Settings › General › %@, then tap Download again.";
+"txt_insufficient_space_row" = "Needs %@ · %@ free";
+"txt_iphone_storage_path" = "iPhone Storage";
+"txt_ipad_storage_path" = "iPad Storage";
+
 "ttl_site_menu" = "%@ tab settings";
 "ttl_global_menu" = "Global settings";
 "ttl_search_menu" = "Search";

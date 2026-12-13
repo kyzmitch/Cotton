@@ -11,6 +11,7 @@ import AlamofireImage
 @preconcurrency import ReactiveSwift
 import CoreBrowser
 import CottonLogs
+import CottonNetworking
 import CottonPlugins
 
 final class DownloadButtonCellView: UITableViewCell {
@@ -74,14 +75,15 @@ final class DownloadButtonCellView: UITableViewCell {
                 .observe(on: UIScheduler())
                 .observeValues { [weak self] state in
                     self?.setButtonState(toDownloadState: state)
+                    if case .insufficientSpace(let info) = state {
+                        self?.applyInsufficientSpaceLine(info)
+                    }
                 }
             resourceSizeDisposable?.dispose()
             resourceSizeDisposable = vm.resourceSizeSignal
                 .observe(on: UIScheduler())
-                .observeValues { [weak self] (bytesCount) in
-                    let rounted = bytesCount / Self.bytesInMegabyte
-                    let sizeInt = Int(rounted)
-                    self?.resourceSizeLabel.text = "\(sizeInt) mb"
+                .observeValues { [weak self] bytesCount in
+                    self?.applyResourceSizeLabel(bytesCount)
                 }
         }
     }
@@ -112,7 +114,11 @@ final class DownloadButtonCellView: UITableViewCell {
         progressView.isHidden = false
     }
 
-    func configureDetectedVideoSource(_ source: DetectedVideoSource, listIndex: Int) {
+    func configureDetectedVideoSource(
+        _ source: DetectedVideoSource,
+        listIndex: Int,
+        viewModel preparedViewModel: FileDownloadViewModel? = nil
+    ) {
         let presentation = source.rowPresentation(listIndex: listIndex)
         titleLabel.text = presentation.title
 
@@ -141,7 +147,7 @@ final class DownloadButtonCellView: UITableViewCell {
         }
 
         resourceSizeLabel.text = nil
-        viewModel = FileDownloadViewModel(with: source, name: presentation.title)
+        viewModel = preparedViewModel ?? FileDownloadViewModel(with: source, name: presentation.title)
     }
 
     private func setButtonState(toDownloadState state: DownloadState) {
@@ -150,15 +156,34 @@ final class DownloadButtonCellView: UITableViewCell {
             self.buttonState = .canDownload
         case .started:
             self.buttonState = .downloading
-        case .in(let progress):
-            // .downloading
+        case .`in`(let progress):
             self.progressView.progress = Float(progress)
         case .finished(let url):
             self.buttonState = .downloaded(url)
+        case .insufficientSpace:
+            self.buttonState = .canDownload
+            self.progressView.isHidden = false
         case .error:
             self.buttonState = .canDownload
-            self.viewModel = nil
         }
+    }
+
+    private func applyResourceSizeLabel(_ bytesCount: Int?) {
+        guard let bytesCount else {
+            resourceSizeLabel.text = nil
+            return
+        }
+        let rounded = bytesCount / Self.bytesInMegabyte
+        resourceSizeLabel.text = "\(Int(rounded)) mb"
+    }
+
+    private func applyInsufficientSpaceLine(_ info: InsufficientSpaceError) {
+        let formatter = ByteCountFormatter()
+        formatter.countStyle = .file
+        let needed = formatter.string(fromByteCount: info.requiredBytes)
+        let available = formatter.string(fromByteCount: info.availableBytes)
+        let format = NSLocalizedString("txt_insufficient_space_row", comment: "Insufficient space row summary")
+        resourceSizeLabel.text = String(format: format, needed, available)
     }
 
     deinit {
@@ -189,6 +214,10 @@ extension DownloadButtonCellView: ReusableItem {}
 extension DownloadButtonCellView: FileDownloadDelegate {
     func didPressOpenFile(withLocal url: URL) {
         delegate?.didRequestOpen(local: url, from: self)
+    }
+
+    func didEncounterInsufficientSpace(_ error: InsufficientSpaceError) {
+        delegate?.didEncounterInsufficientSpace(error)
     }
 }
 

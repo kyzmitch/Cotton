@@ -390,6 +390,7 @@ extension AppCoordinator: BasePluginContentDelegate {
         guard webViewMatchesSelectedTab(webView) else {
             return
         }
+        VideoDownloadDependencies.contextProvider.attach(webView: webView)
         publishSnapshotToUI(snapshot)
     }
 }
@@ -418,10 +419,12 @@ private extension AppCoordinator {
 
     func refreshVideoDownloadsUIForSelectedTab() {
         guard let webView = selectedTabWebView() else {
+            VideoDownloadDependencies.contextProvider.attach(webView: nil)
             linkTagsCoordinator?.showNext(.closeTags)
             reloadNavigationElements(false, downloadsAvailable: false)
             return
         }
+        VideoDownloadDependencies.contextProvider.attach(webView: webView)
         publishSnapshotToUI(DetectedSourcesRegistry.shared.snapshot(for: webView))
     }
 

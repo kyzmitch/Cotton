@@ -46,6 +46,12 @@
 "txt_video_not_downloadable_protected" = "Это видео защищено и не может быть сохранено.";
 "txt_not_downloadable" = "Недоступно";
 
+"ttl_insufficient_storage" = "Недостаточно места";
+"msg_insufficient_storage" = "Для этого видео нужно около %@, а доступно только %@. Освободите не менее %@ в Настройки › Основные › %@ и снова нажмите «Скачать».";
+"txt_insufficient_space_row" = "Нужно %@ · свободно %@";
+"txt_iphone_storage_path" = "Хранилище iPhone";
+"txt_ipad_storage_path" = "Хранилище iPad";
+
 "ttl_site_menu" = "%@ настройки вкладки";
 "ttl_global_menu" = "Общие настройки";
 "ttl_search_menu" = "Поиск";
