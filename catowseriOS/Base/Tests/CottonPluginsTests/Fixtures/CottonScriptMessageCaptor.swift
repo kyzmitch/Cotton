@@ -54,6 +54,6 @@ final class CottonScriptMessageCaptor: NSObject, WKScriptMessageHandler {
     }
 
     func allReportedSourceURLs() -> [String] {
-        messages.flatMap(\.sourceURLs)
+        messages.flatMap { $0.sourceURLs() }
     }
 }

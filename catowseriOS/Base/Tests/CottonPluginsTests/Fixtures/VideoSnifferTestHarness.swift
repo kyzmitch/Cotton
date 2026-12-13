@@ -1,5 +1,5 @@
-import CottonPlugins
 import Foundation
+@testable import CottonPlugins
 import ObjectiveC
 import WebKit
 
@@ -12,9 +12,10 @@ final class VideoSnifferTestHarness {
 
     private static var scriptsRoot: URL {
         URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
+            .deletingLastPathComponent() // Fixtures
+            .deletingLastPathComponent() // CottonPluginsTests
+            .deletingLastPathComponent() // Tests
+            .deletingLastPathComponent() // Base
             .appendingPathComponent("Sources/CottonPlugins/Scripts")
     }
 
@@ -41,8 +42,12 @@ final class VideoSnifferTestHarness {
 
     func loadPage(_ name: String) async throws {
         messageCaptor.reset()
-        let url = CottonTestURL.page(name)
-        _ = try await webView.loadAndWait(for: url)
+        let htmlURL = Self.scriptsRoot
+            .appendingPathComponent("html")
+            .appendingPathComponent("\(name).html")
+        let html = try String(contentsOf: htmlURL, encoding: .utf8)
+        let baseURL = CottonTestURL.page(name)
+        _ = try await webView.loadHTMLStringAndWait(html, baseURL: baseURL)
     }
 
     func waitForSourceURL(
@@ -76,56 +81,67 @@ final class VideoSnifferTestHarness {
 }
 
 private extension WKWebView {
+    func loadHTMLStringAndWait(_ html: String, baseURL: URL) async throws -> WKNavigation? {
+        try await withCheckedThrowingContinuation { continuation in
+            attachNavigationDelegate(continuation: continuation)
+            loadHTMLString(html, baseURL: baseURL)
+        }
+    }
+
     func loadAndWait(for url: URL) async throws -> WKNavigation? {
         try await withCheckedThrowingContinuation { continuation in
-            class NavigationDelegate: NSObject, WKNavigationDelegate {
-                var continuation: CheckedContinuation<WKNavigation?, Error>?
-                var didFinish = false
-
-                func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-                    guard !didFinish else { return }
-                    didFinish = true
-                    continuation?.resume(returning: navigation)
-                    continuation = nil
-                }
-
-                func webView(
-                    _ webView: WKWebView,
-                    didFail navigation: WKNavigation!,
-                    withError error: Error
-                ) {
-                    guard !didFinish else { return }
-                    didFinish = true
-                    continuation?.resume(throwing: error)
-                    continuation = nil
-                }
-
-                func webView(
-                    _ webView: WKWebView,
-                    didFailProvisionalNavigation navigation: WKNavigation!,
-                    withError error: Error
-                ) {
-                    guard !didFinish else { return }
-                    didFinish = true
-                    continuation?.resume(throwing: error)
-                    continuation = nil
-                }
-            }
-
-            let delegate = NavigationDelegate()
-            objc_setAssociatedObject(
-                self,
-                &AssociatedKeys.navigationDelegate,
-                delegate,
-                .OBJC_ASSOCIATION_RETAIN_NONATOMIC
-            )
-            delegate.continuation = continuation
-            navigationDelegate = delegate
+            attachNavigationDelegate(continuation: continuation)
             load(URLRequest(url: url))
         }
+    }
+
+    func attachNavigationDelegate(continuation: CheckedContinuation<WKNavigation?, Error>) {
+        class NavigationDelegate: NSObject, WKNavigationDelegate {
+            var continuation: CheckedContinuation<WKNavigation?, Error>?
+            var didFinish = false
+
+            func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+                guard !didFinish else { return }
+                didFinish = true
+                continuation?.resume(returning: navigation)
+                continuation = nil
+            }
+
+            func webView(
+                _ webView: WKWebView,
+                didFail navigation: WKNavigation!,
+                withError error: Error
+            ) {
+                guard !didFinish else { return }
+                didFinish = true
+                continuation?.resume(throwing: error)
+                continuation = nil
+            }
+
+            func webView(
+                _ webView: WKWebView,
+                didFailProvisionalNavigation navigation: WKNavigation!,
+                withError error: Error
+            ) {
+                guard !didFinish else { return }
+                didFinish = true
+                continuation?.resume(throwing: error)
+                continuation = nil
+            }
+        }
+
+        let delegate = NavigationDelegate()
+        objc_setAssociatedObject(
+            self,
+            &AssociatedKeys.navigationDelegateKey,
+            delegate,
+            .OBJC_ASSOCIATION_RETAIN_NONATOMIC
+        )
+        delegate.continuation = continuation
+        navigationDelegate = delegate
     }
 }
 
 private enum AssociatedKeys {
-    static var navigationDelegate = "videoSnifferNavigationDelegate"
+    nonisolated(unsafe) static var navigationDelegateKey: UInt8 = 0
 }

@@ -72,6 +72,7 @@ export function installSniffer() {
       const nativeRequest = navigator.requestMediaKeySystemAccess.bind(navigator);
       navigator.requestMediaKeySystemAccess = function requestMediaKeySystemAccess(keySystem, supportedConfigurations) {
         documentProtected = true;
+        registry.markAllProtected();
         return nativeRequest(keySystem, supportedConfigurations);
       };
     }

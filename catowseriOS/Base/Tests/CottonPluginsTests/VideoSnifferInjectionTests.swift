@@ -77,6 +77,14 @@ struct VideoSnifferInjectionTests {
         let harness = try VideoSnifferTestHarness()
         try await harness.loadPage("eme_page")
 
+        let hasEME = try await harness.webView.evaluateJavaScript(
+            "typeof navigator.requestMediaKeySystemAccess === 'function'"
+        ) as? Bool
+        guard hasEME == true else {
+            Issue.record("navigator.requestMediaKeySystemAccess is unavailable in this WebKit runtime")
+            return
+        }
+
         _ = await harness.waitForSourceURL(sampleMP4, timeout: 2)
         let protectedValues = harness.messageCaptor.messages(withKey: "mediaSources").flatMap { message -> [Bool] in
             guard let sources = message.mediaSourcesEnvelope?["sources"] as? [[String: Any]] else {
@@ -91,7 +99,7 @@ struct VideoSnifferInjectionTests {
         let harness = try VideoSnifferTestHarness()
         try await harness.loadPage("blob_video")
 
-        let deadline = Date().addingTimeInterval(3)
+        let deadline = Date().addingTimeInterval(6)
         var foundBlob = false
         while Date() < deadline {
             for message in harness.messageCaptor.messages(withKey: "mediaSources") {

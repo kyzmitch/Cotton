@@ -31,6 +31,16 @@ export class SourceRegistry {
     }
   }
 
+  markAllProtected() {
+    for (const [url, entry] of this.entries.entries()) {
+      entry.protected = true;
+      if (!this.pendingKeys.includes(url)) {
+        this.pendingKeys.push(url);
+      }
+    }
+    this.scheduleFlush();
+  }
+
   /**
    * @param {{ url: string, kind: string, mime?: string|null, via: string, poster?: string, width?: number, height?: number, duration?: number, protected?: boolean }} source
    */

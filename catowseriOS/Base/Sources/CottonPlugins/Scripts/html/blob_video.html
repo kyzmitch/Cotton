@@ -7,12 +7,9 @@
 <body>
   <video id="player" controls></video>
   <script>
-    fetch('cotton-test://media/sample.mp4')
-      .then((response) => response.blob())
-      .then((blob) => {
-        const objectURL = URL.createObjectURL(blob);
-        document.getElementById('player').src = objectURL;
-      });
+    const bytes = new Uint8Array([0x00, 0x00, 0x00, 0x20, 0x66, 0x74, 0x79, 0x70]);
+    const blob = new Blob([bytes], { type: 'video/mp4' });
+    document.getElementById('player').src = URL.createObjectURL(blob);
   </script>
 </body>
 </html>

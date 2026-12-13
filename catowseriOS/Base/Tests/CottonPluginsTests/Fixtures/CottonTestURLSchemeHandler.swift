@@ -6,51 +6,45 @@ import WebKit
 final class CottonTestURLSchemeHandler: NSObject, WKURLSchemeHandler {
     private let scriptsRoot: URL
 
-  init(scriptsRoot: URL) {
+    init(scriptsRoot: URL) {
         self.scriptsRoot = scriptsRoot
     }
 
     func webView(_ webView: WKWebView, start urlTask: WKURLSchemeTask) {
-        Task { @MainActor in
-            do {
-                let (data, mimeType) = try loadResource(for: urlTask.request.url)
-                urlTask.didReceive(
-                    URLResponse(
-                        url: urlTask.request.url,
-                        mimeType: mimeType,
-                        expectedContentLength: data.count,
-                        textEncodingName: mimeType.hasPrefix("text/") ? "utf-8" : nil
-                    )
-                )
-                urlTask.didReceive(data)
-                urlTask.didFinish()
-            } catch {
-                urlTask.didFailWithError(error)
-            }
-        }
+        respond(to: urlTask)
     }
 
     func webView(_ webView: WKWebView, stop urlTask: WKURLSchemeTask) {}
 
-    private func loadResource(for url: URL?) throws -> (Data, String) {
-        guard let url else {
-            throw CottonTestSchemeError.missingURL
+    private func respond(to urlTask: WKURLSchemeTask) {
+        do {
+            guard let requestURL = urlTask.request.url else {
+                throw CottonTestSchemeError.missingURL
+            }
+            let (data, mimeType) = try loadResource(for: requestURL)
+            let response = HTTPURLResponse(
+                url: requestURL,
+                statusCode: 200,
+                httpVersion: "HTTP/1.1",
+                headerFields: [
+                    "Content-Type": mimeType,
+                    "Content-Length": "\(data.count)"
+                ]
+            )!
+            urlTask.didReceive(response)
+            urlTask.didReceive(data)
+            urlTask.didFinish()
+        } catch {
+            urlTask.didFailWithError(error)
         }
-        guard url.scheme == CottonTestURL.scheme else {
+    }
+
+    private func loadResource(for url: URL) throws -> (Data, String) {
+        guard url.scheme?.lowercased() == CottonTestURL.scheme else {
             throw CottonTestSchemeError.unsupportedScheme(url.scheme ?? "")
         }
 
-        let relativePath: String
-        switch url.host?.lowercased() {
-        case "pages":
-            let pageName = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-            relativePath = "html/\(pageName.hasSuffix(".html") ? pageName : "\(pageName).html")"
-        case "media":
-            relativePath = "html/media\(url.path)"
-        default:
-            throw CottonTestSchemeError.unknownHost(url.host ?? "")
-        }
-
+        let relativePath = try Self.relativeFixturePath(for: url)
         let fileURL = scriptsRoot.appendingPathComponent(relativePath)
         guard FileManager.default.fileExists(atPath: fileURL.path) else {
             throw CottonTestSchemeError.missingFixture(relativePath)
@@ -59,6 +53,50 @@ final class CottonTestURLSchemeHandler: NSObject, WKURLSchemeHandler {
         let data = try Data(contentsOf: fileURL)
         let mimeType = Self.mimeType(for: fileURL)
         return (data, mimeType)
+    }
+
+    private static func relativeFixturePath(for url: URL) throws -> String {
+        let host = url.host?.lowercased()
+        let pathComponents = url.path
+            .split(separator: "/")
+            .map(String.init)
+            .filter { !$0.isEmpty }
+
+        let role: String
+        let remainder: [String]
+        if host == "pages" || host == "media" {
+            role = host!
+            remainder = pathComponents
+        } else if let first = pathComponents.first?.lowercased(), first == "pages" || first == "media" {
+            role = first
+            remainder = Array(pathComponents.dropFirst())
+        } else if let host, !host.isEmpty, pathComponents.isEmpty {
+            // WebKit sometimes collapses cotton-test://pages/foo to cotton-test://foo
+            return Self.htmlPagePath(named: host)
+        } else {
+            throw CottonTestSchemeError.unknownHost(url.absoluteString)
+        }
+
+        switch role {
+        case "pages":
+            let pageName = remainder.joined(separator: "/")
+            guard !pageName.isEmpty else {
+                throw CottonTestSchemeError.unknownHost("pages/\(url.absoluteString)")
+            }
+            return Self.htmlPagePath(named: pageName)
+        case "media":
+            let mediaPath = remainder.joined(separator: "/")
+            guard !mediaPath.isEmpty else {
+                throw CottonTestSchemeError.unknownHost("media")
+            }
+            return "html/media/\(mediaPath)"
+        default:
+            throw CottonTestSchemeError.unknownHost(role)
+        }
+    }
+
+    private static func htmlPagePath(named pageName: String) -> String {
+        pageName.hasSuffix(".html") ? "html/\(pageName)" : "html/\(pageName).html"
     }
 
     private static func mimeType(for url: URL) -> String {

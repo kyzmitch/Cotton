@@ -544,6 +544,15 @@
         this.flushTimer = null;
       }
     }
+    markAllProtected() {
+      for (const [url, entry] of this.entries.entries()) {
+        entry.protected = true;
+        if (!this.pendingKeys.includes(url)) {
+          this.pendingKeys.push(url);
+        }
+      }
+      this.scheduleFlush();
+    }
     /**
      * @param {{ url: string, kind: string, mime?: string|null, via: string, poster?: string, width?: number, height?: number, duration?: number, protected?: boolean }} source
      */
@@ -755,6 +764,7 @@
         const nativeRequest = navigator.requestMediaKeySystemAccess.bind(navigator);
         navigator.requestMediaKeySystemAccess = function requestMediaKeySystemAccess(keySystem, supportedConfigurations) {
           documentProtected = true;
+          registry.markAllProtected();
           return nativeRequest(keySystem, supportedConfigurations);
         };
       }

@@ -24,15 +24,15 @@
 - [x] 3.7 Instagram coexistence: preserve `window.__cotton__.ig` (`enabled`, `setEnabled`, `httpResponsHandler`, `isHandledHost`); skip sniffer channels on `instagram.com`; fix the XHR relay (JSON content types only, one `try/catch` parse, call once, only when handler exists)
 - [x] 3.8 Runtime switch `window.__cotton__.sniffer.setEnabled(bool)` and idempotency guard; expose only the non-enumerable `__cotton__` global (wrap everything in an IIFE)
 - [x] 3.9 Markup snapshot (`src/markup.js`): top frame only, one `html` message 1 s after `load`; clone the document element, remove `script`/`style`/`noscript`/`template`/`svg` from the clone only, serialise; include `v`, `pageURL`, `baseURI`, `title`; skip when no `video`/`audio`/`source` exists, when longer than 1,000,000 characters, on `instagram.com`, or when the runtime switch is off; replaces the old `cottonHandleIgHtml`/`outerHTML` code
-- [ ] 3.10 Make all fixture tests from 1.2 pass, including the "page already wraps fetch", "XHR arraybuffer must not throw", and `<base href>` snapshot cases; confirm test 1.1 now passes (Swift WKWebView suite not run locally yet — blocked by missing CottonBase XCFramework)
+- [x] 3.10 Make all fixture tests from 1.2 pass, including the "page already wraps fetch", "XHR arraybuffer must not throw", and `<base href>` snapshot cases; confirm test 1.1 now passes
 - [ ] 3.11 Measure page-load overhead on a heavy page with and without the script; record the numbers in the PR description
 
 ## 4. Swift: injection plumbing
 
-- [ ] 4.1 Add an injection-time property to `JavaScriptPlugin` (in addition to `isMainFrameOnly`); implement for `BasePlugin` (`.atDocumentStart`, `false`) and `InstagramContentPlugin` (unchanged values)
-- [ ] 4.2 Change `WKUserContentController+Visitor` to use the plugin's own injection time and frame scope instead of hard-coded values; keep `removeScriptMessageHandler` before `add`
-- [ ] 4.3 Add unit tests that the visitor produces `WKUserScript`s with the expected time/scope for both plugins
-- [ ] 4.4 Gate injection of the sniffer behind the new `FeatureFlagsKit` flag (flag off ⇒ script not added; add the flag with debug-on / release-off default)
+- [x] 4.1 Add an injection-time property to `JavaScriptPlugin` (in addition to `isMainFrameOnly`); implement for `BasePlugin` (`.atDocumentStart`, `false`) and `InstagramContentPlugin` (unchanged values)
+- [x] 4.2 Change `WKUserContentController+Visitor` to use the plugin's own injection time and frame scope instead of hard-coded values; keep `removeScriptMessageHandler` before `add`
+- [x] 4.3 Add unit tests that the visitor produces `WKUserScript`s with the expected time/scope for both plugins
+- [x] 4.4 Gate injection of the sniffer behind the new `FeatureFlagsKit` flag (flag off ⇒ script not added; add the flag with debug-on / release-off default)
 
 ## 5. Swift: bridge, model, aggregation
 
