@@ -4,6 +4,13 @@ import Foundation
 import Testing
 @testable import CottonUseCases
 
+private func testURL(_ string: String, file: StaticString = #file, line: UInt = #line) -> URL {
+  guard let url = URL(string: string) else {
+    fatalError("Invalid test URL: \(string)", file: file, line: line)
+  }
+  return url
+}
+
 @Suite
 struct VideoQualityOptionsUseCaseTests {
   @Test func progressiveStrategyReturnsNoQualityOptions() async throws {
@@ -11,7 +18,7 @@ struct VideoQualityOptionsUseCaseTests {
       ensureFreeSpace: EnsureFreeSpaceUseCaseImpl(diskSpace: FixedDiskSpace())
     )
     let source = DetectedVideoSource(
-      url: URL(string: "https://cdn.example/a.mp4")!,
+      url: testURL("https://cdn.example/a.mp4"),
       kind: .progressive,
       pageURL: URL(string: "https://example.com/watch"),
       via: ["dom"]

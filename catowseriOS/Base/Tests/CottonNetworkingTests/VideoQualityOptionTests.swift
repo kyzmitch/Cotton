@@ -32,7 +32,7 @@ struct VideoQualityOptionTests {
     let variants = [
       descriptor(index: 0, height: 360, peak: 800_000, average: 700_000),
       descriptor(index: 1, height: 1080, peak: 5_000_000, average: 4_000_000),
-      descriptor(index: 2, height: 720, peak: 2_500_000),
+      descriptor(index: 2, height: 720, peak: 2_500_000)
     ]
     let options = variants.videoQualityOptions(durationSeconds: 600)
     #expect(options.count == 3)
@@ -51,7 +51,7 @@ struct VideoQualityOptionTests {
         peakBitRate: 128_000,
         hasVideo: false,
         isDecodable: true
-      ),
+      )
     ]
     #expect(variants.videoQualityOptions(durationSeconds: nil).count == 1)
   }
@@ -65,7 +65,7 @@ struct VideoQualityOptionTests {
         peakBitRate: 128_000,
         hasVideo: false,
         isDecodable: true
-      ),
+      )
     ]
     #expect(variants.videoQualityOptions(durationSeconds: nil).count == 1)
   }
@@ -73,7 +73,7 @@ struct VideoQualityOptionTests {
   @Test func mergesEqualHeightAndFrameRateKeepingHigherBandwidth() {
     let variants = [
       descriptor(index: 0, height: 720, peak: 2_000_000, frameRate: 30),
-      descriptor(index: 1, height: 720, peak: 3_000_000, frameRate: 30),
+      descriptor(index: 1, height: 720, peak: 3_000_000, frameRate: 30)
     ]
     let options = variants.videoQualityOptions(durationSeconds: nil)
     #expect(options.count == 1)
@@ -84,7 +84,7 @@ struct VideoQualityOptionTests {
   @Test func highestAndLowestSelection() {
     let variants = [
       descriptor(index: 0, height: 360, peak: 800_000),
-      descriptor(index: 1, height: 1080, peak: 5_000_000),
+      descriptor(index: 1, height: 1080, peak: 5_000_000)
     ]
     #expect(variants.option(matching: .highest, durationSeconds: nil)?.resolution?.height == 1080)
     #expect(variants.option(matching: .lowest, durationSeconds: nil)?.resolution?.height == 360)

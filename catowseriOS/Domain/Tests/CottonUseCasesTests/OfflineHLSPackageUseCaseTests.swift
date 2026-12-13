@@ -130,8 +130,11 @@ struct OfflineHLSPackageUseCaseTests {
       assetTitle: "stale",
       sizeBytes: 1
     )
+    let knownRelativePath = try #require(
+      HLSOfflinePackagePathResolver.relativePath(from: knownPackage, homeDirectory: fixture.home.path)
+    )
     let knownRecord = OfflineHLSPackageRecord(
-      relativePath: HLSOfflinePackagePathResolver.relativePath(from: knownPackage, homeDirectory: fixture.home.path)!,
+      relativePath: knownRelativePath,
       assetTitle: "known",
       sizeBytes: 1
     )
@@ -153,7 +156,9 @@ struct OfflineHLSPackageUseCaseTests {
   @Test func reconcileSkipsProtectedInFlightPackage() throws {
     let fixture = try Fixture()
     let inFlight = try fixture.packageURL(name: "inflight.movpkg")
-    let relative = HLSOfflinePackagePathResolver.relativePath(from: inFlight, homeDirectory: fixture.home.path)!
+    let relative = try #require(
+      HLSOfflinePackagePathResolver.relativePath(from: inFlight, homeDirectory: fixture.home.path)
+    )
     let reconcile = ReconcileOfflineHLSPackagesUseCaseImpl(
       store: fixture.store,
       configuration: fixture.configuration

@@ -19,9 +19,7 @@ public protocol VideoDownloadStrategy: Sendable {
 }
 
 public extension VideoDownloadStrategy {
-  func qualityOptions(for file: Downloadable, context: VideoQualityListingContext) async throws
-    -> [VideoQualityOption]
-  {
+  func qualityOptions(for file: Downloadable, context: VideoQualityListingContext) async throws -> [VideoQualityOption] {
     _ = file
     _ = context
     return []

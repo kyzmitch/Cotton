@@ -2,6 +2,13 @@ import Foundation
 import Testing
 @testable import CottonNetworking
 
+private func testURL(_ string: String, file: StaticString = #file, line: UInt = #line) -> URL {
+  guard let url = URL(string: string) else {
+    fatalError("Invalid test URL: \(string)", file: file, line: line)
+  }
+  return url
+}
+
 @Suite
 struct ConfiguredDownloadFileNamingTests {
   private struct StubDownload: Downloadable {
@@ -22,7 +29,7 @@ struct ConfiguredDownloadFileNamingTests {
       codecs: nil,
       estimatedBytes: nil
     )
-    let configured = ConfiguredDownload(base: StubDownload(url: URL(string: "https://cdn/x.m3u8")!), chosenVideoQuality: quality)
+    let configured = ConfiguredDownload(base: StubDownload(url: testURL("https://cdn/x.m3u8")), chosenVideoQuality: quality)
     #expect(configured.fileName == "clip_stem_720p")
     #expect(quality.fileNameSuffix == "_720p")
   }
@@ -42,7 +49,7 @@ struct ConfiguredDownloadFileNamingTests {
   }
 
   @Test func fileAtDestinationMatchesAnyQualityDirectory() throws {
-    let base = StubDownload(url: URL(string: "https://cdn/x.m3u8")!)
+    let base = StubDownload(url: testURL("https://cdn/x.m3u8"))
     let downloaded720 = VideoQualityOption(
       id: "hls-variant-0",
       variantIndex: 0,
