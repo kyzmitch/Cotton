@@ -24,31 +24,12 @@ final class HLSAssetDownloadCancellableHandle: HLSAssetDownloadCancellable, @unc
   }
 }
 
+@available(macOS 13, iOS 16, *)
 private final class HLSAssetDownloadSessionDelegate: NSObject, AVAssetDownloadDelegate {
-  struct Handlers {
-    var progress: (@Sendable (Progress) -> Void)?
-    var completion: (@Sendable (Result<URL, Error>) -> Void)?
-  }
+  let coordinator: HLSAssetDownloadTaskCompletionCoordinator
 
-  private let lock = NSLock()
-  private var handlersByTaskID: [Int: Handlers] = [:]
-
-  func setHandlers(_ handlers: Handlers, for taskID: Int) {
-    lock.lock()
-    handlersByTaskID[taskID] = handlers
-    lock.unlock()
-  }
-
-  func removeHandlers(for taskID: Int) {
-    lock.lock()
-    handlersByTaskID[taskID] = nil
-    lock.unlock()
-  }
-
-  private func handlers(for taskID: Int) -> Handlers? {
-    lock.lock()
-    defer { lock.unlock() }
-    return handlersByTaskID[taskID]
+  init(coordinator: HLSAssetDownloadTaskCompletionCoordinator) {
+    self.coordinator = coordinator
   }
 
   func urlSession(
@@ -65,7 +46,7 @@ private final class HLSAssetDownloadSessionDelegate: NSObject, AVAssetDownloadDe
     let fraction = expected > 0 ? loaded / expected : 0
     let progress = Progress(totalUnitCount: 10_000)
     progress.completedUnitCount = Int64(fraction * 10_000)
-    handlers(for: assetDownloadTask.taskIdentifier)?.progress?(progress)
+    coordinator.reportProgress(progress, taskID: assetDownloadTask.taskIdentifier)
   }
 
   func urlSession(
@@ -73,15 +54,12 @@ private final class HLSAssetDownloadSessionDelegate: NSObject, AVAssetDownloadDe
     assetDownloadTask: AVAssetDownloadTask,
     didFinishDownloadingTo location: URL
   ) {
-    handlers(for: assetDownloadTask.taskIdentifier)?.completion?(.success(location))
-    removeHandlers(for: assetDownloadTask.taskIdentifier)
+    coordinator.recordDownloadFinished(at: location, taskID: assetDownloadTask.taskIdentifier)
   }
 
   func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
-    guard let error else { return }
-    guard let downloadTask = task as? AVAssetDownloadTask else { return }
-    handlers(for: downloadTask.taskIdentifier)?.completion?(.failure(error))
-    removeHandlers(for: downloadTask.taskIdentifier)
+    guard task is AVAssetDownloadTask else { return }
+    coordinator.complete(taskID: task.taskIdentifier, error: error)
   }
 }
 
@@ -92,11 +70,17 @@ public final class AVFoundationHLSAssetDownloadSession: HLSAssetDownloadSessioni
   private static let backgroundIdentifier = "com.ae.cotton-browser.hls-offline"
 
   private let lock = NSLock()
-  private let delegate = HLSAssetDownloadSessionDelegate()
+  private let coordinator: HLSAssetDownloadTaskCompletionCoordinator
+  private let cleanupGate = HLSAssetDownloadCleanupGate()
+  private let delegate: HLSAssetDownloadSessionDelegate
   private var session: AVAssetDownloadURLSession?
   private var prepared = false
 
-  public init() {}
+  init(coordinator: HLSAssetDownloadTaskCompletionCoordinator? = nil) {
+    let coordinator = coordinator ?? HLSAssetDownloadTaskCompletionCoordinator()
+    self.coordinator = coordinator
+    self.delegate = HLSAssetDownloadSessionDelegate(coordinator: coordinator)
+  }
 
   public func prepareForDownloads() {
     lock.lock()
@@ -122,6 +106,7 @@ public final class AVFoundationHLSAssetDownloadSession: HLSAssetDownloadSessioni
       for task in tasks {
         task.cancel()
       }
+      self.cleanupGate.markReady()
     }
   }
 
@@ -132,7 +117,7 @@ public final class AVFoundationHLSAssetDownloadSession: HLSAssetDownloadSessioni
     completion: @escaping @Sendable (Result<URL, Error>) -> Void
   ) -> any HLSAssetDownloadCancellable {
     prepareForDownloads()
-    guard let session else {
+    guard session != nil else {
       completion(.failure(DownloadError.zombyInstance))
       return HLSAssetDownloadCancellableHandle()
     }
@@ -142,9 +127,14 @@ public final class AVFoundationHLSAssetDownloadSession: HLSAssetDownloadSessioni
       url: request.playlistURL,
       requestHeaders: request.requestHeaders
     )
-    let asset = AVURLAsset(url: request.playlistURL, options: options)
 
     Task {
+      await self.cleanupGate.waitUntilReady()
+      guard let session = self.session else {
+        completion(.failure(DownloadError.zombyInstance))
+        return
+      }
+      let asset = AVURLAsset(url: request.playlistURL, options: options)
       do {
         let task: AVAssetDownloadTask
         if let chosenVariantIndex {
@@ -153,10 +143,12 @@ public final class AVFoundationHLSAssetDownloadSession: HLSAssetDownloadSessioni
             completion(.failure(DownloadError.networkError("HLS variant index out of range")))
             return
           }
+          let mediaSelection = try await asset.load(.preferredMediaSelection)
           let configuration = AVAssetDownloadConfiguration(asset: asset, title: request.assetTitle)
           configuration.primaryContentConfiguration.variantQualifiers = [
             AVAssetVariantQualifier(variant: variants[chosenVariantIndex]),
           ]
+          configuration.primaryContentConfiguration.mediaSelections = [mediaSelection]
           task = session.makeAssetDownloadTask(downloadConfiguration: configuration)
         } else {
           guard let legacyTask = session.makeAssetDownloadTask(
@@ -184,8 +176,8 @@ public final class AVFoundationHLSAssetDownloadSession: HLSAssetDownloadSessioni
     progress: @escaping @Sendable (Progress) -> Void,
     completion: @escaping @Sendable (Result<URL, Error>) -> Void
   ) {
-    delegate.setHandlers(
-      HLSAssetDownloadSessionDelegate.Handlers(progress: progress, completion: completion),
+    coordinator.setHandlers(
+      HLSAssetDownloadTaskCompletionCoordinator.Handlers(progress: progress, completion: completion),
       for: task.taskIdentifier
     )
     task.resume()
