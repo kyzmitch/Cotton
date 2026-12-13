@@ -37,7 +37,4 @@ extension PluginsProxy: BasePluginContentDelegate {
         delegate?.didReceiveVideoSources(sources, in: webView, frameInfo: frameInfo)
     }
 
-    func didReceiveVideoTags(_ tags: [HTMLVideoTag]) {
-        delegate?.didReceiveVideoTags(tags)
-    }
 }

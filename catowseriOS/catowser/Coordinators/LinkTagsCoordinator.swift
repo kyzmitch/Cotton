@@ -71,7 +71,7 @@ final class LinkTagsCoordinator: NSObject, Coordinator {
 
 enum LinkTagsRoute: Route {
     case openInstagramTags([InstagramVideoNode])
-    case openHtmlTags([HTMLVideoTag])
+    case openVideoSources([DetectedVideoSource])
     case closeTags
 }
 
@@ -82,8 +82,8 @@ extension LinkTagsCoordinator: Navigating {
         switch route {
         case .openInstagramTags(let tags):
             openTagsFor(instagram: tags)
-        case .openHtmlTags(let tags):
-            openTagsFor(html: tags)
+        case .openVideoSources(let sources):
+            openTagsFor(videoSources: sources)
         case .closeTags:
             closeTags()
         }
@@ -208,9 +208,9 @@ private extension LinkTagsCoordinator {
         updateDownloadsViews()
     }
 
-    func openTagsFor(html tags: [HTMLVideoTag]) {
-        tagsSiteDataSource = .htmlVideos(tags)
-        linkTagsPresenter?.setLinks(tags.count, for: .video)
+    func openTagsFor(videoSources sources: [DetectedVideoSource]) {
+        tagsSiteDataSource = .videoSources(sources)
+        linkTagsPresenter?.setLinks(sources.count, for: .video)
         updateDownloadsViews()
     }
 

@@ -37,5 +37,4 @@ extension MainBrowserViewModel: BasePluginContentDelegate {
         _ = (sources, webView, frameInfo)
     }
 
-    func didReceiveVideoTags(_ tags: [HTMLVideoTag]) {}
 }

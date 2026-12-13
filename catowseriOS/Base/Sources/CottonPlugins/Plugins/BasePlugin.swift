@@ -16,9 +16,6 @@ import WebKit
         in webView: WKWebView,
         frameInfo: WKFrameInfo
     )
-
-    /// Legacy markup channel; removed when tasks 5.6–5.8 land.
-    func didReceiveVideoTags(_ tags: [HTMLVideoTag])
 }
 
 public struct BasePlugin: JavaScriptPlugin {

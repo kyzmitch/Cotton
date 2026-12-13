@@ -54,9 +54,7 @@ extension BaseJSHandler: WKScriptMessageHandler {
                 // swiftlint:disable:next force_cast
                 CottonLogger.plugins.info("JS Base log: \(value as! String)")
             case .html?:
-                if !handleHtmlKey(value, webView: webView, frameInfo: message.frameInfo) {
-                    break
-                }
+                handleHtmlKey(value, webView: webView, frameInfo: message.frameInfo)
             case .mediaSources?:
                 handleMediaSourcesKey(value, webView: webView, frameInfo: message.frameInfo)
             case .domVideos?:
@@ -110,29 +108,34 @@ private extension BaseJSHandler {
         delegate?.didReceiveVideoSources(decoded.sources, in: webView, frameInfo: frameInfo)
     }
 
-    func handleHtmlKey(_ value: Any, webView _: WKWebView, frameInfo _: WKFrameInfo) -> Bool {
+    func handleHtmlKey(_ value: Any, webView: WKWebView, frameInfo: WKFrameInfo) {
         guard let byteCount = payloadByteCount(value) else {
-            return false
+            return
         }
         guard byteCount <= VideoBridgeLimits.htmlPayloadMaxBytes else {
             CottonLogger.plugins.warning("html payload exceeds size limit (\(byteCount) bytes)")
-            return false
+            return
         }
         guard let jsonObject = Data.dataFrom(value) else {
-            return false
+            return
         }
+
         let htmlContentMsg: HTMLContentMessage
         do {
             htmlContentMsg = try JSONDecoder().decode(HTMLContentMessage.self, from: jsonObject)
+        } catch HTMLContentMessageError.unsupportedVersion(let version) {
+            CottonLogger.plugins.warning("unsupported html message version \(version)")
+            return
         } catch {
             CottonLogger.plugins.error("HTML content is corrupted: \(error)")
-            return false
+            return
         }
-        // Markup parsing is updated in tasks 5.7–5.8; keep the legacy path until then.
-        guard let videoTags = try? HTMLVideoTagsContainer(htmlMessage: htmlContentMsg) else {
-            return false
+
+        let sources = htmlContentMsg.detectedVideoSourcesFromMarkup()
+        guard !sources.isEmpty else {
+            return
         }
-        delegate?.didReceiveVideoTags(videoTags.videoTags)
-        return true
+
+        delegate?.didReceiveVideoSources(sources, in: webView, frameInfo: frameInfo)
     }
 }

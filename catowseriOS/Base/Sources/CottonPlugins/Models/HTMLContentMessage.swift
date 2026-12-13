@@ -2,59 +2,58 @@
 //  HTMLContentMessage.swift
 //  JSPlugins
 //
-//  Created by Andrei Ermoshin on 6/8/20.
-//  Copyright © 2020 Cotton (former Catowser). All rights reserved.
-//
 
 import Foundation
-import CottonBase
 import SwiftSoup
 import CottonLogs
 
 struct HTMLContentMessage: Decodable {
-    let hostname: CottonBase.Host
-    let html: Document
+    let version: Int
+    let pageURL: URL?
+    let baseURI: String
+    let title: String?
+    let document: Document
+
+    enum CodingKeys: String, CodingKey {
+        case version = "v"
+        case pageURL
+        case baseURI
+        case title
+        case htmlString
+    }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        let hostnameString = try container.decode(String.self, forKey: .hostname)
-        guard let kitHost = try? CottonBase.Host(input: hostnameString) else {
-            throw CottonPluginError.parseHost
+        version = try container.decode(Int.self, forKey: .version)
+        guard version == 1 else {
+            throw HTMLContentMessageError.unsupportedVersion(version)
         }
-        hostname = kitHost
+        if let pageURLString = try container.decodeIfPresent(String.self, forKey: .pageURL) {
+            pageURL = URL(string: pageURLString)
+        } else {
+            pageURL = nil
+        }
+        baseURI = try container.decode(String.self, forKey: .baseURI)
+        title = try container.decodeIfPresent(String.self, forKey: .title)
         let htmlString = try container.decode(String.self, forKey: .htmlString)
-        html = try SwiftSoup.parse(htmlString)
+        document = try SwiftSoup.parse(htmlString, baseURI)
     }
 
-    var mainPosterURL: URL? {
-        if hostname.isSimilar(name: "youtube.com") {
-            let divs: Elements
-            do {
-                divs = try html.select("div[class*=ytp-cued-thumbnail-overlay-image]")
-                // or use `getElementsByClass` but it's not optimal and requires
-                // to fetch all divs which we don't need
-            } catch {
-                CottonLogger.plugins.error("Failed to find poster for youtube: \(error)")
-                return nil
-            }
-            let thumbnailCssStyle: String?
-            do {
-                thumbnailCssStyle = try divs.first()?.attr("style")
-            } catch {
-                CottonLogger.plugins.error("Failed to extract css style from youtube thumbnail \(error)")
-                return nil
-            }
-            guard let cssString = thumbnailCssStyle else {
-                CottonLogger.plugins.warning("Empty string for youtube thumbnail css")
-                return nil
-            }
-            return CSSBackgroundImage(cssString: cssString)?.firstURL
+    func detectedVideoSourcesFromMarkup() -> [DetectedVideoSource] {
+        let elements: Elements
+        do {
+            elements = try document.select("video, audio")
+        } catch {
+            CottonLogger.plugins.error("markup channel failed to select media elements: \(error)")
+            return []
         }
-        return nil
-    }
 
-    private enum CodingKeys: String, CodingKey {
-        case hostname
-        case htmlString
+        return elements.array().compactMap { element in
+            element.detectedVideoSource(pageTitle: title, pageURL: pageURL)
+        }
     }
+}
+
+enum HTMLContentMessageError: Error, Equatable {
+    case unsupportedVersion(Int)
 }

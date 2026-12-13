@@ -89,10 +89,11 @@ extension FilesGridViewController {
             let node = nodes[indexPath.item]
             cell.viewModel = FileDownloadViewModel(with: node, name: node.fileDescription)
             cell.mediaFilePreviewURL = node.thumbnailUrl
-        case .htmlVideos(let tags):
-            let tag = tags[indexPath.item]
-            cell.viewModel = FileDownloadViewModel(with: tag, name: tag.fileDescription)
-            cell.mediaFilePreviewURL = tag.poster
+        case .videoSources(let sources):
+            let source = sources[indexPath.item]
+            let label = "\(source.fileDescription)-\(indexPath.item + 1)"
+            cell.viewModel = FileDownloadViewModel(with: source, name: label)
+            cell.mediaFilePreviewURL = source.posterURL
         }
 
         return cell
@@ -160,12 +161,8 @@ extension InstagramVideoNode: @retroactive Downloadable {
     }
 }
 
-extension HTMLVideoTag: @retroactive Downloadable {
-    public var url: URL {
-        return src
-    }
-
+extension DetectedVideoSource: @retroactive Downloadable {
     public var hostname: String {
-        return src.host ?? "unknown_host"
+        url.host ?? pageURL?.host ?? "unknown_host"
     }
 }

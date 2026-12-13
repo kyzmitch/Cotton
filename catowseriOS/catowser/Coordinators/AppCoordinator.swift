@@ -382,17 +382,45 @@ extension AppCoordinator: BasePluginContentDelegate {
         in webView: WKWebView,
         frameInfo: WKFrameInfo
     ) {
-        // Per-tab store and UI wiring land in tasks 5.5–5.6.
-        _ = (sources, webView, frameInfo)
-    }
-
-    func didReceiveVideoTags(_ tags: [HTMLVideoTag]) {
-        linkTagsCoordinator?.showNext(.openHtmlTags(tags))
-        reloadNavigationElements(true, downloadsAvailable: true)
+        _ = frameInfo
+        let aggregated = DetectedSourcesRegistry.shared.merge(sources, into: webView)
+        guard webViewMatchesSelectedTab(webView) else {
+            return
+        }
+        publishVideoSourcesToUI(aggregated)
     }
 }
 
 private extension AppCoordinator {
+    func selectedTabWebView() -> WKWebView? {
+        (webContentCoordinator?.startedVC as? BrowserWebViewProviding)?.browserWebView
+    }
+
+    func webViewMatchesSelectedTab(_ webView: WKWebView) -> Bool {
+        guard let selected = selectedTabWebView() else {
+            return false
+        }
+        return selected === webView
+    }
+
+    func publishVideoSourcesToUI(_ sources: [DetectedVideoSource]) {
+        guard !sources.isEmpty else {
+            linkTagsCoordinator?.showNext(.closeTags)
+            reloadNavigationElements(true, downloadsAvailable: false)
+            return
+        }
+        linkTagsCoordinator?.showNext(.openVideoSources(sources))
+        reloadNavigationElements(true, downloadsAvailable: true)
+    }
+
+    func refreshVideoDownloadsUIForSelectedTab() {
+        guard let webView = selectedTabWebView() else {
+            linkTagsCoordinator?.showNext(.closeTags)
+            reloadNavigationElements(false, downloadsAvailable: false)
+            return
+        }
+        publishVideoSourcesToUI(DetectedSourcesRegistry.shared.sources(for: webView))
+    }
 
     // MARK: - insert methods to start subview coordinators
 
@@ -728,6 +756,7 @@ extension AppCoordinator: TabsObserver {
         _ identifier: UUID
     ) async {
         open(tabContent: content)
+        refreshVideoDownloadsUIForSelectedTab()
     }
 
     func tabDidReplace(_ tab: CoreBrowser.Tab, at index: Int) async {
@@ -813,14 +842,19 @@ extension AppCoordinator: SearchBarDelegate {
 
 extension AppCoordinator: DeveloperMenuPresenter {
     func emulateLinkTags() {
+        guard let webView = selectedTabWebView() else {
+            return
+        }
         // swiftlint:disable:next force_unwrapping
         let url1 = URL(string: "https://www.mozilla.org/media/img/favicons/mozilla/apple-touch-icon.8cbe9c835c00.png")!
         // swiftlint:disable:next force_unwrapping
         let url2 = URL(string: "https://www.opennet.ru/opennet_120.png")!
-        let tag1: HTMLVideoTag = .init(srcURL: url1, posterURL: url1, name: "example 1")
-        let tag2: HTMLVideoTag = .init(srcURL: url2, posterURL: url2, name: "example 2")
-        let tags: [HTMLVideoTag] = [tag1, tag2]
-        didReceiveVideoTags(tags)
+        let sources = [
+            DetectedVideoSource(url: url1, kind: .progressive, via: ["dom"]),
+            DetectedVideoSource(url: url2, kind: .progressive, via: ["dom"])
+        ]
+        let aggregated = DetectedSourcesRegistry.shared.merge(sources, into: webView)
+        publishVideoSourcesToUI(aggregated)
     }
 
     func host(_ host: Host, willUpdateJsState enabled: Bool) {

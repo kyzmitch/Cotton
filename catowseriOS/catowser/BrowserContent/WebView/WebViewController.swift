@@ -78,6 +78,8 @@ final class WebViewController<C: Navigating>: BaseViewController, WKUIDelegate, 
     private(set) var webView: WKWebView?
     /// A reference to the optional auth handler to allow use background queue for the callback
     private(set) var authHandlers: Set<WebViewAuthChallengeHandler> = []
+    private var committedDocumentURL: URL?
+    private var pendingMainFrameClearsDocument: Bool?
     /// A proxy value for re-usable web view, only one needed
     private var proxy: WebViewControllerProxy?
     /// UI framework mode to determine if need to call viewModel.load or not
@@ -203,6 +205,7 @@ final class WebViewController<C: Navigating>: BaseViewController, WKUIDelegate, 
             coordinator?.showNext(.openApp(url))
             return .cancel
         }
+        noteMainFrameNavigationPolicy(navigationAction)
         return await viewModel.decidePolicy(navigationAction)
     }
 
@@ -229,6 +232,7 @@ final class WebViewController<C: Navigating>: BaseViewController, WKUIDelegate, 
         _ webView: WKWebView,
         didCommit navigation: WKNavigation!
     ) {
+        resetDetectedSourcesIfNeeded(for: webView)
         viewModel.siteNavigation?.showLoadingProgress(true)
     }
 
@@ -509,6 +513,54 @@ extension WKNavigationType: CustomDebugStringConvertible {
         @unknown default:
             return "default \(rawValue)"
         }
+    }
+}
+
+@MainActor
+protocol BrowserWebViewProviding: AnyObject {
+    var browserWebView: WKWebView? { get }
+}
+
+extension WebViewController: BrowserWebViewProviding {
+    var browserWebView: WKWebView? { webView }
+}
+
+private extension WebViewController {
+    func noteMainFrameNavigationPolicy(_ navigationAction: WKNavigationAction) {
+        guard navigationAction.targetFrame?.isMainFrame == true else {
+            return
+        }
+        switch navigationAction.navigationType {
+        case .other:
+            pendingMainFrameClearsDocument = false
+        default:
+            pendingMainFrameClearsDocument = true
+        }
+    }
+
+    func resetDetectedSourcesIfNeeded(for webView: WKWebView) {
+        guard let url = webView.url else {
+            return
+        }
+        let documentURL = url.withoutFragment
+        if let previous = committedDocumentURL {
+            let clearsDocument = pendingMainFrameClearsDocument ?? (previous != documentURL)
+            if clearsDocument {
+                DetectedSourcesRegistry.shared.reset(for: webView)
+            }
+        }
+        committedDocumentURL = documentURL
+        pendingMainFrameClearsDocument = nil
+    }
+}
+
+private extension URL {
+    var withoutFragment: URL {
+        guard var components = URLComponents(url: self, resolvingAgainstBaseURL: false) else {
+            return self
+        }
+        components.fragment = nil
+        return components.url ?? self
     }
 }
 

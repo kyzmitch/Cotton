@@ -43,11 +43,10 @@ public struct DetectedVideoSource: Sendable, Equatable {
     }
 }
 
-enum VideoBridgeLimits {
-    static let mediaSourcesPayloadMaxBytes = 256 * 1024
-    static let htmlPayloadMaxBytes = 1_024 * 1024
-    static let maxSourcesPerMessage = 50
-    static let maxURLLength = 2048
+extension DetectedVideoSource {
+    public var fileDescription: String {
+        title ?? pageURL?.host ?? url.host ?? "video"
+    }
 }
 
 extension DetectedVideoSource {

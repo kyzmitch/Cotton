@@ -36,10 +36,10 @@
 
 ## 5. Swift: bridge, model, aggregation
 
-- [ ] 5.1 Add `DetectedVideoSource` (public, `Sendable`, `Equatable`, `Decodable`) with `kind`, `mimeType`, `posterURL`, `title`, `pageURL`, `via`, `isProtected`; per-source tolerant decoding so one bad entry does not drop the batch
-- [ ] 5.2 Add the `MediaSourcesMessage` v1 decoder (version check, unknown-key tolerance) as an extension of `Data`/the message type rather than a static helper
-- [ ] 5.3 Rewrite `BaseJSHandler`: handle `mediaSources` (JSON string, ≤ 256 KB) and `html` (JSON string, ≤ 1 MB), enforce limits (50/batch, 2048-char URL, `http(s)` scheme), pass `message.webView` and `frameInfo`; log-and-ignore `domVideos` and unknown keys
-- [ ] 5.4 Change `BasePluginContentDelegate` to `didReceiveVideoSources(_:in:)` carrying the web view; update `PluginsProxy`, `AppCoordinator`, `MainBrowserViewModel`, `AppAssembler`
+- [x] 5.1 Add `DetectedVideoSource` (public, `Sendable`, `Equatable`, `Decodable`) with `kind`, `mimeType`, `posterURL`, `title`, `pageURL`, `via`, `isProtected`; per-source tolerant decoding so one bad entry does not drop the batch
+- [x] 5.2 Add the `MediaSourcesMessage` v1 decoder (version check, unknown-key tolerance) as an extension of `Data`/the message type rather than a static helper
+- [x] 5.3 Rewrite `BaseJSHandler`: handle `mediaSources` (JSON string, ≤ 256 KB) and `html` (JSON string, ≤ 1 MB), enforce limits (50/batch, 2048-char URL, `http(s)` scheme), pass `message.webView` and `frameInfo`; log-and-ignore `domVideos` and unknown keys
+- [x] 5.4 Change `BasePluginContentDelegate` to `didReceiveVideoSources(_:in:)` carrying the web view; update `PluginsProxy`, `AppCoordinator`, `MainBrowserViewModel`, `AppAssembler`
 - [ ] 5.5 Add a per-web-view `DetectedSourcesStore` (merge by URL, 200-source cap, reset on main-frame `didCommit` to a different document, keep on same-document changes); wire reset into `WebViewController`'s navigation delegate
 - [ ] 5.6 Replace `TagsSiteDataSource.htmlVideos(HTMLVideoTag)` with `.videoSources([DetectedVideoSource])`; update `LinkTagsCoordinator`, `FilesGridViewController`, and show the Downloads affordance only for the selected tab with ≥ 1 source
 - [ ] 5.7 Fix `HTMLContentMessage`: decode `v`, `pageURL`, `baseURI`, `title`, `htmlString`; parse with `SwiftSoup.parse(htmlString, baseURI)` (currently called without a base URI); drop the `hostname`-only contract and the YouTube-specific `mainPosterURL` branch (the host is deny-listed, so it is dead code)
