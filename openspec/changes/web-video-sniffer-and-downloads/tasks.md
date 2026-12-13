@@ -1,10 +1,10 @@
 ## 1. Reproduce and set up the JS toolchain
 
-- [ ] 1.1 Add a Swift Testing harness in `Base/Tests/CottonPluginsTests` that loads fixture HTML into a `WKWebView` (served by a test `WKURLSchemeHandler` on `cotton-test://` with correct `Content-Type`s), injects the current `__cotton__.js` via `JSPluginFactory`, and captures `cottonHandler` messages; add a **failing** test showing that a `<video>` nested in a dynamically added `<div>` is never reported (proves defects #1/#2 from the design)
-- [ ] 1.2 Add fixtures under `Scripts/html/`: nested video, `<source>` child, `<base href>` page, JS-assigned `src`, `fetch` HLS manifest, XHR with `arraybuffer`, iframe player, `pushState` SPA, page that wraps `fetch` itself, EME (`requestMediaKeySystemAccess`) page, `blob:` video
-- [ ] 1.3 Add `esbuild` (dev dependency) and an `npm run build` script in `Scripts/package.json` bundling `Scripts/src/index.js` to an IIFE at `Scripts/js/__cotton__.js`; add `npm test` running `node --test Scripts/test`; update `Scripts/README.md`
-- [ ] 1.4 Add a CI/Makefile check that runs the build and fails when `Scripts/js/__cotton__.js` differs from the committed output
-- [ ] 1.5 Update the ESLint config just enough to lint ES modules and the browser globals used by the sniffer
+- [x] 1.1 Add a Swift Testing harness in `Base/Tests/CottonPluginsTests` that loads fixture HTML into a `WKWebView` (served by a test `WKURLSchemeHandler` on `cotton-test://` with correct `Content-Type`s), injects the current `__cotton__.js` via `JSPluginFactory`, and captures `cottonHandler` messages; add a **failing** test showing that a `<video>` nested in a dynamically added `<div>` is never reported (proves defects #1/#2 from the design)
+- [x] 1.2 Add fixtures under `Scripts/html/`: nested video, `<source>` child, `<base href>` page, JS-assigned `src`, `fetch` HLS manifest, XHR with `arraybuffer`, iframe player, `pushState` SPA, page that wraps `fetch` itself, EME (`requestMediaKeySystemAccess`) page, `blob:` video
+- [x] 1.3 Add `esbuild` (dev dependency) and an `npm run build` script in `Scripts/package.json` bundling `Scripts/src/index.js` to an IIFE at `Scripts/js/__cotton__.js`; add `npm test` running `node --test Scripts/test`; update `Scripts/README.md`
+- [x] 1.4 Add a CI/Makefile check that runs the build and fails when `Scripts/js/__cotton__.js` differs from the committed output
+- [x] 1.5 Update the ESLint config just enough to lint ES modules and the browser globals used by the sniffer
 
 ## 2. Sniffer JS: pure logic (unit-tested with `node --test`)
 

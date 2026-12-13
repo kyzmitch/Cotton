@@ -1,15 +1,38 @@
 module.exports = {
-    "env": {
-        "browser": true,
-        "es6": true
+    env: {
+        browser: true,
+        es2022: true,
+        node: true
     },
-    "globals": {
-        "Atomics": "readonly",
-        "SharedArrayBuffer": "readonly"
+    globals: {
+        webkit: 'readonly'
     },
-    "parserOptions": {
-        "ecmaVersion": 2018
+    parserOptions: {
+        ecmaVersion: 2022,
+        sourceType: 'module'
     },
-    "rules": {
+    overrides: [
+        {
+            files: ['src/**/*.js'],
+            env: {
+                browser: true,
+                node: false
+            }
+        },
+        {
+            files: ['test/**/*.js'],
+            env: {
+                browser: false,
+                node: true
+            }
+        },
+        {
+            files: ['js/**/*.js', 'index.html'],
+            parserOptions: {
+                sourceType: 'script'
+            }
+        }
+    ],
+    rules: {
     }
 };

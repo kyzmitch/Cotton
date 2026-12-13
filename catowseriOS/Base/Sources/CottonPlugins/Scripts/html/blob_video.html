@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Blob video</title>
+</head>
+<body>
+  <video id="player" controls></video>
+  <script>
+    fetch('cotton-test://media/sample.mp4')
+      .then((response) => response.blob())
+      .then((blob) => {
+        const objectURL = URL.createObjectURL(blob);
+        document.getElementById('player').src = objectURL;
+      });
+  </script>
+</body>
+</html>
