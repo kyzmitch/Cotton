@@ -24,6 +24,19 @@ struct VideoSourceRowPresentationTests {
         #expect(presentation.durationText == "2:05")
     }
 
+    @Test func hlsRowFollowsInAppPlaybackSetting() {
+        let hlsOn = source(kind: .hls).rowPresentation(listIndex: 0, allowHLSInAppPlayback: true)
+        #expect(hlsOn.isDownloadable)
+        #expect(hlsOn.inAppOnlyLabelKey == "txt_plays_in_cotton_only")
+
+        let hlsOff = source(kind: .hls).rowPresentation(listIndex: 0, allowHLSInAppPlayback: false)
+        #expect(!hlsOff.isDownloadable)
+        #expect(hlsOff.disabledReasonKey == "txt_hls_row_disabled_in_app_off")
+
+        let mp4 = source(kind: .progressive).rowPresentation(listIndex: 0, allowHLSInAppPlayback: false)
+        #expect(mp4.isDownloadable)
+    }
+
     @Test func blobDashAndProtectedAreDisabled() {
         let blob = source(kind: .blob).rowPresentation(listIndex: 0)
         #expect(!blob.isDownloadable)

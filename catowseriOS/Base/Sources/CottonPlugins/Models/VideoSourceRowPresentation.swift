@@ -11,24 +11,30 @@ public struct VideoSourceRowPresentation: Equatable, Sendable {
     public let durationText: String?
     public let isDownloadable: Bool
     public let disabledReasonKey: String?
+    public let inAppOnlyLabelKey: String?
 
     public init(
         title: String,
         kindBadge: String,
         durationText: String? = nil,
         isDownloadable: Bool,
-        disabledReasonKey: String? = nil
+        disabledReasonKey: String? = nil,
+        inAppOnlyLabelKey: String? = nil
     ) {
         self.title = title
         self.kindBadge = kindBadge
         self.durationText = durationText
         self.isDownloadable = isDownloadable
         self.disabledReasonKey = disabledReasonKey
+        self.inAppOnlyLabelKey = inAppOnlyLabelKey
     }
 }
 
 extension DetectedVideoSource {
-    public func rowPresentation(listIndex: Int) -> VideoSourceRowPresentation {
+    public func rowPresentation(
+        listIndex: Int,
+        allowHLSInAppPlayback: Bool = true
+    ) -> VideoSourceRowPresentation {
         let titleText = "\(fileDescription)-\(listIndex + 1)"
         let badge = kind.localizedBadgeKey
         let durationText = durationSeconds.map(DetectedVideoSource.formatDuration)
@@ -59,12 +65,29 @@ extension DetectedVideoSource {
                 isDownloadable: false,
                 disabledReasonKey: "txt_video_not_downloadable_dash"
             )
-        case .progressive, .hls:
+        case .progressive:
             return VideoSourceRowPresentation(
                 title: titleText,
                 kindBadge: badge,
                 durationText: durationText,
                 isDownloadable: true
+            )
+        case .hls:
+            if !allowHLSInAppPlayback {
+                return VideoSourceRowPresentation(
+                    title: titleText,
+                    kindBadge: badge,
+                    durationText: durationText,
+                    isDownloadable: false,
+                    disabledReasonKey: "txt_hls_row_disabled_in_app_off"
+                )
+            }
+            return VideoSourceRowPresentation(
+                title: titleText,
+                kindBadge: badge,
+                durationText: durationText,
+                isDownloadable: true,
+                inAppOnlyLabelKey: "txt_plays_in_cotton_only"
             )
         }
     }

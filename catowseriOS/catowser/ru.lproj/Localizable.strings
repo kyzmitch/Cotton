@@ -94,3 +94,18 @@
 
 "txt_top_site_favicon" = "Favicon";
 "txt_top_site_title" = "Title";
+
+/* ===== BEGIN cotton-2 downloads UI (web-video-sniffer tasks 8.7, 10.4, 10.8) ===== */
+"msg_insufficient_storage_lower_quality_hint" = "Нажмите и удерживайте «Скачать», чтобы выбрать более низкое качество.";
+"ttl_downloads_menu" = "Загрузки";
+"txt_allow_hls_in_app_playback" = "Разрешить загрузки только для воспроизведения в Cotton";
+"txt_allow_hls_in_app_playback_footer" = "Видео HLS скачиваются для офлайн-воспроизведения в Cotton. Пока их нельзя сохранить в приложении «Файлы».";
+"txt_ask_video_quality" = "Выбирать качество для каждой загрузки";
+"ttl_video_quality_menu_row" = "Качество видео по умолчанию";
+"ttl_video_quality_menu" = "Качество видео по умолчанию";
+"txt_video_quality_highest" = "Наивысшее";
+"txt_video_quality_lowest" = "Наименьшее";
+"txt_video_quality_menu_footer" = "Когда выключено, используется качество по умолчанию. Нажмите и удерживайте «Скачать», чтобы выбрать другое качество.";
+"txt_hls_row_disabled_in_app_off" = "Включите «Разрешить загрузки только для воспроизведения в Cotton» в настройках, чтобы сохранять видео HLS.";
+"txt_plays_in_cotton_only" = "Только в Cotton";
+/* ===== END cotton-2 downloads UI ===== */

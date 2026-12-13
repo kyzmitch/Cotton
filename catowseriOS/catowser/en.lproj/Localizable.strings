@@ -94,3 +94,18 @@
 
 "txt_top_site_favicon" = "Favicon";
 "txt_top_site_title" = "Title";
+
+/* ===== BEGIN cotton-2 downloads UI (web-video-sniffer tasks 8.7, 10.4, 10.8) ===== */
+"msg_insufficient_storage_lower_quality_hint" = "Touch and hold Download to choose a lower quality.";
+"ttl_downloads_menu" = "Downloads";
+"txt_allow_hls_in_app_playback" = "Allow downloads that play only in Cotton";
+"txt_allow_hls_in_app_playback_footer" = "HLS videos download for offline playback inside Cotton. They cannot be saved to the Files app yet.";
+"txt_ask_video_quality" = "Choose quality for each download";
+"ttl_video_quality_menu_row" = "Default video quality";
+"ttl_video_quality_menu" = "Default video quality";
+"txt_video_quality_highest" = "Highest";
+"txt_video_quality_lowest" = "Lowest";
+"txt_video_quality_menu_footer" = "When off, the default quality is used. Touch and hold Download to choose another quality.";
+"txt_hls_row_disabled_in_app_off" = "Turn on “Allow downloads that play only in Cotton” in Settings to save HLS videos.";
+"txt_plays_in_cotton_only" = "Plays in Cotton only";
+/* ===== END cotton-2 downloads UI ===== */
