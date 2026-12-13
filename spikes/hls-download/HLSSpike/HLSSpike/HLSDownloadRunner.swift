@@ -9,6 +9,10 @@ final class HLSDownloadRunner: NSObject, ObservableObject {
 
   @Published private(set) var logLines: [String] = []
 
+    var logText: String {
+        logLines.joined(separator: "\n")
+    }
+
     private var downloadSession: AVAssetDownloadURLSession?
     private var activeTask: AVAssetDownloadTask?
     private var downloadedPackageURL: URL?
@@ -16,6 +20,7 @@ final class HLSDownloadRunner: NSObject, ObservableObject {
 
     func run(playlistURLString: String) async {
         logLines.removeAll()
+        defer { persistLogToDocuments() }
         guard let url = URL(string: playlistURLString.trimmingCharacters(in: .whitespacesAndNewlines)) else {
             append("Invalid URL")
             return
@@ -132,6 +137,18 @@ final class HLSDownloadRunner: NSObject, ObservableObject {
         append("NSError domain=\(ns.domain) code=\(ns.code)")
         if let underlying = ns.userInfo[NSUnderlyingErrorKey] as? NSError {
             append("  underlying domain=\(underlying.domain) code=\(underlying.code)")
+        }
+    }
+
+    private func persistLogToDocuments() {
+        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let filename = "hlsspike-log-\(Int(Date().timeIntervalSince1970)).txt"
+        let logURL = documents.appendingPathComponent(filename)
+        do {
+            try logText.write(to: logURL, atomically: true, encoding: .utf8)
+            append("Log saved to \(filename) (Files → On My iPhone → HLSSpike)")
+        } catch {
+            append("Could not save log file: \(error.localizedDescription)")
         }
     }
 
