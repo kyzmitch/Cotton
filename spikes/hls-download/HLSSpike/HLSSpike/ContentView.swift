@@ -4,6 +4,7 @@ import UIKit
 struct ContentView: View {
     @StateObject private var runner = HLSDownloadRunner()
     @State private var serverURL = ""
+    @State private var tryAllRungs = false
     @State private var isRunning = false
 
     var body: some View {
@@ -19,11 +20,12 @@ struct ContentView: View {
                     .autocorrectionDisabled()
                     .keyboardType(.URL)
                     .textFieldStyle(.roundedBorder)
+                Toggle("Try all rungs even after success", isOn: $tryAllRungs)
                 Button(isRunning ? "Running…" : "Run download + export") {
                     guard !isRunning else { return }
                     isRunning = true
                     Task {
-                        await runner.run(playlistURLString: serverURL)
+                        await runner.run(playlistURLString: serverURL, tryAllRungs: tryAllRungs)
                         isRunning = false
                     }
                 }

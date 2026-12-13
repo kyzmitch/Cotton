@@ -1,13 +1,15 @@
 import AVFoundation
+import Darwin
 import Foundation
+import UIKit
 
-/// Spike 9.1.4–9.1.5: download with `AVAssetDownloadURLSession`, then first passthrough export to `.mp4`.
+/// Spike 9.1.4–9.1.5: download with `AVAssetDownloadURLSession`, then export ladder per spike-hls-strategy-a.md.
 @MainActor
 final class HLSDownloadRunner: NSObject, ObservableObject {
     static let testCookieValue = "spike_session=fixture"
     static let testUserAgent = "HLSSpikeTestUA/1.0"
 
-  @Published private(set) var logLines: [String] = []
+    @Published private(set) var logLines: [String] = []
 
     var logText: String {
         logLines.joined(separator: "\n")
@@ -16,11 +18,15 @@ final class HLSDownloadRunner: NSObject, ObservableObject {
     private var downloadSession: AVAssetDownloadURLSession?
     private var activeTask: AVAssetDownloadTask?
     private var downloadedPackageURL: URL?
+    private var downloadedPackageRecursiveBytes: Int64 = 0
     private var continuation: CheckedContinuation<Void, Error>?
 
-    func run(playlistURLString: String) async {
+    func run(playlistURLString: String, tryAllRungs: Bool = false) async {
         logLines.removeAll()
         defer { persistLogToDocuments() }
+        logDeviceInfo()
+        append("tryAllRungs: \(tryAllRungs)")
+
         guard let url = URL(string: playlistURLString.trimmingCharacters(in: .whitespacesAndNewlines)) else {
             append("Invalid URL")
             return
@@ -31,13 +37,15 @@ final class HLSDownloadRunner: NSObject, ObservableObject {
 
         do {
             try await download(from: url)
-            try await exportDownloadedPackage()
+            try await exportDownloadedPackage(tryAllRungs: tryAllRungs)
             append("Done — check Documents in Files app.")
         } catch {
             append("FAILED: \(error)")
-            logNSError(error)
+            logNSErrorChain(error)
         }
     }
+
+    // MARK: - Download
 
     private func download(from url: URL) async throws {
         let cookie = HTTPCookie(properties: [
@@ -78,31 +86,158 @@ final class HLSDownloadRunner: NSObject, ObservableObject {
         }
     }
 
-    private func exportDownloadedPackage() async throws {
+    // MARK: - Export ladder
+
+    private struct ExportRung {
+        let number: Int
+        let name: String
+        let preset: String
+        let fileType: AVFileType
+        let fileExtension: String
+        let buildsComposition: Bool
+    }
+
+    private static let exportRungs: [ExportRung] = [
+        ExportRung(
+            number: 1,
+            name: "rung 1 — passthrough .mp4",
+            preset: AVAssetExportPresetPassthrough,
+            fileType: .mp4,
+            fileExtension: "mp4",
+            buildsComposition: false
+        ),
+        ExportRung(
+            number: 2,
+            name: "rung 2 — passthrough .mov",
+            preset: AVAssetExportPresetPassthrough,
+            fileType: .mov,
+            fileExtension: "mov",
+            buildsComposition: false
+        ),
+        ExportRung(
+            number: 3,
+            name: "rung 3 — passthrough composition",
+            preset: AVAssetExportPresetPassthrough,
+            fileType: .mov,
+            fileExtension: "mov",
+            buildsComposition: true
+        ),
+        ExportRung(
+            number: 4,
+            name: "rung 4 — re-encode HighestQuality .mp4",
+            preset: AVAssetExportPresetHighestQuality,
+            fileType: .mp4,
+            fileExtension: "mp4",
+            buildsComposition: false
+        ),
+    ]
+
+    private func exportDownloadedPackage(tryAllRungs: Bool) async throws {
         guard let localURL = downloadedPackageURL else {
             append("No downloaded package URL after download")
             return
         }
+
         let asset = AVURLAsset(url: localURL)
         let exportable = try await asset.load(.isExportable)
         append("isExportable: \(exportable)")
 
-        let presets = AVAssetExportSession.exportPresets(compatibleWith: asset)
-        append("Compatible export presets: \(presets.joined(separator: ", "))")
-
-        guard let exporter = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetPassthrough) else {
-            append("Could not create AVAssetExportSession (passthrough)")
-            return
-        }
-        exporter.outputFileType = .mp4
+        let compatiblePresets = AVAssetExportSession.exportPresets(compatibleWith: asset)
+        append("Compatible export presets: \(compatiblePresets.joined(separator: ", "))")
 
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let outputURL = documents.appendingPathComponent("hlsspike-export-\(Int(Date().timeIntervalSince1970)).mp4")
+        let exportStamp = Int(Date().timeIntervalSince1970)
+        var anySuccess = false
+        var firstSuccessURL: URL?
+
+        for rung in Self.exportRungs {
+            let result = await attemptExportRung(
+                rung,
+                sourceAsset: asset,
+                compatiblePresets: compatiblePresets,
+                documents: documents,
+                exportStamp: exportStamp
+            )
+            if case let .success(outputURL, outputBytes, _) = result {
+                anySuccess = true
+                logDiskUse(exportBytes: outputBytes)
+                await inspectExportedFile(at: outputURL)
+                if firstSuccessURL == nil {
+                    firstSuccessURL = outputURL
+                    playExportedFile(at: outputURL)
+                }
+                if !tryAllRungs {
+                    append("Stopping after first successful rung (\(rung.name)).")
+                    break
+                }
+            }
+        }
+
+        if !anySuccess {
+            append("All export rungs failed.")
+        } else if let url = firstSuccessURL {
+            append("First successful export: \(url.lastPathComponent)")
+        }
+    }
+
+    private enum ExportAttemptResult {
+        case success(URL, Int64, TimeInterval)
+        case failure
+    }
+
+    private func attemptExportRung(
+        _ rung: ExportRung,
+        sourceAsset: AVURLAsset,
+        compatiblePresets: [String],
+        documents: URL,
+        exportStamp: Int
+    ) async -> ExportAttemptResult {
+        append("")
+        append("--- \(rung.name) ---")
+        append("preset: \(rung.preset)")
+        append("outputFileType: \(rung.fileType.rawValue)")
+
+        let exportAsset: AVAsset
+        if rung.buildsComposition {
+            do {
+                exportAsset = try await buildComposition(from: sourceAsset)
+                append("composition: built from source video+audio tracks, full duration")
+            } catch {
+                append("FAILED: could not build AVMutableComposition")
+                logNSErrorChain(error)
+                return .failure
+            }
+        } else {
+            exportAsset = sourceAsset
+        }
+
+        let inCompatibleList = compatiblePresets.contains(rung.preset)
+        append("in exportPresets(compatibleWith:): \(inCompatibleList)")
+
+        let compatible = await determineExportCompatibility(
+            preset: rung.preset,
+            asset: exportAsset,
+            fileType: rung.fileType
+        )
+        append("determineCompatibility(ofExportPreset:with:outputFileType:): \(compatible)")
+
+        guard let exporter = AVAssetExportSession(asset: exportAsset, presetName: rung.preset) else {
+            append("FAILED: could not create AVAssetExportSession")
+            return .failure
+        }
+        exporter.outputFileType = rung.fileType
+
+        let outputURL = documents.appendingPathComponent(
+            "hlsspike-export-rung\(rung.number)-\(exportStamp).\(rung.fileExtension)"
+        )
         if FileManager.default.fileExists(atPath: outputURL.path) {
-            try FileManager.default.removeItem(at: outputURL)
+            try? FileManager.default.removeItem(at: outputURL)
         }
         exporter.outputURL = outputURL
-        append("Exporting to \(outputURL.lastPathComponent) …")
+        append("output: \(outputURL.lastPathComponent)")
+
+        let start = Date()
+        append("export start: \(Self.isoTimestamp(start))")
 
         await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
             exporter.exportAsynchronously {
@@ -110,33 +245,191 @@ final class HLSDownloadRunner: NSObject, ObservableObject {
             }
         }
 
+        let end = Date()
+        let duration = end.timeIntervalSince(start)
+        append("export end: \(Self.isoTimestamp(end))")
+        append(String(format: "export duration: %.2fs", duration))
+
         if let error = exporter.error {
-            append("Export error: \(error.localizedDescription)")
-            logNSError(error)
-            return
+            append("FAILED: export status=\(exporter.status.rawValue)")
+            logNSErrorChain(error)
+            return .failure
         }
-        append("Export status: \(exporter.status.rawValue)")
-        if exporter.status == .completed {
-            let size = (try? FileManager.default.attributesOfItem(atPath: outputURL.path)[.size] as? Int64) ?? 0
-            append("Exported \(outputURL.lastPathComponent) (\(size) bytes)")
-            let playerItem = AVPlayerItem(url: outputURL)
-            let player = AVPlayer(playerItem: playerItem)
-            player.play()
-            append("AVPlayer play() called for exported file.")
+
+        guard exporter.status == .completed else {
+            append("FAILED: export status=\(exporter.status.rawValue) (no NSError)")
+            return .failure
+        }
+
+        let size = Self.fileByteSize(at: outputURL)
+        append("SUCCESS: \(outputURL.lastPathComponent) (\(size) bytes)")
+        return .success(outputURL, size, duration)
+    }
+
+    private func buildComposition(from asset: AVAsset) async throws -> AVMutableComposition {
+        let composition = AVMutableComposition()
+        let tracks = try await asset.load(.tracks)
+        let duration = try await asset.load(.duration)
+        let timeRange = CMTimeRange(start: .zero, duration: duration)
+
+        for track in tracks {
+            let mediaType = track.mediaType
+            guard mediaType == .video || mediaType == .audio else { continue }
+            guard let compositionTrack = composition.addMutableTrack(
+                withMediaType: mediaType,
+                preferredTrackID: kCMPersistentTrackID_Invalid
+            ) else {
+                continue
+            }
+            try compositionTrack.insertTimeRange(timeRange, of: track, at: .zero)
+        }
+        return composition
+    }
+
+    private func determineExportCompatibility(
+        preset: String,
+        asset: AVAsset,
+        fileType: AVFileType
+    ) async -> Bool {
+        await withCheckedContinuation { continuation in
+            AVAssetExportSession.determineCompatibility(
+                ofExportPreset: preset,
+                with: asset,
+                outputFileType: fileType
+            ) { compatible in
+                continuation.resume(returning: compatible)
+            }
         }
     }
 
+    // MARK: - Inspector
+
+    private func inspectExportedFile(at url: URL) async {
+        append("")
+        append("--- inspector: \(url.lastPathComponent) ---")
+        let asset = AVURLAsset(url: url)
+        do {
+            let duration = try await asset.load(.duration)
+            append(String(format: "duration: %.3fs", duration.seconds))
+
+            let tracks = try await asset.load(.tracks)
+            var hasAudio = false
+            for track in tracks {
+                switch track.mediaType {
+                case .video:
+                    let size = try await track.load(.naturalSize)
+                    let width = Int(size.width.rounded())
+                    let height = Int(size.height.rounded())
+                    append("video track: \(width)x\(height)")
+                case .audio:
+                    hasAudio = true
+                default:
+                    break
+                }
+            }
+            append("has audio track: \(hasAudio)")
+        } catch {
+            append("inspector FAILED")
+            logNSErrorChain(error)
+        }
+    }
+
+    private func playExportedFile(at url: URL) {
+        let player = AVPlayer(playerItem: AVPlayerItem(url: url))
+        player.play()
+        append("AVPlayer play() called for \(url.lastPathComponent)")
+    }
+
+    // MARK: - Device / disk
+
+    private func logDeviceInfo() {
+        append("--- device ---")
+        append("model: \(Self.deviceModelIdentifier())")
+        append("system: \(UIDevice.current.systemName) \(UIDevice.current.systemVersion)")
+        let shortVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
+        append("app build: \(shortVersion) (\(build))")
+        #if targetEnvironment(simulator)
+        append("simulator: true")
+        #else
+        append("simulator: false")
+        #endif
+    }
+
+    private func logDiskUse(exportBytes: Int64) {
+        let packageBytes = downloadedPackageRecursiveBytes
+        let peakBytes = packageBytes + exportBytes
+        append(String(
+            format: "disk: movpkg=%lld bytes (recursive), export=%lld bytes, peak=%lld bytes",
+            packageBytes,
+            exportBytes,
+            peakBytes
+        ))
+    }
+
+    private static func deviceModelIdentifier() -> String {
+        var info = utsname()
+        uname(&info)
+        return withUnsafeBytes(of: &info.machine) { rawBuffer in
+            let bytes = rawBuffer.map { UInt8($0) }
+            if let zeroIndex = bytes.firstIndex(of: 0) {
+                return String(decoding: bytes[..<zeroIndex], as: UTF8.self)
+            }
+            return String(decoding: bytes, as: UTF8.self)
+        }
+    }
+
+    nonisolated private static func directoryAllocatedByteSize(at url: URL) -> Int64 {
+        let keys: Set<URLResourceKey> = [.isRegularFileKey, .fileSizeKey, .totalFileAllocatedSizeKey]
+        guard let enumerator = FileManager.default.enumerator(
+            at: url,
+            includingPropertiesForKeys: Array(keys),
+            options: [.skipsHiddenFiles]
+        ) else {
+            return 0
+        }
+
+        var total: Int64 = 0
+        for case let fileURL as URL in enumerator {
+            guard let values = try? fileURL.resourceValues(forKeys: keys),
+                  values.isRegularFile == true else {
+                continue
+            }
+            if let allocated = values.totalFileAllocatedSize {
+                total += Int64(allocated)
+            } else if let fileSize = values.fileSize {
+                total += Int64(fileSize)
+            }
+        }
+        return total
+    }
+
+    nonisolated private static func fileByteSize(at url: URL) -> Int64 {
+        let keys: Set<URLResourceKey> = [.totalFileAllocatedSizeKey, .fileSizeKey]
+        guard let values = try? url.resourceValues(forKeys: keys) else { return 0 }
+        if let allocated = values.totalFileAllocatedSize {
+            return Int64(allocated)
+        }
+        if let fileSize = values.fileSize {
+            return Int64(fileSize)
+        }
+        return (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int64) ?? 0
+    }
+
+    // MARK: - Logging
+
     private func append(_ line: String) {
-        let stamped = "[\(Self.timestamp())] \(line)"
+        let stamped = "[\(Self.isoTimestamp())] \(line)"
         logLines.append(stamped)
         print(stamped)
     }
 
-    private func logNSError(_ error: Error) {
+    private func logNSErrorChain(_ error: Error, indent: Int = 0) {
         let ns = error as NSError
-        append("NSError domain=\(ns.domain) code=\(ns.code)")
+        let prefix = String(repeating: "  ", count: indent)
+        append("\(prefix)NSError domain=\(ns.domain) code=\(ns.code) \(ns.localizedDescription)")
         if let underlying = ns.userInfo[NSUnderlyingErrorKey] as? NSError {
-            append("  underlying domain=\(underlying.domain) code=\(underlying.code)")
+            logNSErrorChain(underlying, indent: indent + 1)
         }
     }
 
@@ -152,12 +445,14 @@ final class HLSDownloadRunner: NSObject, ObservableObject {
         }
     }
 
-    private static func timestamp() -> String {
+    private static func isoTimestamp(_ date: Date = Date()) -> String {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withTime, .withColonSeparatorInTime]
-        return formatter.string(from: Date())
+        return formatter.string(from: date)
     }
 }
+
+// MARK: - AVAssetDownloadDelegate
 
 extension HLSDownloadRunner: AVAssetDownloadDelegate {
     nonisolated func urlSession(
@@ -183,10 +478,14 @@ extension HLSDownloadRunner: AVAssetDownloadDelegate {
         didFinishDownloadingTo location: URL
     ) {
         let path = location.path
-        let size = (try? FileManager.default.attributesOfItem(atPath: path)[.size] as? Int64) ?? 0
+        let directoryEntryBytes = (try? FileManager.default.attributesOfItem(atPath: path)[.size] as? Int64) ?? 0
+        let recursiveBytes = Self.directoryAllocatedByteSize(at: location)
         Task { @MainActor in
             self.downloadedPackageURL = location
-            self.append("Download finished: \(path) (\(size) bytes)")
+            self.downloadedPackageRecursiveBytes = recursiveBytes
+            self.append("Download finished: \(path)")
+            self.append("movpkg directory entry: \(directoryEntryBytes) bytes")
+            self.append("movpkg recursive size: \(recursiveBytes) bytes")
             self.continuation?.resume()
             self.continuation = nil
         }
