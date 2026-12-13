@@ -109,7 +109,6 @@ generate_aes128_copy() {
     -hls_key_info_file "${keyinfo}" \
     -f hls -hls_time 4 -hls_list_size 0 -hls_segment_type mpegts \
     "${dir}/index.m3u8"
-  cp "${keyfile}" "${dir}/"
 }
 
 # Separate audio rendition (#EXT-X-MEDIA:TYPE=AUDIO).
