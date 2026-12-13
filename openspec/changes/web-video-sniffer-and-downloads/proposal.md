@@ -21,7 +21,9 @@ Real WKWebView-based download apps work by observing what the page actually does
 - Download with the page's request context: forward cookies (`WKHTTPCookieStore`), `Referer` and `User-Agent`; derive a proper file extension; handle servers that reject `HEAD`.
 - Add native HLS download (master/media playlist parsing, variant choice, bounded-concurrency segment download, AES-128 decryption, fMP4/TS assembly into a playable file). Reuse open-source JS (`mux.js`, Apache-2.0) in `JavaScriptCore` only if the TS-to-MP4 spike shows it is needed.
 - Build the JS from ES modules in `Scripts/src` with `esbuild` into the committed `Scripts/js/__cotton__.js` (still bundled by the existing `.copy("Scripts/js")` resource rule, so Xcode builds stay Node-free). Add `node --test` unit tests for pure JS logic and Swift Testing tests that run the real script inside a `WKWebView` against fixtures served by a test `WKURLSchemeHandler`.
-- Treat messages from the page as untrusted input (size caps, scheme allow-list, user-initiated downloads only). Skip DRM-protected streams and ship a deny-list for sites that must not be downloadable.
+- Let the user choose the quality of an HLS download from a picker shown right after tapping Download, with a "Downloads" section in the app menu for the default quality (Highest or Lowest) and a toggle that either shows the picker every time or uses the default silently.
+- Treat messages from the page as untrusted input (size caps, scheme allow-list, user-initiated downloads only). Skip DRM-protected streams and ship a deny-list for sites that must not be downloadable, telling the user when it applies instead of showing nothing.
+- Add a "User-Agent" setting to the app menu with popular browser presets. The default, "Safari (this device)", sets only `applicationNameForUserAgent`, so sites see Cotton as Safari instead of an in-app web view and serve the same players they serve to Safari.
 - Out of scope for this change (design notes how to extend later): capturing Media Source Extensions / `blob:` streams, site-specific extractors (Instagram stays as is), DASH download, background resume across app relaunch.
 
 ## Capabilities
@@ -29,7 +31,8 @@ Real WKWebView-based download apps work by observing what the page actually does
 ### New Capabilities
 - `video-source-detection`: In-page JS sniffer — channels, injection time/scope, classification of progressive/HLS/DASH sources, de-duplication, resource and safety limits, never altering page behaviour.
 - `video-source-bridge`: JS-to-native `mediaSources` message contract (v1), the secondary static-markup (SwiftSoup) channel with its corrected parsing rules, Swift decoding/validation, per-tab aggregation, delivery to the delegate chain and the Downloads UI, reset on navigation.
-- `video-download`: Native download of detected sources — request-context forwarding, file naming/extension, progressive download, HLS download and assembly, failure reporting, DRM/deny-list refusal.
+- `video-download`: Native download of detected sources — request-context forwarding, file naming/extension, progressive download, HLS download and assembly, quality selection and its app-menu settings, failure reporting, DRM refusal, and the user-visible deny-list.
+- `web-view-user-agent`: App-menu User-Agent setting (Safari-matching default through `applicationNameForUserAgent`, other-browser presets through `customUserAgent` and content mode), how a change is applied, and its use by downloads.
 
 ### Modified Capabilities
 <!-- None. No existing spec in openspec/specs covers plugins or downloads. -->
@@ -39,7 +42,8 @@ Real WKWebView-based download apps work by observing what the page actually does
 - **JS**: `catowseriOS/Base/Sources/CottonPlugins/Scripts/` (new `src/`, `test/`, build config; regenerated `js/__cotton__.js`; `ig.js` untouched).
 - **Swift, CottonPlugins** (Base package): `BaseJSHandler`, `BasePlugin`, `JavaScriptPlugin` (injection time/frames), `WKUserContentController+Visitor`, `JSPluginsBuilder`, new `DetectedVideoSource`; `HTMLVideoTag` / `HTMLVideoTagsContainer` replaced by a SwiftSoup `Element` extension that produces it; `HTMLContentMessage` fixed (base URI) and kept; SwiftSoup stays a dependency of the target.
 - **Swift, CottonNetworking** (Base package): `Downloadable` (headers, extension), `download(file:)`, new HLS parser/downloader.
-- **Swift, app target**: `PluginsProxy`, `AppCoordinator`, `LinkTagsCoordinator`, `TagsSiteDataSource`, `FilesGridViewController` (`Downloadable` conformance), `FileDownloadViewModel` (cookie/UA provider, HLS progress), `MainBrowserViewModel`.
+- **Swift, app target**: `PluginsProxy`, `AppCoordinator`, `LinkTagsCoordinator`, `TagsSiteDataSource`, `FilesGridViewController` (`Downloadable` conformance, deny-list information rows), `DownloadButtonCellView` (quality menu), `FileDownloadViewModel` (cookie/UA provider, HLS progress, quality options), `MainBrowserViewModel`, `BrowserToolbarView` / `TabletSearchBarViewController` (deny-list message), `BrowserMenuView` / `MenuViewModel` / `MenuItems` (Downloads section, User-Agent row), `WebViewController` (`customUserAgent`, recreate on change).
+- **Swift, Domain**: `CoreBrowser` (`VideoQualityPreference`, `WebUserAgent`, `Site.Settings.webViewConfig`), `FeatureFlags` (new keys and getters), `FeatureFlagsKit` (`featureChangesPublisher` for enum features).
 - **Tests**: `Base/Tests/CottonPluginsTests` (WKWebView fixture tests), new JS `node --test` suite, `CottonNetworking` tests for HLS parsing/assembly.
 - **Dependencies**: adds dev-only `esbuild` (MIT); optional bundled `mux.js` (Apache-2.0, notice required); SwiftSoup (2.4.3, already pinned) is kept for the markup channel. GPL-3.0 projects (e.g. cat-catch) are used as behavioural references only and no code is copied, because Cotton's licence is not GPL-compatible and the app ships on the App Store.
 - **Policy**: App Store Review Guideline 5.2.3 (downloading media from third-party sources) applies; see design for mitigations.
