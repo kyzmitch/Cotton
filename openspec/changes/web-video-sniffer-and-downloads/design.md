@@ -138,7 +138,7 @@ Keep the stable `<host>_<md5(description)>` stem (re-downloading the same source
 
 **User choice (owner, 2026-12-13):** HLS in-app downloads are **enabled by default** but gated by a visible app-menu toggle ("Allow downloads that play only in Cotton"; Decision 13). When off, HLS rows are disabled with a reason pointing to the setting. Product principle: when a capability works only partly, ship it behind a user-visible choice and let the user decide.
 
-**Validation spike (task 9.1):** runs 1–5 on iPhone15,2 / iOS 27.2.1 are recorded in [`spike-hls-strategy-a.md`](spike-hls-strategy-a.md). Offline playback of the `.movpkg` inside Cotton is **pending** one more harness run (task 9.1, still open). Either way: reject live (`!EXT-X-ENDLIST`), `SAMPLE-AES`, and `skd://` keys with a clear error before any media request.
+**Validation spike (task 9.1):** complete on iPhone15,2 / iOS 27.2.1 — [`spike-hls-strategy-a.md`](spike-hls-strategy-a.md) runs 1–9. Export failed; offline `.movpkg` playback **passed** (Airplane Mode, run 9). Reject live (`!EXT-X-ENDLIST`), `SAMPLE-AES`, and `skd://` keys with a clear error before any media request.
 
 **Shape of A in code.** `AppleHLSDownloadStrategy` implements `VideoDownloadStrategy` (Decision 5) and is the only place that imports AVFoundation download types. It owns one `AVAssetDownloadURLSession` on a background configuration with a delegate; per download it creates an `AVURLAsset` with cookie and `User-Agent` options, lists variants for the picker, starts `AVAssetDownloadTask` with the chosen variant, forwards progress to the row, then persists the package location and hands off to the in-app player on Play. Stale tasks from a previous launch are cancelled and their packages deleted at session creation (no resume across relaunch). Neither the picker, the row, nor the use case sees AVFoundation types.
 
@@ -146,14 +146,24 @@ Keep the stable `<host>_<md5(description)>` stem (re-downloading the same source
 
 | # | Criterion | Result |
 |---|---|---|
-| 1 | Request context | **Partial pass** — cookie + UA on smoke-ts and vod-fmp4; `Referer` not tested |
-| 2 | Playable output | **FAIL export** — all five export rungs fail (`isExportable: false`, −11838/−16976); **in-app offline play pending** verification |
-| 3 | Progress | **Pass** — 100% on smoke-ts and vod-fmp4 |
-| 4 | Chosen quality | **Pending** — three variants visible on vod-fmp4; qualifier not yet verified |
-| 5 | Separate audio | **Pending** |
-| 6 | Cost | **Recorded** — smoke 307 200 B, vod-fmp4 11 255 808 B; peak factor **~1.0×** (no export copy) |
+| 1 | Request context | **Pass (cookie+UA)** — smoke-ts, vod-fmp4, vod-separate-audio; **`Referer` not tested** (expected limitation) |
+| 2 | Playable output | **FAIL export; PASS offline in-app** — rungs 1–5 fail; Airplane Mode play **passed** (`isPlayableOffline`, `readyToPlay`, accessLog bytes=0) |
+| 3 | Progress | **Pass** |
+| 4 | Chosen quality | **Pass** — Highest download/playback 1920×1080; Lowest download 640×360 (**Lowest playback not logged**) |
+| 5 | Separate audio | **Pass** — vod-separate-audio 1280×720 + audio track |
+| 6 | Cost | **~1.0×** — peak ≈ `.movpkg` size only (e.g. 11 243 520 B Highest) |
 
-Simulator HLS downloads: **not verified**. Full logs: [`spike-hls-strategy-a.md`](spike-hls-strategy-a.md) Results section.
+Simulator HLS downloads: **not verified**. Gaps (AES-128, iOS 16 min device, Referer gate): [`spike-hls-strategy-a.md`](spike-hls-strategy-a.md) Gaps table.
+
+**Task 9.2 recommendation (pending owner — do not implement until chosen):**
+
+| Option | Summary | Trade-offs |
+|---|---|---|
+| **A — `@available(iOS 16, *)` in `CottonNetworking`** | Add `AppleHLSDownloadStrategy.swift` in Base with the whole type gated; register from `DownloadVideoSourceUseCase` under `if #available(iOS 16, *)` | **Pros:** matches design ("only place that imports AVFoundation download types"); keeps Base package floor **iOS 13** / **macOS 10.15** for search and Mac targets; smallest Package.swift churn. **Cons:** availability guards at the use-case boundary; HLS symbols live in a module whose declared floor is below iOS 16 (acceptable when every call site is guarded; app target is already **16+**). |
+| **B — Raise Base package to iOS 16** | Change `Base/Package.swift` `platforms` to `.iOS(.v16)` | **Pros:** no `@available` on HLS types; simpler Swift. **Cons:** forces **Domain** package (currently iOS 15) to **16+** as well; documents abandonment of iOS 13–15 support for the whole Base stack though only the app matters today; macOS floor unchanged but semantic mismatch with "Base is shared low-level kit". |
+| **C — HLS strategy in Domain** | Implement `AppleHLSDownloadStrategy` in Domain (`CoreBrowser` / use-case layer), not CottonNetworking | **Pros:** AVFoundation stays out of Base entirely. **Cons:** contradicts Decision 8 shape ("only place" in networking strategy layer); Domain already depends on WebKit/context types — mixes concerns unless split into a tiny iOS-16-only target inside Domain. |
+
+**Worker recommendation: Option A** — add `@available(iOS 16, *)` `AppleHLSDownloadStrategy` under `CottonNetworking`, keep Base at iOS 13, guard registration in the app/use case. Cotton app deployment target is **16.0** (Cotton scheme) / **17.0** (alternate targets); runtime is always ≥16. Revisit Option B only if availability guards become unwieldy across many call sites.
 
 ### 9. Deferred: MSE / `blob:` capture
 Many sites (X/Twitter, Facebook) hand `blob:` URLs to the player; those cannot be fetched natively (origin-scoped, revocable, and for MSE there is no blob at all). The proven technique is to wrap `URL.createObjectURL`, `MediaSource`/`ManagedMediaSource.addSourceBuffer` and `SourceBuffer.appendBuffer`, copy each segment, and send chunks to native as base64 over `postMessage` (WKScriptMessage carries no binary). Known limits (documented by blob-downloader): append order ≠ timeline order after seeks, missing init segment if armed late, separate audio/video tracks, memory growth. It is **opt-in per page** ("Capture this video") and goes into a follow-up change; the `kind` enum, message `v`, and strategy protocol leave room for it. The detection layer already reports "page uses MSE/blob" so the UI can say "not downloadable yet" instead of silence.

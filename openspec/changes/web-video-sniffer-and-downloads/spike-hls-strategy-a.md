@@ -2,7 +2,7 @@
 
 Part of the change `web-video-sniffer-and-downloads`. Linked from `design.md` (Decision 8, Decision 16) and `tasks.md` (task 9.1).
 
-**Status:** runs 1–5 complete on a real device (iPhone15,2, iOS 27.2.1). Export ladder failed on all fixtures tried; offline in-app playback verification is pending (cotton-3 is adding it to HLSSpike). Owner decision (2026-12-13): ship strategy A as **offline playback inside Cotton only** — keep the `.movpkg`, no Files app export (design Decision 8).
+**Status:** **complete** on iPhone15,2 / iOS 27.2.1 (runs 1–9). Export ladder failed on every fixture; **offline in-app playback PASSED** after relaunch + Rescan disk (run 9, Airplane Mode). Owner decision (2026-12-13): ship strategy A as **offline playback inside Cotton only** — keep the `.movpkg`, no Files app export (design Decision 8).
 
 ## Question
 
@@ -44,9 +44,9 @@ There is no public `AVURLAsset` option for `Referer`. The undocumented `AVURLAss
 
 ## Decision rule
 
-- **Owner decision (2026-12-13):** criterion 2 **export to a standalone file** is a hard failure, but HLS still ships when the downloaded `.movpkg` plays offline inside Cotton (criterion 2b — pending HLSSpike verification). Strategy B (Decision 16) remains the path to a Files-app file and to `Referer`-protected CDNs.
-- Criteria 3–5: progress **passed** on smoke-ts and vod-fmp4; chosen-quality, separate-audio, and AES-128 fixtures are **pending** further harness runs.
-- Criterion 1 gaps are limitations, not blockers. Cookie and UA **passed** on smoke-ts and vod-fmp4 (HTTP); `Referer` was **not tested** in these runs.
+- **Owner decision (2026-12-13):** criterion 2 **export to a standalone file** is a hard failure, but HLS still ships because the downloaded `.movpkg` **plays offline inside Cotton** (run 9, Airplane Mode). Strategy B (Decision 16) remains the path to a Files-app file and to `Referer`-protected CDNs.
+- Criteria 3–5: **passed** on the fixtures exercised (see Results table). AES-128 fixture **not downloaded** in this spike.
+- Criterion 1 gaps are limitations, not blockers. Cookie and UA **passed** on smoke-ts, vod-fmp4, and vod-separate-audio (HTTP); `Referer` gated path **not tested** (expected fail per design).
 - **Product principle (owner):** when a capability works only partly, ship it behind a **user-visible choice** (default on) rather than hiding it — see the "Allow downloads that play only in Cotton" setting in Decision 13.
 
 ## Recommended tooling (throwaway)
@@ -89,12 +89,12 @@ The same app runs in the Simulator, which answers the Simulator question with no
 
 | # | Criterion | Result | Evidence (device, iOS, fixture, log) |
 |---|---|---|---|
-| 1 | Request context | **Partial pass** | Cookie and UA sent on smoke-ts and vod-fmp4 playlists/segments (runs 3–5). `Referer` gated paths **not tested** in these runs. Run 2 used HTTPS to the LAN IP and failed TLS (−1200) — use HTTP for fixtures. |
-| 2 | Playable single file | **FAIL export; in-app pending** | `AVAssetDownloadURLSession` completes; `isExportable: false` on every package. All export rungs 1–5 fail (`AVFoundationErrorDomain` −11838 / `OSStatus` −16976); rung 5 finds **0 tracks** on the `.movpkg` asset. **Offline playback inside Cotton** (keep `.movpkg`, `AVPlayer`) not yet verified — pending HLSSpike run (task 9.1, open). |
-| 3 | Progress | **Pass** | Monotonic progress to 100% on smoke-ts (10 s) and vod-fmp4 (60 s, run 5). |
-| 4 | Chosen quality | **Pending** | Run 5: vod-fmp4 master lists **3 variants** (360p / 720p / 1080p). Default download used; `AVAssetVariantQualifier` for highest/lowest **not yet verified**. |
-| 5 | Separate audio | **Pending** | Separate-audio fixture not run in logs below. |
-| 6 | Cost (peak factor) | **Recorded** | Package sizes: smoke-ts **307 200 B**; vod-fmp4 (1080p default) **11 255 808 B**. No export file exists, so peak ≈ package size only → **HLS peak factor ~1.0×** for free-space (Decision 17). |
+| 1 | Request context | **Pass (cookie+UA); Referer untested** | Cookie and UA on smoke-ts, vod-fmp4, vod-separate-audio (runs 3–8). `gate/referer` path **not exercised** (expected limitation). Run 2: HTTPS → TLS −1200. |
+| 2 | Playable output | **FAIL export; PASS offline in-app** | Export rungs 1–5 all fail (`isExportable: false`, −11838/−16976). Run 9 (Airplane Mode, after relaunch): `isPlayableOffline: true`, `readyToPlay`, video+audio on vod-separate-audio, vod-fmp4 Highest, older smoke (640×360). No Files-app file. |
+| 3 | Progress | **Pass** | 100% on smoke-ts, vod-fmp4, vod-separate-audio (runs 3–8). |
+| 4 | Chosen quality | **Pass (Highest playback); partial (Lowest download only)** | Run 6: Highest → **11 243 520 B**, playback **1920×1080** (run 9). Run 7: Lowest → **5 074 944 B**, `640×360` chosen (variant qualifier); **Lowest playback not logged**. |
+| 5 | Separate audio | **Pass** | Run 8: vod-separate-audio **6 778 880 B**, **1280×720**; run 9: audio track + 1 audible option. |
+| 6 | Cost (peak factor) | **~1.0×** | No export copy. Largest package vod-fmp4 Highest **11 243 520 B**; peak ≈ package size (Decision 17). |
 
 **Export ladder outcome** (all fixtures: **none** of rungs 1–5 produced a playable standalone file):
 
@@ -105,6 +105,17 @@ The same app runs in the Simulator, which answers the Simulator question with no
 | vod-fmp4 | fMP4 | 1–5 (run 5) | All fail; `isExportable: false`; rung 5: 0 tracks |
 
 **Simulator runs HLS downloads:** not verified in this spike.
+
+### Gaps (honest)
+
+| Gap | Notes |
+|---|---|
+| vod-fmp4 Lowest playback | Download size/resolution evidenced (640×360, 5 074 944 B, run 7); **Airplane Mode playback not logged** for that package |
+| Rescan disk output | Owner observed all three packages reappear after relaunch; **Rescan button log not captured** in run 9 excerpt |
+| `gate/referer` fixture | Not downloaded |
+| AES-128 (`vod-ts-aes128`) | Not downloaded |
+| Minimum iOS 16 device | Only iOS **27.2.1** tested (iPhone15,2) |
+| Simulator | Not tested |
 
 ### Raw logs (runs 1–5)
 
@@ -397,4 +408,42 @@ Run 1 (HTTP smoke-ts, first export attempt only):
 [11:57:57] All export rungs (1–5) failed.
 [11:57:57] Done — check Documents in Files app.
 [11:57:57] Log saved to hlsspike-log-1797163077.txt (Files → On My iPhone → HLSSpike)
+
+### Raw logs (runs 6–9)
+
+Run 6 — vod-fmp4, Highest variant (download only):
+[12:08:12] chosen variant: Highest 1920x1080 1562721bps
+[12:08:13] movpkg recursive size: 11243520 bytes
+[12:08:13] saved to Downloaded list (vod-fmp4, Highest 1920x1080 1562721bps)
+
+Run 7 — vod-fmp4, Lowest variant (download only):
+[12:09:03] chosen variant: Lowest 640x360 732244bps
+[12:09:04] movpkg recursive size: 5074944 bytes
+[12:09:04] saved to Downloaded list (vod-fmp4, Lowest 640x360 732244bps)
+
+Run 8 — vod-separate-audio, Lowest (download only):
+[12:09:32] chosen variant: Lowest 1280x720 2800000bps
+[12:09:33] movpkg recursive size: 6778880 bytes
+[12:09:33] saved to Downloaded list (vod-separate-audio, Lowest 1280x720 2800000bps)
+
+Run 9 — offline playback (Airplane Mode, after relaunch + Rescan disk; three packages played):
+
+vod-separate-audio:
+[12:17:02] assetCache.isPlayableOffline: true
+[12:17:02] AVPlayerItem.status (settled): readyToPlay
+[12:17:02] presentationSize: 1280x720
+[12:17:02] playerItem tracks: video=1 audio=1
+[12:17:02] accessLog[0] uri=…/vod-separate-audio/video/video.m3u8 bytes=0 server=(nil)
+
+vod-fmp4 Highest:
+[12:17:03] assetCache.isPlayableOffline: true
+[12:17:03] presentationSize: 1920x1080
+[12:17:03] playerItem tracks: video=1 audio=1
+[12:17:03] accessLog[0] bytes=0 server=(nil)
+
+older smoke package (640×360):
+[12:17:05] assetCache.isPlayableOffline: true
+[12:17:05] presentationSize: 640x360
+[12:17:05] playerItem tracks: video=1 audio=1
+[12:17:05] accessLog[0] bytes=0 server=(nil)
 
