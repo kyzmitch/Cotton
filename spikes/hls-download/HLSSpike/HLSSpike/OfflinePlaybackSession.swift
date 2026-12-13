@@ -137,18 +137,15 @@ final class OfflinePlaybackSession: ObservableObject {
     }
 
     private func logAssetMediaSelection(asset: AVURLAsset, log: @escaping (String) -> Void) async {
-        do {
-            if let audible = await Self.loadMediaSelectionGroup(asset: asset, characteristic: .audible) {
-                let selected = asset.preferredMediaSelection
-                if let option = selected.selectedMediaOption(in: audible) {
-                    log("asset preferred audible option: \(option.displayName)")
-                }
+        if let audible = await Self.loadMediaSelectionGroup(asset: asset, characteristic: .audible) {
+            let selected = asset.preferredMediaSelection
+            if let option = selected.selectedMediaOption(in: audible) {
+                log("asset preferred audible option: \(option.displayName)")
             }
-            if let legible = await Self.loadMediaSelectionGroup(asset: asset, characteristic: .legible) {
-                log("legible options: \(legible.options.count)")
-            }
-        } catch {
-            log("media selection load failed: \(error.localizedDescription)")
+            log("audible options count: \(audible.options.count)")
+        }
+        if let legible = await Self.loadMediaSelectionGroup(asset: asset, characteristic: .legible) {
+            log("legible options: \(legible.options.count)")
         }
     }
 
