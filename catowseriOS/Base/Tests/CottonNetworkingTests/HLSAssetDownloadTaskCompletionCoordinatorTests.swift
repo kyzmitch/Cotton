@@ -82,6 +82,15 @@ struct HLSAssetDownloadTaskCompletionCoordinatorTests {
     #expect(coordinator.deletedLocations == [package])
   }
 
+  @Test func orphanSuccessfulTaskDeletesPackageWithoutHandlers() {
+    let coordinator = HLSAssetDownloadTaskCompletionCoordinator()
+    let package = URL(fileURLWithPath: "/tmp/stale-success.movpkg", isDirectory: true)
+    coordinator.recordDownloadFinished(at: package, taskID: 100)
+    let handled = coordinator.complete(taskID: 100, error: nil)
+    #expect(handled == false)
+    #expect(coordinator.deletedLocations == [package])
+  }
+
   @Test func cleanupGateBlocksUntilMarkedReady() async {
     let gate = HLSAssetDownloadCleanupGate()
     let ready = ReadyFlag()

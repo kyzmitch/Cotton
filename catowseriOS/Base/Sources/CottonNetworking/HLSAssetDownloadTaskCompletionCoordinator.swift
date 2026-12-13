@@ -61,20 +61,27 @@ final class HLSAssetDownloadTaskCompletionCoordinator: @unchecked Sendable {
     let handlers = handlersByTaskID.removeValue(forKey: taskID)
     lock.unlock()
 
+    guard let handlers else {
+      if let location {
+        deletePackageAndRemember(location)
+      }
+      return false
+    }
+
     if let error {
       if let location {
         deletePackageAndRemember(location)
       }
-      handlers?.completion?(.failure(HLSAssetDownloadTaskCompletionCoordinator.mapError(error)))
-      return handlers != nil
+      handlers.completion?(.failure(HLSAssetDownloadTaskCompletionCoordinator.mapError(error)))
+      return true
     }
 
     guard let location else {
-      handlers?.completion?(.failure(DownloadError.noCorrectDownloadDestination))
-      return handlers != nil
+      handlers.completion?(.failure(DownloadError.noCorrectDownloadDestination))
+      return true
     }
-    handlers?.completion?(.success(location))
-    return handlers != nil
+    handlers.completion?(.success(location))
+    return true
   }
 
   private func deletePackageAndRemember(_ location: URL) {
