@@ -31,6 +31,26 @@
 "btn_start_download" = "Download";
 "btn_downloading" = "Downloading";
 "btn_downloaded" = "Share";
+"btn_ok" = "OK";
+
+"ttl_downloads_unavailable" = "Downloads unavailable";
+"msg_downloads_denied_service" = "Cotton doesn't download videos from %@.";
+
+"txt_kind_mp4" = "MP4";
+"txt_kind_hls" = "HLS";
+"txt_kind_dash" = "DASH";
+"txt_kind_blob" = "Blob";
+
+"txt_video_not_downloadable_blob" = "This video plays from a temporary browser address and can't be saved.";
+"txt_video_not_downloadable_dash" = "DASH streams aren't supported for download yet.";
+"txt_video_not_downloadable_protected" = "This video is protected and can't be saved.";
+"txt_not_downloadable" = "Unavailable";
+
+"ttl_insufficient_storage" = "Not enough storage";
+"msg_insufficient_storage" = "This video needs about %@, but only %@ is available. Free up at least %@ in Settings › General › %@, then tap Download again.";
+"txt_insufficient_space_row" = "Needs %@ · %@ free";
+"txt_iphone_storage_path" = "iPhone Storage";
+"txt_ipad_storage_path" = "iPad Storage";
 
 "ttl_site_menu" = "%@ tab settings";
 "ttl_global_menu" = "Global settings";

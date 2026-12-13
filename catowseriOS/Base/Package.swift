@@ -210,6 +210,13 @@ let package = Package(
                 .target(name: .cottonLoggerKit),
                 .target(name: .cottonLogs)
             ]
+        ),
+        .testTarget(
+            name: "CottonNetworkingTests",
+            dependencies: [
+                .target(name: .cottonNetworkingLibrary),
+                .product(name: .alamofireFramework, package: .alamofireFramework)
+            ]
         )
     ],
     swiftLanguageModes: [.v6]

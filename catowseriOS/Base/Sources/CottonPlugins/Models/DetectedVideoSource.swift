@@ -21,6 +21,7 @@ public struct DetectedVideoSource: Sendable, Equatable {
     public let pageURL: URL?
     public let via: [String]
     public let isProtected: Bool
+    public let durationSeconds: Double?
 
     public init(
         url: URL,
@@ -30,7 +31,8 @@ public struct DetectedVideoSource: Sendable, Equatable {
         title: String? = nil,
         pageURL: URL? = nil,
         via: [String],
-        isProtected: Bool = false
+        isProtected: Bool = false,
+        durationSeconds: Double? = nil
     ) {
         self.url = url
         self.kind = kind
@@ -40,6 +42,7 @@ public struct DetectedVideoSource: Sendable, Equatable {
         self.pageURL = pageURL
         self.via = via
         self.isProtected = isProtected
+        self.durationSeconds = durationSeconds
     }
 }
 
@@ -87,6 +90,7 @@ extension DetectedVideoSource {
 
         let posterURL = Self.optionalHTTPURL(wireDictionary["poster"] as? String)
         let isProtected = wireDictionary["protected"] as? Bool ?? false
+        let durationSeconds = wireDictionary["duration"] as? Double
 
         self.init(
             url: url,
@@ -96,7 +100,8 @@ extension DetectedVideoSource {
             title: pageTitle,
             pageURL: pageURL,
             via: via,
-            isProtected: isProtected
+            isProtected: isProtected,
+            durationSeconds: durationSeconds
         )
     }
 

@@ -16,182 +16,280 @@ import CottonBase
 
 /// Represents a remote file which can be downloaded and stored locally
 public protocol Downloadable {
-    /// Remote address of a file
-    var url: URL { get }
-    /// Site name or domain name where the remote object is located
-    var hostname: String { get }
-    /// Kind of name of the remote file which is usually not very filesystem friendly
-    var fileDescription: String { get }
-    /**
-     Local file name, must be the same for same file description and
-     hostname to be able to not re-download same resource
-     */
-    var fileName: String { get }
-    /// iOS sandbox specific option which prevents iCloud from backing up the local file
-    var excludeFromBackup: Bool { get }
+  /// Remote address of a file
+  var url: URL { get }
+  /// Site name or domain name where the remote object is located
+  var hostname: String { get }
+  /// Kind of name of the remote file which is usually not very filesystem friendly
+  var fileDescription: String { get }
+  /**
+   Local file name, must be the same for same file description and
+   hostname to be able to not re-download same resource
+   */
+  var fileName: String { get }
+  /// iOS sandbox specific option which prevents iCloud from backing up the local file
+  var excludeFromBackup: Bool { get }
+  /// Extra request headers (`Cookie`, `Referer`, `User-Agent`). Default is empty.
+  var requestHeaders: [String: String] { get }
+  /// Resolved media extension (`mp4`, …). Default `nil` keeps legacy directory destinations.
+  var fileExtension: String? { get }
 }
 
-/// Protocol extension adds default implemention
+/// Protocol extension adds default implementation
 extension Downloadable {
-    /// iOS sandbox specific option which prevents iCloud from backing up the local file
-    public var excludeFromBackup: Bool {
-        return true
-    }
+  public var excludeFromBackup: Bool { true }
 
-    /**
-     Local file name, must be the same for same file description and
-     hostname to be able to not re-download same resource
-     */
-    public var fileName: String {
-        if #available(iOS 13.0, *) {
-            var md5Hasher = Insecure.MD5()
-            let dataArray = fileDescription.utf8.map { UInt8($0)}
-            md5Hasher.update(data: dataArray)
-            let digest = md5Hasher.finalize()
-            return "\(hostname)_\(digest.description)"
-        } else {
-            var hasher: Hasher = .init()
-            fileDescription.hash(into: &hasher)
-            return "\(hostname)_\(hasher.finalize())"
-        }
-    }
+  public var requestHeaders: [String: String] { [:] }
 
-    /// URL of the file at destination
-    public func fileAtDestination() -> URL? {
-        do {
-            let destination = try sandboxDestination()
-            let dummyURL: URL = .init(fileURLWithPath: "")
-            let dummyResponse: HTTPURLResponse = .init()
-            let fileURL: URL = destination(dummyURL, dummyResponse).destinationURL
-            let isExist = FileManager.default.fileExists(atPath: fileURL.path)
-            return isExist ? fileURL : nil
-        } catch {
-            return nil
-        }
-    }
+  public var fileExtension: String? { nil }
 
-    /// Path to temporary file to not waste RAM.
-    /// You can't participate in the files app (or iTunes File Sharing)
-    /// if you don't store your files in the Documents folder.
-    func sandboxDestination() throws -> DownloadRequest.Destination {
-        let urls = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)
-        assert(urls.count != 0, "Failed to find documents directory")
-        guard let documentsURL = urls.first else {
-            throw DownloadError.noDocumentsDirectory
-        }
-        return documentsURL.destination(using: fileName)
+  public var fileName: String {
+    if #available(iOS 13.0, *) {
+      var md5Hasher = Insecure.MD5()
+      let dataArray = fileDescription.utf8.map { UInt8($0) }
+      md5Hasher.update(data: dataArray)
+      let digest = md5Hasher.finalize()
+      return "\(hostname)_\(digest.description)"
+    } else {
+      var hasher: Hasher = .init()
+      fileDescription.hash(into: &hasher)
+      return "\(hostname)_\(hasher.finalize())"
     }
+  }
+
+  public func fileAtDestination() -> URL? {
+    guard let finalURL = try? DownloadStorage.finalLocation(for: self) else {
+      return nil
+    }
+    if fileExtension != nil {
+      return FileManager.default.fileExists(atPath: finalURL.path) ? finalURL : nil
+    }
+    var isDirectory: ObjCBool = false
+    guard FileManager.default.fileExists(atPath: finalURL.path, isDirectory: &isDirectory),
+      isDirectory.boolValue else {
+      return nil
+    }
+    return finalURL
+  }
+
 }
 
-fileprivate extension URL {
-    func destination(using name: String) -> DownloadRequest.Destination {
-        let nameWithoutSpaces = name.replacingOccurrences(of: " ", with: "_")
-        let fileURL = self.appendingPathComponent(nameWithoutSpaces, isDirectory: true)
-        let destination: DownloadRequest.Destination = { _, _ in
-            return (fileURL, [.removePreviousFile, .createIntermediateDirectories])
-        }
-
-        return destination
+enum DownloadStorage {
+  static func documentsDirectory() throws -> URL {
+    let urls = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)
+    guard let documentsURL = urls.first else {
+      throw DownloadError.noDocumentsDirectory
     }
+    return documentsURL
+  }
+
+  static func finalLocation(for file: Downloadable) throws -> URL {
+    let documentsURL = try documentsDirectory()
+    let safeName = file.fileName.replacingOccurrences(of: " ", with: "_")
+    if let ext = file.fileExtension, !ext.isEmpty {
+      return documentsURL.appendingPathComponent("\(safeName).\(ext)")
+    }
+    return documentsURL.appendingPathComponent(safeName, isDirectory: true)
+  }
+
+  static func temporaryDownloadFile() throws -> URL {
+    let base = FileManager.default.temporaryDirectory
+      .appendingPathComponent("cotton-downloads", isDirectory: true)
+    try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+    return base.appendingPathComponent(UUID().uuidString, isDirectory: false)
+  }
 }
 
 /// Progress model
 public enum ProgressResponse<T> {
-    /// Some progress value state
-    case progress(Progress)
-    /// Completed state
-    case complete(T)
+  case progress(Progress)
+  case complete(T)
 }
 
-/// Reactive producer which returns progress with an URL or an error
 public typealias FileDownloadProducer = SignalProducer<ProgressResponse<URL>, DownloadError>
-/// Reactive producer which returns File info (an integer) or an error
-public typealias RemoteFileInfoProducer = SignalProducer<Int, DownloadError>
 
-/// Sends download request for remote file
-///
-/// - Parameter file: All info about remote file and info about how it should be saved
-/// - Returns: Signal Producer with progress
-public func download(file: Downloadable) -> FileDownloadProducer {
-    let producer = FileDownloadProducer { (observer, _) in
-        let destination: DownloadRequest.Destination
-
-        do {
-            destination = try file.sandboxDestination()
-        } catch {
-            observer.send(error: .noDocumentsDirectory)
-            return
-        }
-
-        let request = AF.download(file.url, method: .get, to: destination)
-        request.downloadProgress(queue: .main) { (progress) in
-            observer.send(value: .progress(progress))
-        }.responseData(queue: .main) { (response) in
-            switch response.result {
-            case .success:
-                guard var destinationURL = response.fileURL else {
-                    observer.send(error: .noCorrectDownloadDestination)
-                    return
-                }
-                var values = URLResourceValues()
-                values.isExcludedFromBackup = file.excludeFromBackup
-                do {
-                    try destinationURL.setResourceValues(values)
-                } catch {
-                    observer.send(error: .failedExcludeFromBackup(error))
-                    return
-                }
-
-                observer.send(value: .complete(destinationURL))
-                observer.sendCompleted()
-            case .failure(let error):
-                observer.send(error: .networkError(error))
-            }
-        }
+public func download(
+  file: Downloadable,
+  session: Session = DownloadSessionProvider.shared.session
+) -> FileDownloadProducer {
+  FileDownloadProducer { observer, _ in
+    let tempURL: URL
+    do {
+      tempURL = try DownloadStorage.temporaryDownloadFile()
+    } catch {
+      observer.send(error: .noDocumentsDirectory)
+      return
     }
 
-    return producer
+    let headers = HTTPHeaders(file.requestHeaders)
+    let destination: DownloadRequest.Destination = { _, _ in
+      (tempURL, [.removePreviousFile])
+    }
+
+    session.download(file.url, method: .get, headers: headers, to: destination)
+      .downloadProgress(queue: .main) { progress in
+        observer.send(value: .progress(progress))
+      }
+      .response(queue: .main) { response in
+        if let status = response.response?.statusCode, !(200 ... 299).contains(status) {
+          try? FileManager.default.removeItem(at: tempURL)
+          observer.send(error: .httpStatus(status))
+          return
+        }
+        if let error = response.error {
+          try? FileManager.default.removeItem(at: tempURL)
+          if OutOfSpaceErrorMapping.isOutOfSpace(error) {
+            observer.send(error: .outOfDiskSpace)
+          } else {
+            observer.send(error: DownloadError(networkError: error))
+          }
+          return
+        }
+        guard FileManager.default.fileExists(atPath: tempURL.path) else {
+          observer.send(error: .noCorrectDownloadDestination)
+          return
+        }
+
+        do {
+          let finalURL = try finalizeDownload(tempFile: tempURL, file: file)
+          var values = URLResourceValues()
+          values.isExcludedFromBackup = file.excludeFromBackup
+          var mutableFinal = finalURL
+          try mutableFinal.setResourceValues(values)
+          observer.send(value: .complete(finalURL))
+          observer.sendCompleted()
+        } catch let error as DownloadError {
+          try? FileManager.default.removeItem(at: tempURL)
+          observer.send(error: error)
+        } catch {
+          try? FileManager.default.removeItem(at: tempURL)
+          if OutOfSpaceErrorMapping.isOutOfSpace(error) {
+            observer.send(error: .outOfDiskSpace)
+          } else {
+            observer.send(error: DownloadError(networkError: error))
+          }
+        }
+      }
+  }
 }
 
-/**
- Fetches info of remote file like file size which expect to be dowloaded.
- https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Length
- The Content-Length entity header indicates the size of the entity-body, in bytes, sent to the recipient.
- https://tools.ietf.org/html/rfc7230#section-3.3.2
- A server MAY send a Content-Length header field in a response to a
- HEAD request.
+private func finalizeDownload(tempFile: URL, file: Downloadable) throws -> URL {
+  let finalURL = try DownloadStorage.finalLocation(for: file)
+  let parent = finalURL.deletingLastPathComponent()
+  try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
 
- */
-public func fetchRemoteResourceInfo(url: URL) -> RemoteFileInfoProducer {
-    let producer = RemoteFileInfoProducer { (observer, _) in
-        let request: URLRequest
-        do {
-            request = try URLRequest(url: url, method: .head)
-        } catch {
-            observer.send(error: .urlRequestInit(error))
-            return
-        }
-        AF.request(request).response { (afResponse) in
-            if let networkError = afResponse.error {
-                observer.send(error: .networkError(networkError))
-                return
-            }
-            guard let headers = afResponse.response?.headers else {
-                observer.send(error: .noHttpHeadersInResponse)
-                return
-            }
-            let key = CottonBase.HTTPHeader.ContentLength(length: 0).key
-            guard let contentLengthValue = headers.value(for: key) else {
-                observer.send(error: .noContentLengthHeader)
-                return
-            }
-            guard let contentLength = Int(contentLengthValue, radix: 10) else {
-                observer.send(error: .stringToIntFailed)
-                return
-            }
-            observer.send(value: contentLength)
-            observer.sendCompleted()
-        }
+  if file.fileExtension != nil {
+    if FileManager.default.fileExists(atPath: finalURL.path) {
+      try FileManager.default.removeItem(at: finalURL)
     }
-    return producer
+    try FileManager.default.moveItem(at: tempFile, to: finalURL)
+    return finalURL
+  }
+
+  if FileManager.default.fileExists(atPath: finalURL.path) {
+    try FileManager.default.removeItem(at: finalURL)
+  }
+  try FileManager.default.createDirectory(at: finalURL, withIntermediateDirectories: true)
+  let innerName = tempFile.lastPathComponent
+  let innerDestination = finalURL.appendingPathComponent(innerName, isDirectory: false)
+  try FileManager.default.moveItem(at: tempFile, to: innerDestination)
+  return finalURL
+}
+
+public func fetchRemoteResourceInfo(
+  url: URL,
+  headers: [String: String] = [:],
+  session: Session = DownloadSessionProvider.shared.session
+) -> RemoteFileInfoProducer {
+  RemoteFileInfoProducer { observer, _ in
+    probeResource(
+      url: url,
+      method: Alamofire.HTTPMethod.head,
+      headers: headers,
+      session: session
+    ) { result in
+      switch result {
+      case .success(let info):
+        observer.send(value: info)
+        observer.sendCompleted()
+      case .failure:
+        probeWithRangeGET(url: url, headers: headers, session: session, observer: observer)
+      }
+    }
+  }
+}
+
+private func probeWithRangeGET(
+  url: URL,
+  headers: [String: String],
+  session: Session,
+  observer: Signal<RemoteResourceInfo, DownloadError>.Observer
+) {
+  var merged = headers
+  merged["Range"] = "bytes=0-0"
+  probeResource(url: url, method: Alamofire.HTTPMethod.get, headers: merged, session: session) { result in
+    switch result {
+    case .success(let info):
+      observer.send(value: info)
+      observer.sendCompleted()
+    case .failure(let error):
+      if case .httpStatus(let code) = error, code == 404 || code == 403 {
+        observer.send(error: error)
+      } else {
+        observer.send(value: RemoteResourceInfo(contentLength: nil, fileExtension: nil, httpStatus: nil))
+        observer.sendCompleted()
+      }
+    }
+  }
+}
+
+private func probeResource(
+  url: URL,
+  method: Alamofire.HTTPMethod,
+  headers: [String: String],
+  session: Session,
+  completion: @escaping (Result<RemoteResourceInfo, DownloadError>) -> Void
+) {
+  let httpHeaders = HTTPHeaders(headers)
+  session.request(url, method: method, headers: httpHeaders)
+    .response { response in
+      let status = response.response?.statusCode
+      if let status, !(200 ... 299).contains(status) {
+        completion(.failure(.httpStatus(status)))
+        return
+      }
+      if let error = response.error {
+        completion(.failure(DownloadError(networkError: error)))
+        return
+      }
+      guard let httpResponse = response.response else {
+        completion(.success(RemoteResourceInfo(contentLength: nil, fileExtension: nil, httpStatus: status)))
+        return
+      }
+
+      let length = parseContentLength(from: httpResponse)
+      let mime = httpResponse.value(forHTTPHeaderField: "Content-Type")
+      let fileExtension = httpResponse.resolvedDownloadFileExtension(requestURL: url, mimeType: mime)
+      completion(.success(RemoteResourceInfo(contentLength: length, fileExtension: fileExtension, httpStatus: status)))
+    }
+}
+
+private func parseContentLength(from response: HTTPURLResponse) -> Int? {
+  if let contentLength = response.value(forHTTPHeaderField: "Content-Length"),
+    let parsed = Int(contentLength, radix: 10) {
+    return parsed
+  }
+  if let range = response.value(forHTTPHeaderField: "Content-Range"),
+    let total = parseTotalBytesFromContentRange(range) {
+    return total
+  }
+  return nil
+}
+
+private func parseTotalBytesFromContentRange(_ header: String) -> Int? {
+  // bytes 0-0/12345
+  guard let slash = header.lastIndex(of: "/") else { return nil }
+  let totalPart = header[header.index(after: slash)...]
+  if totalPart == "*" { return nil }
+  return Int(totalPart, radix: 10)
 }

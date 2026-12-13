@@ -26,6 +26,7 @@ final class LinkTagsCoordinator: NSObject, Coordinator {
     private var isLinkTagsShowed: Bool = false
 
     private var tagsSiteDataSource: TagsSiteDataSource?
+    private var deniedOnlyServiceNames: [String]?
     private weak var linkTagsPresenter: LinkTagsPresenter?
     /// Needs to be set outside of init, so, it is not private
     weak var mediaLinksPresenter: MediaLinksPresenter?
@@ -71,7 +72,7 @@ final class LinkTagsCoordinator: NSObject, Coordinator {
 
 enum LinkTagsRoute: Route {
     case openInstagramTags([InstagramVideoNode])
-    case openVideoSources([DetectedVideoSource])
+    case openVideoDownloads(VideoDownloadsSnapshot)
     case closeTags
 }
 
@@ -82,8 +83,8 @@ extension LinkTagsCoordinator: Navigating {
         switch route {
         case .openInstagramTags(let tags):
             openTagsFor(instagram: tags)
-        case .openVideoSources(let sources):
-            openTagsFor(videoSources: sources)
+        case .openVideoDownloads(let snapshot):
+            openTagsFor(videoDownloads: snapshot)
         case .closeTags:
             closeTags()
         }
@@ -208,13 +209,19 @@ private extension LinkTagsCoordinator {
         updateDownloadsViews()
     }
 
-    func openTagsFor(videoSources sources: [DetectedVideoSource]) {
-        tagsSiteDataSource = .videoSources(sources)
-        linkTagsPresenter?.setLinks(sources.count, for: .video)
-        updateDownloadsViews()
+    func openTagsFor(videoDownloads snapshot: VideoDownloadsSnapshot) {
+        deniedOnlyServiceNames = snapshot.isDeniedOnly ? snapshot.deniedServiceNames : nil
+        tagsSiteDataSource = .videoDownloads(snapshot)
+        if snapshot.hasAllowedSources {
+            linkTagsPresenter?.setLinks(snapshot.allowedSources.count, for: .video)
+            updateDownloadsViews()
+        } else if snapshot.isDeniedOnly {
+            linkTagsPresenter?.clearLinks()
+        }
     }
 
     func closeTags() {
+        deniedOnlyServiceNames = nil
         tagsSiteDataSource = nil
         filesGridCoordinator?.showNext(.hide)
         hideLinkTagsController()
@@ -287,14 +294,18 @@ extension LinkTagsCoordinator: DownloadPanelPresenter {
         if hide {
             filesGridCoordinator?.showNext(.hide)
             hideLinkTagsController()
-        } else {
-            // only can be used for phone layout
-            // for table need to use `didPressTabletLayoutDownloads`
-            updateDownloadsViews()
+            return
         }
+        if presentDeniedOnlyAlertIfNeeded() {
+            return
+        }
+        updateDownloadsViews()
     }
 
     func didPressTabletLayoutDownloads(from sourceView: UIView, and sourceRect: CGRect) {
+        if presentDeniedOnlyAlertIfNeeded() {
+            return
+        }
         guard let source = tagsSiteDataSource else {
             return
         }
@@ -302,9 +313,26 @@ extension LinkTagsCoordinator: DownloadPanelPresenter {
         if isPad {
             updateDownloadsViews()
         } else {
-            // TODO: figure out if it is needed on Phone or this is not called at all
             filesGridCoordinator?.showNext(.show(.video, sourceView, sourceRect, source))
         }
+    }
+
+    @discardableResult
+    private func presentDeniedOnlyAlertIfNeeded() -> Bool {
+        guard let services = deniedOnlyServiceNames, !services.isEmpty else {
+            return false
+        }
+        let names = services.joined(separator: ", ")
+        let title = NSLocalizedString("ttl_downloads_unavailable", comment: "Denied downloads alert title")
+        let format = NSLocalizedString("msg_downloads_denied_service", comment: "Denied downloads alert message")
+        let message = String(format: format, names)
+        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(
+            title: NSLocalizedString("btn_ok", comment: "OK"),
+            style: .default
+        ))
+        presenterVC?.viewController.present(alert, animated: true)
+        return true
     }
 }
 

@@ -195,6 +195,7 @@ let package = Package(
             name: .coreBrowserLibrary,
             dependencies: [
                 .product(name: .cottonBase, package: .basePackage),
+                .product(name: .cottonNetworkingLibrary, package: .basePackage),
                 .product(name: .autoMockableKit, package: .basePackage),
                 .product(name: .cottonLogs, package: .basePackage),
                 .product(name: .mockableFramework, package: .mockableFramework),
@@ -217,6 +218,9 @@ let package = Package(
                 .target(name: .genericServiceKit),
                 .target(name: .baseUseCaseKit),
                 .product(name: .autoMockableKit, package: .basePackage),
+                .product(name: .cottonNetworkingLibrary, package: .basePackage),
+                .product(name: .cottonPluginsLibrary, package: .basePackage),
+                .product(name: .cottonLogs, package: .basePackage),
                 .product(name: .reactiveSwiftFramework, package: .reactiveSwiftFramework)
             ]
         ),
@@ -291,6 +295,7 @@ let package = Package(
                 .target(name: .coreBrowserLibrary),
                 .target(name: .featureFlagsKit),
                 .target(name: .featureFlagsLibrary),
+                .product(name: .cottonNetworkingLibrary, package: .basePackage),
                 .product(name: .autoMockableKit, package: .basePackage)
             ]
         ),
@@ -300,7 +305,9 @@ let package = Package(
                 .target(name: .useCasesLibrary),
                 .target(name: .tabsLibrary),
                 .target(name: .coreBrowserLibrary),
-                .target(name: .genericServiceKit)
+                .target(name: .genericServiceKit),
+                .product(name: .cottonNetworkingLibrary, package: .basePackage),
+                .product(name: .cottonPluginsLibrary, package: .basePackage)
             ]
         ),
         .testTarget(

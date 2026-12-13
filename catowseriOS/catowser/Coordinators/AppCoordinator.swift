@@ -382,12 +382,16 @@ extension AppCoordinator: BasePluginContentDelegate {
         in webView: WKWebView,
         frameInfo: WKFrameInfo
     ) {
-        _ = frameInfo
-        let aggregated = DetectedSourcesRegistry.shared.merge(sources, into: webView)
+        let snapshot = DetectedSourcesRegistry.shared.ingest(
+            sources,
+            into: webView,
+            frameURL: frameInfo.request.url
+        )
         guard webViewMatchesSelectedTab(webView) else {
             return
         }
-        publishVideoSourcesToUI(aggregated)
+        VideoDownloadDependencies.contextProvider.attach(webView: webView)
+        publishSnapshotToUI(snapshot)
     }
 }
 
@@ -403,23 +407,25 @@ private extension AppCoordinator {
         return selected === webView
     }
 
-    func publishVideoSourcesToUI(_ sources: [DetectedVideoSource]) {
-        guard !sources.isEmpty else {
+    func publishSnapshotToUI(_ snapshot: VideoDownloadsSnapshot) {
+        guard snapshot.showsDownloadsAffordance else {
             linkTagsCoordinator?.showNext(.closeTags)
             reloadNavigationElements(true, downloadsAvailable: false)
             return
         }
-        linkTagsCoordinator?.showNext(.openVideoSources(sources))
+        linkTagsCoordinator?.showNext(.openVideoDownloads(snapshot))
         reloadNavigationElements(true, downloadsAvailable: true)
     }
 
     func refreshVideoDownloadsUIForSelectedTab() {
         guard let webView = selectedTabWebView() else {
+            VideoDownloadDependencies.contextProvider.attach(webView: nil)
             linkTagsCoordinator?.showNext(.closeTags)
             reloadNavigationElements(false, downloadsAvailable: false)
             return
         }
-        publishVideoSourcesToUI(DetectedSourcesRegistry.shared.sources(for: webView))
+        VideoDownloadDependencies.contextProvider.attach(webView: webView)
+        publishSnapshotToUI(DetectedSourcesRegistry.shared.snapshot(for: webView))
     }
 
     // MARK: - insert methods to start subview coordinators
@@ -853,8 +859,8 @@ extension AppCoordinator: DeveloperMenuPresenter {
             DetectedVideoSource(url: url1, kind: .progressive, via: ["dom"]),
             DetectedVideoSource(url: url2, kind: .progressive, via: ["dom"])
         ]
-        let aggregated = DetectedSourcesRegistry.shared.merge(sources, into: webView)
-        publishVideoSourcesToUI(aggregated)
+        let snapshot = DetectedSourcesRegistry.shared.ingest(sources, into: webView, frameURL: webView.url)
+        publishSnapshotToUI(snapshot)
     }
 
     func host(_ host: Host, willUpdateJsState enabled: Bool) {

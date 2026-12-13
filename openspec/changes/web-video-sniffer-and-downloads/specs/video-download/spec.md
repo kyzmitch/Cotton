@@ -71,20 +71,35 @@ Sources of kind `progressive` SHALL be downloaded to the app's Documents directo
 - **WHEN** the server answers 403 or 404
 - **THEN** the row shows a failed state mentioning the status and no file remains at the final path
 
-### Requirement: HLS download
-Sources of kind `hls` SHALL be downloadable when they are unencrypted or use `AES-128` and are VOD (`#EXT-X-ENDLIST` present). For a master playlist the system SHALL download the variant chosen as described in "Video quality selection". HLS SHALL be downloaded with the system downloader (`AVAssetDownloadURLSession`) and its downloaded package SHALL then be exported to one file; a manual downloader is out of scope for this requirement. The result SHALL be a single playable media file in Documents with a proper extension. Progress SHALL be reported for the download and then for the file-preparation step, and the intermediate package SHALL be deleted when the export succeeds, fails, or is cancelled. Cancelling SHALL stop the download and leave no file at the final path. Live playlists, `SAMPLE-AES`, FairPlay (`skd://`) key URIs, and sources flagged `protected` SHALL be refused with a specific message and without downloading any media.
+### Requirement: HLS in-app playback setting
+The global app menu SHALL contain a toggle in the "Downloads" section (shown only when the video-download feature flag is on) labelled "Allow downloads that play only in Cotton" with a footer explaining that HLS videos download for offline playback inside Cotton and cannot be saved to the Files app yet. The setting SHALL persist across launches through `FeatureManager` (`ApplicationBoolFeature`, key `ios.downloads.hls_in_app_playback`) and SHALL default to **on**. When the setting is **on**, HLS sources that pass the refusal rules below SHALL be offered for download. When it is **off**, HLS rows SHALL be disabled with a reason that tells the user to turn the setting on in the app menu. Progressive and other non-HLS sources SHALL be unaffected.
 
-#### Scenario: VOD media playlist
-- **WHEN** the user downloads an unencrypted VOD HLS stream
-- **THEN** a single file is produced that plays in `AVPlayer` and in the Files app, and progress reaches 100%
+#### Scenario: Default on
+- **WHEN** the user opens the app menu for the first time after the update with the video-download flag on
+- **THEN** "Allow downloads that play only in Cotton" is on and HLS rows can download
+
+#### Scenario: Setting off disables HLS rows
+- **WHEN** the user turns the setting off
+- **THEN** HLS rows in the Downloads list are disabled with a reason referencing the setting, and progressive rows stay enabled
+
+#### Scenario: Setting on marks HLS rows
+- **WHEN** the setting is on and an HLS source is listed
+- **THEN** the row shows that the video plays only in Cotton (for example "Plays in Cotton only")
+
+### Requirement: HLS download for offline in-app playback
+Sources of kind `hls` SHALL be downloadable when the "Allow downloads that play only in Cotton" setting is on, the source is unencrypted or uses `AES-128`, and the playlist is VOD (`#EXT-X-ENDLIST` present). For a master playlist the system SHALL download the variant chosen as described in "Video quality selection". HLS SHALL be downloaded with the system downloader (`AVAssetDownloadURLSession`); the resulting Apple offline package (`.movpkg`) SHALL be kept on disk for in-app playback and SHALL NOT be exported to a standalone file in Documents or the Files app. Progress SHALL be reported for the download phase only. On success the row SHALL show **Play** and **Delete** instead of Open/Share for a file. Cancelling SHALL stop the download and delete any partial package. Live playlists, `SAMPLE-AES`, FairPlay (`skd://`) key URIs, and sources flagged `protected` SHALL be refused with a specific message and without downloading any media.
+
+#### Scenario: VOD media playlist completes
+- **WHEN** the user downloads an unencrypted VOD HLS stream with the setting on
+- **THEN** the download reaches 100%, a `.movpkg` is stored, the row shows Play and Delete, and no file appears in the Files app
 
 #### Scenario: Master playlist
 - **WHEN** the source is a master playlist with 360p, 720p, and 1080p variants, "Choose quality for each download" is off, and the default quality is Highest
-- **THEN** the 1080p variant is downloaded
+- **THEN** the 1080p variant is downloaded into a `.movpkg`
 
 #### Scenario: AES-128 encryption
 - **WHEN** the media playlist declares `#EXT-X-KEY:METHOD=AES-128` with a reachable key URI
-- **THEN** segments are decrypted and the resulting file plays
+- **THEN** segments are decrypted into the offline package and Play starts in-app playback
 
 #### Scenario: Live playlist
 - **WHEN** the playlist has no `#EXT-X-ENDLIST`
@@ -96,11 +111,26 @@ Sources of kind `hls` SHALL be downloadable when they are unencrypted or use `AE
 
 #### Scenario: HLS from a CDN that requires a Referer
 - **WHEN** the CDN answers the playlist or segment requests of the system downloader with 403 because the `Referer` header is missing
-- **THEN** the row shows the failed state with the error and a hint that the site may accept requests only from its own pages, and no file and no intermediate package remain
+- **THEN** the row shows the failed state with the error and a hint that the site may accept requests only from its own pages, and no package remains
 
-#### Scenario: Cancel during export
-- **WHEN** the user cancels while the downloaded package is being exported
-- **THEN** the export stops, the intermediate package is deleted, and no file remains at the final path
+#### Scenario: Cancel during download
+- **WHEN** the user cancels while the package is downloading
+- **THEN** the download stops, any partial package is removed, and the row returns to a retryable state
+
+### Requirement: Offline HLS playback and library
+Completed HLS downloads SHALL be playable inside Cotton without a network connection. The system SHALL store the package location as a path **relative to the app's home directory** so the download survives app relaunch. The Downloads UI SHALL list completed HLS items with **Play** (opens an in-app player using `AVPlayer` on the downloaded asset) and **Delete** (removes the package and frees disk space). Playback SHALL NOT require exporting the package to a shareable file.
+
+#### Scenario: Play offline
+- **WHEN** the device has no network and the user taps Play on a completed HLS download
+- **THEN** the in-app player starts and the video plays from the stored package
+
+#### Scenario: Survives relaunch
+- **WHEN** the user force-quits and relaunches Cotton
+- **THEN** the completed HLS download is still listed and Play still works
+
+#### Scenario: Delete frees space
+- **WHEN** the user deletes a completed HLS download
+- **THEN** the `.movpkg` is removed from disk and the row disappears or returns to the initial state
 
 ### Requirement: Video quality selection
 The system SHALL offer a quality choice only for HLS master playlists with at least two selectable variants. Selectable variants SHALL exclude I-frame-only playlists, variants that the active HLS strategy cannot produce, and audio-only variants unless the master has no video variant; variants with the same height and frame rate SHALL be merged, keeping the higher `BANDWIDTH`. Options SHALL be ordered by height, then `BANDWIDTH`, highest first. Each option SHALL show its height (or its bit rate when `RESOLUTION` is absent), its frame rate when above 30, and an estimated size of `(AVERAGE-BANDWIDTH or BANDWIDTH) × duration / 8` bytes marked as approximate when the duration is known. The option matching the default quality SHALL be marked. When "Choose quality for each download" is on, tapping Download SHALL open the picker, and only choosing an option SHALL start a download. When it is off, tapping Download SHALL download the default-quality option without a picker, and touching and holding Download SHALL open the picker. Sources with fewer than two options SHALL download on tap without a picker, whatever the setting. Files of different qualities of the same source SHALL NOT overwrite each other.
@@ -138,11 +168,11 @@ The system SHALL offer a quality choice only for HLS master playlists with at le
 - **THEN** both files exist under different names and the row opens the most recent one
 
 ### Requirement: Download settings in the app menu
-The global app menu SHALL contain a "Downloads" section, shown only when the video-download feature flag is on, with a toggle "Choose quality for each download" (default on) and a "Default video quality" choice between Highest (default) and Lowest. Both values SHALL persist across launches through `FeatureManager` and SHALL be read when Download is tapped, so that a change applies to an open Downloads list.
+The global app menu SHALL contain a "Downloads" section, shown only when the video-download feature flag is on, with a toggle "Allow downloads that play only in Cotton" (default on; see "HLS in-app playback setting"), a toggle "Choose quality for each download" (default on), and a "Default video quality" choice between Highest (default) and Lowest. All values SHALL persist across launches through `FeatureManager` and SHALL be read when Download is tapped or when the Downloads list is shown, so that a change applies to an open list.
 
 #### Scenario: First launch
 - **WHEN** the user opens the app menu for the first time after the update with the feature flag on
-- **THEN** the Downloads section shows the toggle on and the default quality Highest
+- **THEN** the Downloads section shows the HLS in-app toggle on, the quality toggle on, and the default quality Highest
 
 #### Scenario: Persisted choice
 - **WHEN** the user sets the default quality to Lowest and relaunches the app
@@ -153,7 +183,7 @@ The global app menu SHALL contain a "Downloads" section, shown only when the vid
 - **THEN** the Downloads section is not shown in the app menu
 
 ### Requirement: Free disk space check
-Before starting any download from the Downloads list (progressive sources, HLS sources, and existing Instagram nodes), the system SHALL compare the space available for important usage on the volume that holds the app's Documents directory with the space the download needs plus a fixed reserve. The space needed SHALL be the probed size for a progressive source; the estimated size multiplied by the HLS peak factor for an HLS source, because the downloader's temporary package and the exported file exist at the same time; and nothing beyond the reserve when the size is unknown. The check SHALL run on every tap, after the quality is chosen and before any media request or HLS task, and its result SHALL NOT be cached. When the space is insufficient the system SHALL NOT start the download and SHALL tell the user how much the video needs, how much is available, and how much must be freed, in a message that names the device's Storage screen in Settings. The row SHALL stay retryable, so that the video can be downloaded once the user has freed the space. Disk space figures SHALL NOT leave the device.
+Before starting any download from the Downloads list (progressive sources, HLS sources, and existing Instagram nodes), the system SHALL compare the space available for important usage on the volume that holds the app's Documents directory with the space the download needs plus a fixed reserve. The space needed SHALL be the probed size for a progressive source; the estimated size multiplied by the HLS peak factor for an HLS source (approximately **1.0×** the chosen variant size, because only the offline `.movpkg` exists at peak and there is no export copy); and nothing beyond the reserve when the size is unknown. The check SHALL run on every tap, after the quality is chosen and before any media request or HLS task, and its result SHALL NOT be cached. When the space is insufficient the system SHALL NOT start the download and SHALL tell the user how much the video needs, how much is available, and how much must be freed, in a message that names the device's Storage screen in Settings. The row SHALL stay retryable, so that the video can be downloaded once the user has freed the space. Disk space figures SHALL NOT leave the device.
 
 #### Scenario: Enough space
 - **WHEN** a progressive source of 700 MB is tapped and 2 GB are available
@@ -171,9 +201,9 @@ Before starting any download from the Downloads list (progressive sources, HLS s
 - **WHEN** the available space equals the needed space plus the reserve
 - **THEN** the download starts
 
-#### Scenario: HLS counts the peak
-- **WHEN** an HLS option is estimated at 1 GB, the peak factor is 2, and 1.5 GB are available
-- **THEN** the download is not started and the alert states a need of about 2 GB
+#### Scenario: HLS counts the package size
+- **WHEN** an HLS option is estimated at 1 GB, the peak factor is 1.0, the reserve is 100 MB, and 900 MB are available
+- **THEN** the download is not started and the alert states a need of about 1 GB plus the reserve
 
 #### Scenario: Unknown size
 - **WHEN** the size of a source is unknown and more than the reserve is available
@@ -188,12 +218,12 @@ Before starting any download from the Downloads list (progressive sources, HLS s
 - **THEN** the alert also says that touching and holding Download lets the user choose a lower quality
 
 #### Scenario: Space runs out during the download
-- **WHEN** the device runs out of space while a download or an export is in progress and the system reports an out-of-space error
-- **THEN** the row shows the "not enough storage" message, no partial file remains at the final path, and any intermediate HLS package is deleted
+- **WHEN** the device runs out of space while a download is in progress and the system reports an out-of-space error
+- **THEN** the row shows the "not enough storage" message, no partial progressive file remains at the final path, and any partial HLS package is deleted
 
-#### Scenario: HLS package gone or too large to export
-- **WHEN** an HLS download has finished but the downloaded package no longer exists, or the free space is below the package's size on disk plus the reserve
-- **THEN** no export is attempted, the row shows the "not enough storage" message, and no file or package remains
+#### Scenario: HLS package gone after download
+- **WHEN** an HLS download has finished but the system deleted the offline package because disk space is extremely low
+- **THEN** Play fails with a clear error, the row shows a failed or missing state, and the stale reference is removed
 
 #### Scenario: Space cannot be read
 - **WHEN** the system returns no capacity value
