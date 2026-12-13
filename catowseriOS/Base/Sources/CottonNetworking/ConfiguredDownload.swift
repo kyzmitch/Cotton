@@ -11,17 +11,20 @@ public struct ConfiguredDownload: Downloadable, Sendable {
   public let requestHeaders: [String: String]
   public let fileExtension: String?
   public let hlsVariantPreferenceValue: HLSVariantPreference
+  public let chosenVideoQuality: VideoQualityOption?
 
   public init(
     base: Downloadable,
     requestHeaders: [String: String] = [:],
     fileExtension: String? = nil,
-    hlsVariantPreference: HLSVariantPreference = .highest
+    hlsVariantPreference: HLSVariantPreference = .highest,
+    chosenVideoQuality: VideoQualityOption? = nil
   ) {
     self.base = AnyDownloadable(base)
     self.requestHeaders = requestHeaders
     self.fileExtension = fileExtension
     self.hlsVariantPreferenceValue = hlsVariantPreference
+    self.chosenVideoQuality = chosenVideoQuality
   }
 
   public var url: URL { base.url }
@@ -29,6 +32,15 @@ public struct ConfiguredDownload: Downloadable, Sendable {
   public var fileDescription: String { base.fileDescription }
   public var fileName: String { base.fileName }
   public var excludeFromBackup: Bool { base.excludeFromBackup }
+
+  public var qualityListingDurationSeconds: Double? {
+    (base as? VideoDurationProvidingDownloadable)?.qualityListingDurationSeconds
+  }
+}
+
+/// Optional duration from the page/sniffer for HLS size estimates (task 10.5 supplies this).
+public protocol VideoDurationProvidingDownloadable: Downloadable {
+  var qualityListingDurationSeconds: Double? { get }
 }
 
 /// Type-erased `Downloadable` for composition.

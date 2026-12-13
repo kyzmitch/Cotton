@@ -9,6 +9,11 @@ import CottonPlugins
 @preconcurrency import ReactiveSwift
 
 public protocol DownloadVideoSourceUseCase: AutoMockable, Sendable {
+  func qualityOptions(
+    for source: DetectedVideoSource,
+    configured: ConfiguredDownload,
+    durationSeconds: Double?
+  ) async throws -> [VideoQualityOption]
   func peakDiskUse(for source: DetectedVideoSource, probedSizeBytes: Int?) -> Int64?
   func startDownload(
     source: DetectedVideoSource,
@@ -35,8 +40,28 @@ public final class DownloadVideoSourceUseCaseImpl: DownloadVideoSourceUseCase {
     )
   }
 
+  public func qualityOptions(
+    for source: DetectedVideoSource,
+    configured: ConfiguredDownload,
+    durationSeconds: Double?
+  ) async throws -> [VideoQualityOption] {
+    let context = VideoQualityListingContext(
+      requestHeaders: configured.requestHeaders,
+      durationSeconds: durationSeconds ?? configured.qualityListingDurationSeconds
+    )
+    return try await strategy(for: source.kind).qualityOptions(for: configured, context: context)
+  }
+
   public func peakDiskUse(for source: DetectedVideoSource, probedSizeBytes: Int?) -> Int64? {
-    strategy(for: source.kind).peakDiskUse(for: source, probedSizeBytes: probedSizeBytes)
+    strategy(for: source.kind).peakDiskUse(
+      for: configuredPlaceholder(for: source),
+      probedSizeBytes: probedSizeBytes,
+      chosenQuality: nil
+    )
+  }
+
+  private func configuredPlaceholder(for source: DetectedVideoSource) -> ConfiguredDownload {
+    ConfiguredDownload(base: source)
   }
 
   public func startDownload(

@@ -27,6 +27,17 @@ public final class AppleHLSDownloadStrategy: VideoDownloadStrategy, @unchecked S
     self.downloadSession.prepareForDownloads()
   }
 
+  public func qualityOptions(
+    for file: Downloadable,
+    context: VideoQualityListingContext
+  ) async throws -> [VideoQualityOption] {
+    guard gating.allowHLSInAppPlayback() else { return [] }
+    let duration = context.durationSeconds ?? file.qualityListingDurationSeconds
+    let request = makeListingRequest(for: file, headers: context.requestHeaders)
+    let variants = try await variantLister.listVariants(for: request)
+    return variants.videoQualityOptions(durationSeconds: duration)
+  }
+
   public func download(file: Downloadable, session: DownloadSessioning) -> FileDownloadProducer {
     _ = session
     guard gating.allowHLSInAppPlayback() else {
@@ -35,7 +46,10 @@ public final class AppleHLSDownloadStrategy: VideoDownloadStrategy, @unchecked S
       }
     }
 
-    let variantPreference = (file as? HLSVariantPreferringDownloadable)?.hlsVariantPreference ?? .highest
+    let qualityContext = file.asQualityChoosingDownloadable()
+    let variantPreference = qualityContext?.hlsVariantPreference ?? .highest
+    let chosenQuality = qualityContext?.chosenVideoQuality
+    let duration = file.qualityListingDurationSeconds
     let request = HLSAssetDownloadRequest(
       playlistURL: file.url,
       requestHeaders: file.requestHeaders,
@@ -53,7 +67,12 @@ public final class AppleHLSDownloadStrategy: VideoDownloadStrategy, @unchecked S
       Task {
         do {
           let variants = try await self.variantLister.listVariants(for: request)
-          let chosenIndex = HLSVariantPicker.chosenIndex(in: variants, preference: variantPreference)
+          let chosenIndex = self.chosenVariantIndex(
+            variants: variants,
+            chosenQuality: chosenQuality,
+            preference: variantPreference,
+            durationSeconds: duration
+          )
           let enrichedRequest = HLSAssetDownloadRequest(
             playlistURL: request.playlistURL,
             requestHeaders: request.requestHeaders,
@@ -95,20 +114,61 @@ public final class AppleHLSDownloadStrategy: VideoDownloadStrategy, @unchecked S
     }
   }
 
-  public func peakDiskUse(for file: Downloadable, probedSizeBytes: Int?) -> Int64? {
+  public func peakDiskUse(
+    for file: Downloadable,
+    probedSizeBytes: Int?,
+    chosenQuality: VideoQualityOption?
+  ) -> Int64? {
     _ = file
+    if let chosenQuality, let estimatedBytes = chosenQuality.estimatedBytes {
+      return estimatedBytes
+    }
     guard let probedSizeBytes else { return nil }
     return Int64(probedSizeBytes)
   }
+
+  private func makeListingRequest(for file: Downloadable, headers: [String: String]) -> HLSAssetDownloadRequest {
+    HLSAssetDownloadRequest(
+      playlistURL: file.url,
+      requestHeaders: headers.isEmpty ? file.requestHeaders : headers,
+      assetTitle: file.fileName,
+      variantPreference: .highest,
+      preloadedVariants: []
+    )
+  }
+
+  private func chosenVariantIndex(
+    variants: [HLSVariantDescriptor],
+    chosenQuality: VideoQualityOption?,
+    preference: HLSVariantPreference,
+    durationSeconds: Double?
+  ) -> Int? {
+    if let chosenQuality {
+      return chosenQuality.variantIndex
+    }
+    return variants.option(matching: preference, durationSeconds: durationSeconds)?.variantIndex
+  }
 }
 
-/// Optional variant preference on a download context (task 10 will supply explicit quality options).
-public protocol HLSVariantPreferringDownloadable: Downloadable {
+/// Passes the user's explicit quality choice and default-preference fallback for HLS downloads.
+public protocol VideoQualityChoosingDownloadable: Downloadable {
+  var chosenVideoQuality: VideoQualityOption? { get }
   var hlsVariantPreference: HLSVariantPreference { get }
 }
 
-extension ConfiguredDownload: HLSVariantPreferringDownloadable {
+extension ConfiguredDownload: VideoQualityChoosingDownloadable {
   public var hlsVariantPreference: HLSVariantPreference {
     hlsVariantPreferenceValue
+  }
+}
+
+private extension Downloadable {
+  func asQualityChoosingDownloadable() -> VideoQualityChoosingDownloadable? {
+    self as? VideoQualityChoosingDownloadable
+  }
+
+  var qualityListingDurationSeconds: Double? {
+    (self as? VideoDurationProvidingDownloadable)?.qualityListingDurationSeconds
+      ?? (self as? ConfiguredDownload)?.qualityListingDurationSeconds
   }
 }

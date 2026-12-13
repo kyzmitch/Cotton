@@ -125,8 +125,8 @@ struct AppleHLSDownloadStrategyTests {
 
   @Test func variantPickerChoosesHighestResolution() {
     let variants = [
-      HLSVariantDescriptor(presentationWidth: 640, presentationHeight: 360, peakBitRate: 800_000),
-      HLSVariantDescriptor(presentationWidth: 1920, presentationHeight: 1080, peakBitRate: 5_000_000),
+      HLSVariantDescriptor(sourceVariantIndex: 0, presentationWidth: 640, presentationHeight: 360, peakBitRate: 800_000),
+      HLSVariantDescriptor(sourceVariantIndex: 1, presentationWidth: 1920, presentationHeight: 1080, peakBitRate: 5_000_000),
     ]
     let index = HLSVariantPicker.chosenIndex(in: variants, preference: .highest)
     #expect(index == 1)
@@ -154,8 +154,8 @@ struct AppleHLSDownloadStrategyTests {
   @Test func forwardsChosenVariantIndexForHighest() async throws {
     let fakeSession = FakeHLSSession()
     let lister = FakeVariantLister(variants: [
-      HLSVariantDescriptor(presentationWidth: 640, presentationHeight: 360, peakBitRate: 800_000),
-      HLSVariantDescriptor(presentationWidth: 1280, presentationHeight: 720, peakBitRate: 2_500_000),
+      HLSVariantDescriptor(sourceVariantIndex: 0, presentationWidth: 640, presentationHeight: 360, peakBitRate: 800_000),
+      HLSVariantDescriptor(sourceVariantIndex: 1, presentationWidth: 1280, presentationHeight: 720, peakBitRate: 2_500_000),
     ])
     let strategy = AppleHLSDownloadStrategy(
       downloadSession: fakeSession,
@@ -207,6 +207,49 @@ struct AppleHLSDownloadStrategyTests {
     try await Task.sleep(nanoseconds: 100_000_000)
     disposable.dispose()
     #expect(hangingSession.token.cancelled)
+  }
+
+  @Test func qualityOptionsComeFromVariantLister() async throws {
+    let lister = FakeVariantLister(variants: [
+      HLSVariantDescriptor(sourceVariantIndex: 0, presentationWidth: 1280, presentationHeight: 720, peakBitRate: 2_500_000),
+      HLSVariantDescriptor(sourceVariantIndex: 1, presentationWidth: 1920, presentationHeight: 1080, peakBitRate: 5_000_000),
+    ])
+    let strategy = AppleHLSDownloadStrategy(variantLister: lister)
+    let file = SampleHLSDownload(
+      url: URL(string: "https://cdn.example/master.m3u8")!,
+      requestHeaders: [:]
+    )
+    let options = try await strategy.qualityOptions(
+      for: file,
+      context: VideoQualityListingContext(durationSeconds: 100)
+    )
+    #expect(options.count == 2)
+    #expect(options.first?.resolution?.height == 1080)
+  }
+
+  @Test func downloadUsesChosenVideoQualityVariantIndex() async throws {
+    let fakeSession = FakeHLSSession()
+    let lister = FakeVariantLister(variants: [
+      HLSVariantDescriptor(sourceVariantIndex: 0, presentationWidth: 640, presentationHeight: 360, peakBitRate: 800_000),
+      HLSVariantDescriptor(sourceVariantIndex: 1, presentationWidth: 1280, presentationHeight: 720, peakBitRate: 2_500_000),
+    ])
+    let strategy = AppleHLSDownloadStrategy(downloadSession: fakeSession, variantLister: lister)
+    let chosen = VideoQualityOption(
+      id: "hls-variant-0",
+      variantIndex: 0,
+      peakBitRate: 800_000,
+      averageBitRate: nil,
+      resolution: VideoQualityResolution(width: 640, height: 360),
+      frameRate: nil,
+      codecs: nil,
+      estimatedBytes: nil
+    )
+    let file = ConfiguredDownload(
+      base: SampleHLSDownload(url: URL(string: "https://cdn.example/master.m3u8")!, requestHeaders: [:]),
+      chosenVideoQuality: chosen
+    )
+    _ = try await producerCompleteURL(strategy.download(file: file, session: FailingDownloadSession()))
+    #expect(fakeSession.lastChosenIndex == 0)
   }
 
   @Test func preparesSessionOnConstruction() {
