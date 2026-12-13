@@ -98,6 +98,14 @@ struct FileDownloadViewModelTests {
         }
     }
 
+  private func requiredURL(_ string: String) -> URL {
+    guard let url = URL(string: string) else {
+      Issue.record("invalid URL: \(string)")
+      return URL(fileURLWithPath: "/invalid")
+    }
+    return url
+  }
+
   private func waitUntil(
     _ condition: @escaping @MainActor () -> Bool,
     timeout: Duration = .seconds(2)
@@ -115,7 +123,7 @@ struct FileDownloadViewModelTests {
 
     @Test func beginsInInitialStateWhenNoLocalFile() {
         let vm = FileDownloadViewModel(
-            with: SimpleDownloadable(url: URL(string: "https://cdn.example/a.mp4")!),
+            with: SimpleDownloadable(url: requiredURL("https://cdn.example/a.mp4")),
             name: "Clip",
             ensureFreeSpace: ThrowingEnsureFreeSpace(error: .unsupportedVideoKind),
             downloadSession: ScriptedSession(results: [])
@@ -130,7 +138,7 @@ struct FileDownloadViewModelTests {
             .success(.complete(destination))
         ])
         let vm = FileDownloadViewModel(
-            with: SimpleDownloadable(url: URL(string: "https://cdn.example/a.mp4")!),
+            with: SimpleDownloadable(url: requiredURL("https://cdn.example/a.mp4")),
             name: "Clip",
             ensureFreeSpace: EnsureFreeSpaceUseCaseImpl(diskSpace: PlentyOfDiskSpace()),
             downloadSession: session
@@ -143,7 +151,7 @@ struct FileDownloadViewModelTests {
     @Test func insufficientSpaceMapsToRetryableStateAndAlertsDelegate() async throws {
         let info = InsufficientSpaceError(requiredBytes: 500, availableBytes: 100, reserveBytes: 100)
         let vm = FileDownloadViewModel(
-            with: SimpleDownloadable(url: URL(string: "https://cdn.example/a.mp4")!),
+            with: SimpleDownloadable(url: requiredURL("https://cdn.example/a.mp4")),
             name: "Clip",
             ensureFreeSpace: ThrowingEnsureFreeSpace(error: .insufficientSpace(info)),
             downloadSession: ScriptedSession(results: [])
@@ -158,7 +166,7 @@ struct FileDownloadViewModelTests {
 
         let retrySession = ScriptedSession(results: [.success(.complete(URL(fileURLWithPath: "/tmp/retry.mp4")))])
         let retryVM = FileDownloadViewModel(
-            with: SimpleDownloadable(url: URL(string: "https://cdn.example/a.mp4")!),
+            with: SimpleDownloadable(url: requiredURL("https://cdn.example/a.mp4")),
             name: "Clip",
             ensureFreeSpace: EnsureFreeSpaceUseCaseImpl(diskSpace: PlentyOfDiskSpace()),
             downloadSession: retrySession
@@ -172,7 +180,7 @@ struct FileDownloadViewModelTests {
 
     @Test func genericErrorMapsToErrorState() async throws {
         let vm = FileDownloadViewModel(
-            with: SimpleDownloadable(url: URL(string: "https://cdn.example/a.mp4")!),
+            with: SimpleDownloadable(url: requiredURL("https://cdn.example/a.mp4")),
             name: "Clip",
             ensureFreeSpace: ThrowingEnsureFreeSpace(error: .unsupportedVideoKind),
             downloadSession: ScriptedSession(results: [])
@@ -186,7 +194,7 @@ struct FileDownloadViewModelTests {
 
     @Test func sessionFailureMapsToErrorState() async throws {
         let vm = FileDownloadViewModel(
-            with: SimpleDownloadable(url: URL(string: "https://cdn.example/a.mp4")!),
+            with: SimpleDownloadable(url: requiredURL("https://cdn.example/a.mp4")),
             name: "Clip",
             ensureFreeSpace: EnsureFreeSpaceUseCaseImpl(diskSpace: PlentyOfDiskSpace()),
             downloadSession: ScriptedSession(results: [.failure(.networkError("offline"))])

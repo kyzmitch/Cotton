@@ -59,8 +59,8 @@ extension VideoQualityOption {
 extension Array where Element == VideoQualityOption {
     func qualityRangeSubtitle(kindLabel: String) -> String? {
         let heights = compactMap(\.resolution?.height).filter { $0 > 0 }.sorted()
-        if heights.count >= 2 {
-            return "\(kindLabel) · \(heights.first!)p–\(heights.last!)p"
+        if heights.count >= 2, let low = heights.first, let high = heights.last {
+            return "\(kindLabel) · \(low)p–\(high)p"
         }
         if let only = heights.first {
             return "\(kindLabel) · \(only)p"
