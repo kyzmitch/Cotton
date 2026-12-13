@@ -11,6 +11,13 @@ import WebKit
 
 /// Base plugin interface, needs to be sendable to be able to pass it to async func
 @MainActor public protocol BasePluginContentDelegate: AnyObject, Sendable {
+    func didReceiveVideoSources(
+        _ sources: [DetectedVideoSource],
+        in webView: WKWebView,
+        frameInfo: WKFrameInfo
+    )
+
+    /// Legacy markup channel; removed when tasks 5.6–5.8 land.
     func didReceiveVideoTags(_ tags: [HTMLVideoTag])
 }
 

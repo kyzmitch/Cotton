@@ -9,6 +9,7 @@
 import Combine
 import SwiftUI
 import CottonPlugins
+import WebKit
 
 @MainActor
 final class MainBrowserViewModel<C: ContentCoordinatorsInterface>: ObservableObject {
@@ -28,5 +29,13 @@ extension MainBrowserViewModel: InstagramContentDelegate {
 }
 
 extension MainBrowserViewModel: BasePluginContentDelegate {
+    func didReceiveVideoSources(
+        _ sources: [DetectedVideoSource],
+        in webView: WKWebView,
+        frameInfo: WKFrameInfo
+    ) {
+        _ = (sources, webView, frameInfo)
+    }
+
     func didReceiveVideoTags(_ tags: [HTMLVideoTag]) {}
 }

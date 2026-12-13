@@ -376,6 +376,15 @@ extension AppCoordinator: InstagramContentDelegate {
 // MARK: - BasePluginContentDelegate
 
 extension AppCoordinator: BasePluginContentDelegate {
+    func didReceiveVideoSources(
+        _ sources: [DetectedVideoSource],
+        in webView: WKWebView,
+        frameInfo: WKFrameInfo
+    ) {
+        // Per-tab store and UI wiring land in tasks 5.5–5.6.
+        _ = (sources, webView, frameInfo)
+    }
+
     func didReceiveVideoTags(_ tags: [HTMLVideoTag]) {
         linkTagsCoordinator?.showNext(.openHtmlTags(tags))
         reloadNavigationElements(true, downloadsAvailable: true)
