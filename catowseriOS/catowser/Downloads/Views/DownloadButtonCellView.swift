@@ -11,6 +11,7 @@ import AlamofireImage
 @preconcurrency import ReactiveSwift
 import CoreBrowser
 import CottonLogs
+import CottonPlugins
 
 final class DownloadButtonCellView: UITableViewCell {
     fileprivate static let bytesInMegabyte: Int = 1048576 // 1024 * 1024
@@ -100,6 +101,48 @@ final class DownloadButtonCellView: UITableViewCell {
 
     private var downloadStateDisposable: Disposable?
     private var resourceSizeDisposable: Disposable?
+
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        viewModel = nil
+        mediaFilePreviewURL = nil
+        downloadStateDisposable?.dispose()
+        resourceSizeDisposable?.dispose()
+        downloadButton.isEnabled = true
+        progressView.isHidden = false
+    }
+
+    func configureDetectedVideoSource(_ source: DetectedVideoSource, listIndex: Int) {
+        let presentation = source.rowPresentation(listIndex: listIndex)
+        titleLabel.text = presentation.title
+
+        let badge = NSLocalizedString(presentation.kindBadge, comment: "Video kind badge")
+        if let duration = presentation.durationText, !duration.isEmpty {
+            fileNameLabel.text = "\(badge) · \(duration)"
+        } else {
+            fileNameLabel.text = badge
+        }
+        mediaFilePreviewURL = source.posterURL
+
+        guard presentation.isDownloadable else {
+            viewModel = nil
+            if let reasonKey = presentation.disabledReasonKey {
+                resourceSizeLabel.text = NSLocalizedString(reasonKey, comment: "Video not downloadable reason")
+            } else {
+                resourceSizeLabel.text = nil
+            }
+            progressView.isHidden = true
+            downloadButton.isEnabled = false
+            downloadButton.setTitle(
+                NSLocalizedString("txt_not_downloadable", comment: "Download button when source cannot be saved"),
+                for: .normal
+            )
+            return
+        }
+
+        resourceSizeLabel.text = nil
+        viewModel = FileDownloadViewModel(with: source, name: presentation.title)
+    }
 
     private func setButtonState(toDownloadState state: DownloadState) {
         switch state {

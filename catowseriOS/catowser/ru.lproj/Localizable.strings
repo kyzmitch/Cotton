@@ -31,6 +31,20 @@
 "btn_start_download" = "Скачать";
 "btn_downloading" = "Скачивается";
 "btn_downloaded" = "Поделиться";
+"btn_ok" = "ОК";
+
+"ttl_downloads_unavailable" = "Скачивание недоступно";
+"msg_downloads_denied_service" = "Cotton не скачивает видео с %@.";
+
+"txt_kind_mp4" = "MP4";
+"txt_kind_hls" = "HLS";
+"txt_kind_dash" = "DASH";
+"txt_kind_blob" = "Blob";
+
+"txt_video_not_downloadable_blob" = "Это видео воспроизводится из временного адреса браузера и не может быть сохранено.";
+"txt_video_not_downloadable_dash" = "Потоки DASH пока не поддерживаются для скачивания.";
+"txt_video_not_downloadable_protected" = "Это видео защищено и не может быть сохранено.";
+"txt_not_downloadable" = "Недоступно";
 
 "ttl_site_menu" = "%@ настройки вкладки";
 "ttl_global_menu" = "Общие настройки";

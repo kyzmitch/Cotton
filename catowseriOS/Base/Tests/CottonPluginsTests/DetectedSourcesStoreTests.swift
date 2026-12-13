@@ -7,13 +7,14 @@ struct DetectedSourcesStoreTests {
     private func source(
         _ url: String,
         via: [String] = ["dom"],
-        title: String? = "Page"
+        title: String? = "Page",
+        pageURL: URL? = URL(string: "https://example.com/watch")
     ) -> DetectedVideoSource {
         DetectedVideoSource(
             url: URL(string: url)!,
             kind: .progressive,
             title: title,
-            pageURL: URL(string: "https://example.com/watch"),
+            pageURL: pageURL,
             via: via
         )
     }
@@ -42,5 +43,43 @@ struct DetectedSourcesStoreTests {
         }
         let merged = store.merge(batch)
         #expect(merged.count == VideoBridgeLimits.maxSourcesPerDocument)
+    }
+
+    @Test func ingestSeparatesDeniedAndAllowedSources() {
+        let store = DetectedSourcesStore()
+        let allowed = source(
+            "https://news.example/a.mp4",
+            title: "Article",
+            pageURL: URL(string: "https://news.example/article")
+        )
+        let denied = DetectedVideoSource(
+            url: URL(string: "https://rr1---sn-ab5szn7s.googlevideo.com/videoplayback")!,
+            kind: .progressive,
+            pageURL: URL(string: "https://news.example/article"),
+            via: ["dom"]
+        )
+
+        _ = store.ingest([allowed], frameURL: URL(string: "https://news.example/article"))
+        let snapshot = store.ingest(
+            [denied],
+            frameURL: URL(string: "https://www.youtube-nocookie.com/embed/abc")
+        )
+
+        #expect(snapshot.allowedSources.count == 1)
+        #expect(snapshot.allowedSources[0].url == allowed.url)
+        #expect(snapshot.deniedServiceNames == ["YouTube"])
+    }
+
+    @Test func resetClearsDeniedServiceNames() {
+        let store = DetectedSourcesStore()
+        let denied = DetectedVideoSource(
+            url: URL(string: "https://www.youtube.com/watch?v=abc")!,
+            kind: .progressive,
+            pageURL: URL(string: "https://www.youtube.com/watch?v=abc"),
+            via: ["dom"]
+        )
+        _ = store.ingest([denied], frameURL: nil)
+        store.reset()
+        #expect(store.snapshot().deniedServiceNames.isEmpty)
     }
 }

@@ -10,6 +10,7 @@ import WebKit
 /// Aggregates detected sources for one `WKWebView`, merging by URL.
 public final class DetectedSourcesStore {
     private var entries: [String: DetectedVideoSource] = [:]
+    private var deniedServiceNames: Set<String> = []
 
     public init() {}
 
@@ -18,7 +19,32 @@ public final class DetectedSourcesStore {
     }
 
     public var isEmpty: Bool {
-        entries.isEmpty
+        entries.isEmpty && deniedServiceNames.isEmpty
+    }
+
+    public func snapshot() -> VideoDownloadsSnapshot {
+        VideoDownloadsSnapshot(
+            allowedSources: sources,
+            deniedServiceNames: deniedServiceNames.sorted()
+        )
+    }
+
+    @discardableResult
+    public func ingest(_ incoming: [DetectedVideoSource], frameURL: URL?) -> VideoDownloadsSnapshot {
+        var allowedBatch: [DetectedVideoSource] = []
+        for source in incoming {
+            if let deniedName = VideoDownloadDenyList.deniedServiceName(
+                pageURL: source.pageURL,
+                frameURL: frameURL,
+                sourceURL: source.url
+            ) {
+                deniedServiceNames.insert(deniedName)
+            } else {
+                allowedBatch.append(source)
+            }
+        }
+        merge(allowedBatch)
+        return snapshot()
     }
 
     @discardableResult
@@ -39,6 +65,7 @@ public final class DetectedSourcesStore {
 
     public func reset() {
         entries.removeAll()
+        deniedServiceNames.removeAll()
     }
 }
 
@@ -53,7 +80,8 @@ extension DetectedVideoSource {
             title: other.title ?? title,
             pageURL: other.pageURL ?? pageURL,
             via: mergedVia,
-            isProtected: isProtected || other.isProtected
+            isProtected: isProtected || other.isProtected,
+            durationSeconds: other.durationSeconds ?? durationSeconds
         )
     }
 }
@@ -87,13 +115,17 @@ public final class DetectedSourcesRegistry: @unchecked Sendable {
         return created
     }
 
-    public func sources(for webView: WKWebView) -> [DetectedVideoSource] {
-        store(for: webView).sources
+    public func snapshot(for webView: WKWebView) -> VideoDownloadsSnapshot {
+        store(for: webView).snapshot()
     }
 
     @discardableResult
-    public func merge(_ incoming: [DetectedVideoSource], into webView: WKWebView) -> [DetectedVideoSource] {
-        store(for: webView).merge(incoming)
+    public func ingest(
+        _ incoming: [DetectedVideoSource],
+        into webView: WKWebView,
+        frameURL: URL?
+    ) -> VideoDownloadsSnapshot {
+        store(for: webView).ingest(incoming, frameURL: frameURL)
     }
 
     public func reset(for webView: WKWebView) {

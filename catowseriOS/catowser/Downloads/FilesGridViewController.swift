@@ -35,6 +35,7 @@ final class FilesGridViewController: UITableViewController, CollectionViewInterf
         view.translatesAutoresizingMaskIntoConstraints = false
         tableView.translatesAutoresizingMaskIntoConstraints = false
         tableView.rowHeight = Sizes.rowHeight
+        tableView.register(VideoDeniedInfoCell.self)
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -57,6 +58,24 @@ fileprivate extension FilesGridViewController {
         static let margin = CGFloat(8)
         static let imageMargin = CGFloat(14)
         static let rowHeight = CGFloat(160)
+        static let infoRowHeight = CGFloat(72)
+    }
+
+    enum VideoRow {
+        case deniedInfo(serviceName: String)
+        case allowedSource(DetectedVideoSource, listIndex: Int)
+    }
+
+    func videoRows(from snapshot: VideoDownloadsSnapshot) -> [VideoRow] {
+        var rows: [VideoRow] = snapshot.deniedServiceNames.map { .deniedInfo(serviceName: $0) }
+        for (index, source) in snapshot.allowedSources.enumerated() {
+            rows.append(.allowedSource(source, listIndex: index))
+        }
+        return rows
+    }
+
+    func videoRow(at indexPath: IndexPath, in snapshot: VideoDownloadsSnapshot) -> VideoRow {
+        videoRows(from: snapshot)[indexPath.row]
     }
 }
 
@@ -71,32 +90,73 @@ extension FilesGridViewController {
         return filesDataSource?.itemsCount ?? 0
     }
 
-    override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        let cell = tableView.dequeueCell(for: indexPath, type: DownloadButtonCellView.self)
-        cell.selectionStyle = .none
+    override func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
+        guard let source = filesDataSource,
+              case .videoDownloads(let snapshot) = source else {
+            return Sizes.rowHeight
+        }
+        switch videoRow(at: indexPath, in: snapshot) {
+        case .deniedInfo:
+            return Sizes.infoRowHeight
+        case .allowedSource:
+            return Sizes.rowHeight
+        }
+    }
 
+    override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        guard let source = filesDataSource else {
+            return UITableViewCell()
+        }
+
+        switch source {
+        case .instagram(let nodes):
+            let cell = tableView.dequeueCell(for: indexPath, type: DownloadButtonCellView.self)
+            configureInstagramCell(cell, node: nodes[indexPath.item], indexPath: indexPath, tableView: tableView)
+            return cell
+        case .videoDownloads(let snapshot):
+            switch videoRow(at: indexPath, in: snapshot) {
+            case .deniedInfo(let serviceName):
+                let cell = tableView.dequeueCell(for: indexPath, type: VideoDeniedInfoCell.self)
+                cell.configure(serviceName: serviceName)
+                return cell
+            case .allowedSource(let videoSource, let listIndex):
+                let cell = tableView.dequeueCell(for: indexPath, type: DownloadButtonCellView.self)
+                configureVideoCell(cell, source: videoSource, listIndex: listIndex, tableView: tableView)
+                return cell
+            }
+        }
+    }
+
+    private func configureInstagramCell(
+        _ cell: DownloadButtonCellView,
+        node: InstagramVideoNode,
+        indexPath: IndexPath,
+        tableView: UITableView
+    ) {
+        cell.selectionStyle = .none
+        configureDownloadCellLayout(cell, tableView: tableView)
+        cell.delegate = self
+        cell.viewModel = FileDownloadViewModel(with: node, name: node.fileDescription)
+        cell.mediaFilePreviewURL = node.thumbnailUrl
+    }
+
+    private func configureVideoCell(
+        _ cell: DownloadButtonCellView,
+        source: DetectedVideoSource,
+        listIndex: Int,
+        tableView: UITableView
+    ) {
+        cell.selectionStyle = .none
+        configureDownloadCellLayout(cell, tableView: tableView)
+        cell.delegate = self
+        cell.configureDetectedVideoSource(source, listIndex: listIndex)
+    }
+
+    private func configureDownloadCellLayout(_ cell: DownloadButtonCellView, tableView: UITableView) {
         let tableW = tableView.bounds.width - Sizes.margin * 2 - Sizes.imageMargin * 2
         var desiredLabelW = tableW - cell.previewImageView.center.x
         desiredLabelW -= cell.previewImageView.bounds.width / 2 - cell.downloadButton.bounds.width
         cell.titleLabel.preferredMaxLayoutWidth = desiredLabelW
-
-        cell.delegate = self
-
-        guard let source = filesDataSource else { return cell }
-
-        switch source {
-        case .instagram(let nodes):
-            let node = nodes[indexPath.item]
-            cell.viewModel = FileDownloadViewModel(with: node, name: node.fileDescription)
-            cell.mediaFilePreviewURL = node.thumbnailUrl
-        case .videoSources(let sources):
-            let source = sources[indexPath.item]
-            let label = "\(source.fileDescription)-\(indexPath.item + 1)"
-            cell.viewModel = FileDownloadViewModel(with: source, name: label)
-            cell.mediaFilePreviewURL = source.posterURL
-        }
-
-        return cell
     }
 }
 
@@ -164,5 +224,40 @@ extension InstagramVideoNode: @retroactive Downloadable {
 extension DetectedVideoSource: @retroactive Downloadable {
     public var hostname: String {
         url.host ?? pageURL?.host ?? "unknown_host"
+    }
+}
+
+// MARK: - Denied service info row
+
+final class VideoDeniedInfoCell: UITableViewCell, ReusableItem {
+    private let messageLabel: UILabel = {
+        let label = UILabel()
+        label.translatesAutoresizingMaskIntoConstraints = false
+        label.numberOfLines = 0
+        label.font = .preferredFont(forTextStyle: .subheadline)
+        label.textColor = .secondaryLabel
+        return label
+    }()
+
+    override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+        super.init(style: style, reuseIdentifier: reuseIdentifier)
+        selectionStyle = .none
+        contentView.addSubview(messageLabel)
+        NSLayoutConstraint.activate([
+            messageLabel.leadingAnchor.constraint(equalTo: contentView.layoutMarginsGuide.leadingAnchor),
+            messageLabel.trailingAnchor.constraint(equalTo: contentView.layoutMarginsGuide.trailingAnchor),
+            messageLabel.topAnchor.constraint(equalTo: contentView.layoutMarginsGuide.topAnchor),
+            messageLabel.bottomAnchor.constraint(equalTo: contentView.layoutMarginsGuide.bottomAnchor)
+        ])
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func configure(serviceName: String) {
+        let format = NSLocalizedString("msg_downloads_denied_service", comment: "Denied downloads info message")
+        messageLabel.text = String(format: format, serviceName)
     }
 }
