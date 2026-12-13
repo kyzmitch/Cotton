@@ -63,6 +63,14 @@
     {
       "parallelizable" : true,
       "target" : {
+        "containerPath" : "container:Domain",
+        "identifier" : "CottonTabsTests",
+        "name" : "CottonTabsTests"
+      }
+    },
+    {
+      "parallelizable" : true,
+      "target" : {
         "containerPath" : "container:Base",
         "identifier" : "BaseTests",
         "name" : "BaseTests"

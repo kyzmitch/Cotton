@@ -6,6 +6,7 @@
 import CoreBrowser
 import FeatureFlags
 import FeatureFlagsKit
+import Foundation
 import Testing
 
 struct WebUserAgentTests {
@@ -58,8 +59,8 @@ struct WebUserAgentTests {
     }
 
     @Test func defaultEnumValueIsSafariThisDevice() {
-        let feature = WebUserAgentFeature(.webUserAgentKey)
-        #expect(feature.defaultEnumValue == .safariThisDevice)
+        let feature: ApplicationEnumFeature = .webUserAgent
+        #expect(feature.defaultEnumValue == WebUserAgent.safariThisDevice)
     }
 
     @Test func persistsThroughFeatureManager() async {
