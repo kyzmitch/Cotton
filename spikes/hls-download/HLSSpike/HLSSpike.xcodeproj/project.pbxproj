@@ -12,6 +12,9 @@
 		A10000010000000000000003 /* HLSDownloadRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000003 /* HLSDownloadRunner.swift */; };
 		A10000010000000000000004 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000004 /* Assets.xcassets */; };
 		A10000010000000000000005 /* FixtureCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000006 /* FixtureCatalog.swift */; };
+		A10000010000000000000006 /* DownloadedPackageStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000007 /* DownloadedPackageStore.swift */; };
+		A10000010000000000000007 /* OfflinePlaybackSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000008 /* OfflinePlaybackSession.swift */; };
+		A10000010000000000000008 /* VariantPreference.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000009 /* VariantPreference.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -21,6 +24,9 @@
 		A20000010000000000000004 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A20000010000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A20000010000000000000006 /* FixtureCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FixtureCatalog.swift; sourceTree = "<group>"; };
+		A20000010000000000000007 /* DownloadedPackageStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadedPackageStore.swift; sourceTree = "<group>"; };
+		A20000010000000000000008 /* OfflinePlaybackSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflinePlaybackSession.swift; sourceTree = "<group>"; };
+		A20000010000000000000009 /* VariantPreference.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VariantPreference.swift; sourceTree = "<group>"; };
 		A30000010000000000000001 /* HLSSpike.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HLSSpike.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -50,6 +56,9 @@
 				A20000010000000000000002 /* ContentView.swift */,
 				A20000010000000000000003 /* HLSDownloadRunner.swift */,
 				A20000010000000000000006 /* FixtureCatalog.swift */,
+				A20000010000000000000007 /* DownloadedPackageStore.swift */,
+				A20000010000000000000008 /* OfflinePlaybackSession.swift */,
+				A20000010000000000000009 /* VariantPreference.swift */,
 				A20000010000000000000004 /* Assets.xcassets */,
 				A20000010000000000000005 /* Info.plist */,
 			);
@@ -137,6 +146,9 @@
 				A10000010000000000000002 /* ContentView.swift in Sources */,
 				A10000010000000000000003 /* HLSDownloadRunner.swift in Sources */,
 				A10000010000000000000005 /* FixtureCatalog.swift in Sources */,
+				A10000010000000000000006 /* DownloadedPackageStore.swift in Sources */,
+				A10000010000000000000007 /* OfflinePlaybackSession.swift in Sources */,
+				A10000010000000000000008 /* VariantPreference.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

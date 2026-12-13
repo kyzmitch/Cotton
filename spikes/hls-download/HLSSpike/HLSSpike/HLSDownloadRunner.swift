@@ -10,6 +10,7 @@ final class HLSDownloadRunner: NSObject, ObservableObject {
     static let testUserAgent = "HLSSpikeTestUA/1.0"
 
     @Published private(set) var logLines: [String] = []
+    @Published private(set) var lastDownloadedPackageURL: URL?
 
     var logText: String {
         logLines.joined(separator: "\n")
@@ -19,13 +20,23 @@ final class HLSDownloadRunner: NSObject, ObservableObject {
     private var activeTask: AVAssetDownloadTask?
     private var downloadedPackageURL: URL?
     private var downloadedPackageRecursiveBytes: Int64 = 0
+    private var chosenVariantLabel = "default"
+    private var currentFixtureName = "unknown"
     private var continuation: CheckedContinuation<Void, Error>?
 
-    func run(playlistURLString: String, tryAllRungs: Bool = false) async {
+    func run(
+        playlistURLString: String,
+        variantPreference: VariantPreference,
+        runExportLadder: Bool = false,
+        tryAllExportRungs: Bool = false,
+        downloadStore: DownloadedPackageStore
+    ) async {
         logLines.removeAll()
         defer { persistLogToDocuments() }
         logDeviceInfo()
-        append("tryAllRungs: \(tryAllRungs)")
+        append("variantPreference: \(variantPreference.label)")
+        append("runExportLadder: \(runExportLadder)")
+        append("tryAllExportRungs: \(tryAllExportRungs)")
 
         let trimmedURL = playlistURLString.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmedURL.lowercased().hasPrefix("https://") {
@@ -38,25 +49,52 @@ final class HLSDownloadRunner: NSObject, ObservableObject {
             return
         }
         append("Playlist: \(url.absoluteString)")
+        currentFixtureName = fixtureName(for: url)
         logFixtureLabel(for: url)
         append("Cookie: \(Self.testCookieValue)")
         append("User-Agent: \(Self.testUserAgent)")
 
         do {
-            try await download(from: url)
+            try await download(from: url, variantPreference: variantPreference)
             append(String(
                 format: "downloaded package size: %lld bytes (recursive)",
                 downloadedPackageRecursiveBytes
             ))
-            try await exportDownloadedPackage(tryAllRungs: tryAllRungs)
-            append("Done — check Documents in Files app.")
+            if let packageURL = downloadedPackageURL {
+                lastDownloadedPackageURL = packageURL
+                downloadStore.registerDownload(
+                    packageURL: packageURL,
+                    fixtureName: currentFixtureName,
+                    variantLabel: chosenVariantLabel,
+                    sizeBytes: downloadedPackageRecursiveBytes
+                )
+                append("saved to Downloaded list (\(currentFixtureName), \(chosenVariantLabel))")
+            }
+            if runExportLadder {
+                try await exportDownloadedPackage(tryAllRungs: tryAllExportRungs)
+            } else {
+                append("export ladder skipped (toggle off)")
+            }
+            append("Done — use Play downloaded or the Downloaded list.")
         } catch {
             append("FAILED: \(error)")
             logNSErrorChain(error)
         }
     }
 
+    func logLine(_ line: String) {
+        append(line)
+    }
+
     // MARK: - Download
+
+    private func fixtureName(for url: URL) -> String {
+        let path = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        if let fixture = SpikeFixture.allCases.first(where: { $0.rawValue == path }) {
+            return fixture.label
+        }
+        return path
+    }
 
     private func logFixtureLabel(for url: URL) {
         let path = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
@@ -92,7 +130,7 @@ final class HLSDownloadRunner: NSObject, ObservableObject {
         }
     }
 
-    private func download(from url: URL) async throws {
+    private func download(from url: URL, variantPreference: VariantPreference) async throws {
         let cookie = HTTPCookie(properties: [
             .domain: url.host ?? "localhost",
             .path: "/",
@@ -107,6 +145,15 @@ final class HLSDownloadRunner: NSObject, ObservableObject {
         ])
         await logPlaylistVariants(for: asset)
 
+        let variants = (try? await asset.load(.variants)) ?? []
+        let chosenVariant = variantPreference.pickVariant(from: variants)
+        chosenVariantLabel = variantPreference.describeVariant(chosenVariant)
+        if variants.isEmpty {
+            append("chosen variant: default (no variants on playlist)")
+        } else {
+            append("chosen variant: \(chosenVariantLabel)")
+        }
+
         let config = URLSessionConfiguration.background(withIdentifier: "com.cotton.hlsspike.download")
         config.isDiscretionary = false
         config.sessionSendsLaunchEvents = true
@@ -120,14 +167,25 @@ final class HLSDownloadRunner: NSObject, ObservableObject {
             )
             downloadSession = session
 
-            let task = session.makeAssetDownloadTask(
-                asset: asset,
-                assetTitle: "HLSSpike smoke",
-                assetArtworkData: nil,
-                options: nil
-            )
+            let assetTitle = "HLSSpike \(currentFixtureName)"
+            let task: AVAssetDownloadTask?
+            if let chosenVariant {
+                let downloadConfiguration = AVAssetDownloadConfiguration(asset: asset, title: assetTitle)
+                downloadConfiguration.primaryContentConfiguration.variantQualifiers = [
+                    AVAssetVariantQualifier(variant: chosenVariant),
+                ]
+                task = session.makeAssetDownloadTask(downloadConfiguration: downloadConfiguration)
+                append("Starting AVAssetDownloadTask (AVAssetDownloadConfiguration + variant qualifier) …")
+            } else {
+                task = session.makeAssetDownloadTask(
+                    asset: asset,
+                    assetTitle: assetTitle,
+                    assetArtworkData: nil,
+                    options: nil
+                )
+                append("Starting AVAssetDownloadTask (default media selection) …")
+            }
             activeTask = task
-            append("Starting AVAssetDownloadTask …")
             task?.resume()
         }
     }
