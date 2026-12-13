@@ -9,22 +9,22 @@
 ## 2. Sniffer JS: pure logic (unit-tested with `node --test`)
 
 - [x] 2.1 `src/classify.js`: `classify({url, contentType, bodyPrefix})` → `hls | dash | progressive | blob | null`, excluding segments (`.ts`, `.m4s`, init segments) and non-media; tests for every scenario in `video-source-detection` "Source classification"
-- [ ] 2.2 `src/url.js`: absolutise against the document base URL, strip fragments, reject non-`http(s)/blob` schemes; tests
-- [ ] 2.3 `src/registry.js`: de-duplicate by URL merging `via`, cap 200 URLs per document, batch with 250 ms debounce and ≤ 50 sources per message, build the v1 envelope; tests with fake timers
-- [ ] 2.4 `src/bridge.js`: capture `webkit.messageHandlers.cottonHandler.postMessage` into a closure at start, serialise with `JSON.stringify`, swallow errors, `log` side channel
+- [x] 2.2 `src/url.js`: absolutise against the document base URL, strip fragments, reject non-`http(s)/blob` schemes; tests
+- [x] 2.3 `src/registry.js`: de-duplicate by URL merging `via`, cap 200 URLs per document, batch with 250 ms debounce and ≤ 50 sources per message, build the v1 envelope; tests with fake timers
+- [x] 2.4 `src/bridge.js`: capture `webkit.messageHandlers.cottonHandler.postMessage` into a closure at start, serialise with `JSON.stringify`, swallow errors, `log` side channel
 
 ## 3. Sniffer JS: channels (verified with the WKWebView fixtures)
 
-- [ ] 3.1 DOM channel: initial `querySelectorAll('video, audio, source')`, `MutationObserver` (`childList`, `subtree`, `attributes: ['src']`), open shadow roots, capture-phase `loadstart`/`loadedmetadata`/`play` listeners; read `currentSrc || src || first source`, `poster`, size, `duration`; case-insensitive tag handling
-- [ ] 3.2 Media-element hooks: `HTMLMediaElement.prototype.src` setter, `Element.prototype.setAttribute` for media/source `src`, `new Audio(url)`; observational only (no suppression)
-- [ ] 3.3 Network hooks: `Proxy`-wrapped `fetch` and `XMLHttpRequest.open/send`; classify at call time and at response time; clone/read body prefix only for manifest-like candidates with length ≤ 2 MB; never read `responseText` for non-text `responseType`
-- [ ] 3.4 Resource Timing channel: `PerformanceObserver({type: 'resource', buffered: true})` with `initiatorType` filter and URL classification
-- [ ] 3.5 SPA support: re-evaluate `page.url`/`title` per report so `pushState` navigations carry the new page URL
-- [ ] 3.6 EME flag: hook `navigator.requestMediaKeySystemAccess` and mark document sources `protected: true`
-- [ ] 3.7 Instagram coexistence: preserve `window.__cotton__.ig` (`enabled`, `setEnabled`, `httpResponsHandler`, `isHandledHost`); skip sniffer channels on `instagram.com`; fix the XHR relay (JSON content types only, one `try/catch` parse, call once, only when handler exists)
-- [ ] 3.8 Runtime switch `window.__cotton__.sniffer.setEnabled(bool)` and idempotency guard; expose only the non-enumerable `__cotton__` global (wrap everything in an IIFE)
-- [ ] 3.9 Markup snapshot (`src/markup.js`): top frame only, one `html` message 1 s after `load`; clone the document element, remove `script`/`style`/`noscript`/`template`/`svg` from the clone only, serialise; include `v`, `pageURL`, `baseURI`, `title`; skip when no `video`/`audio`/`source` exists, when longer than 1,000,000 characters, on `instagram.com`, or when the runtime switch is off; replaces the old `cottonHandleIgHtml`/`outerHTML` code
-- [ ] 3.10 Make all fixture tests from 1.2 pass, including the "page already wraps fetch", "XHR arraybuffer must not throw", and `<base href>` snapshot cases; confirm test 1.1 now passes
+- [x] 3.1 DOM channel: initial `querySelectorAll('video, audio, source')`, `MutationObserver` (`childList`, `subtree`, `attributes: ['src']`), open shadow roots, capture-phase `loadstart`/`loadedmetadata`/`play` listeners; read `currentSrc || src || first source`, `poster`, size, `duration`; case-insensitive tag handling
+- [x] 3.2 Media-element hooks: `HTMLMediaElement.prototype.src` setter, `Element.prototype.setAttribute` for media/source `src`, `new Audio(url)`; observational only (no suppression)
+- [x] 3.3 Network hooks: `Proxy`-wrapped `fetch` and `XMLHttpRequest.open/send`; classify at call time and at response time; clone/read body prefix only for manifest-like candidates with length ≤ 2 MB; never read `responseText` for non-text `responseType`
+- [x] 3.4 Resource Timing channel: `PerformanceObserver({type: 'resource', buffered: true})` with `initiatorType` filter and URL classification
+- [x] 3.5 SPA support: re-evaluate `page.url`/`title` per report so `pushState` navigations carry the new page URL
+- [x] 3.6 EME flag: hook `navigator.requestMediaKeySystemAccess` and mark document sources `protected: true`
+- [x] 3.7 Instagram coexistence: preserve `window.__cotton__.ig` (`enabled`, `setEnabled`, `httpResponsHandler`, `isHandledHost`); skip sniffer channels on `instagram.com`; fix the XHR relay (JSON content types only, one `try/catch` parse, call once, only when handler exists)
+- [x] 3.8 Runtime switch `window.__cotton__.sniffer.setEnabled(bool)` and idempotency guard; expose only the non-enumerable `__cotton__` global (wrap everything in an IIFE)
+- [x] 3.9 Markup snapshot (`src/markup.js`): top frame only, one `html` message 1 s after `load`; clone the document element, remove `script`/`style`/`noscript`/`template`/`svg` from the clone only, serialise; include `v`, `pageURL`, `baseURI`, `title`; skip when no `video`/`audio`/`source` exists, when longer than 1,000,000 characters, on `instagram.com`, or when the runtime switch is off; replaces the old `cottonHandleIgHtml`/`outerHTML` code
+- [x] 3.10 Make all fixture tests from 1.2 pass, including the "page already wraps fetch", "XHR arraybuffer must not throw", and `<base href>` snapshot cases; confirm test 1.1 now passes
 - [ ] 3.11 Measure page-load overhead on a heavy page with and without the script; record the numbers in the PR description
 
 ## 4. Swift: injection plumbing

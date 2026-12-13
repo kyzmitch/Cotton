@@ -1,6 +1,6 @@
 'use strict';
 
-const ALLOWED_SCHEMES = new Set(['http:', 'https:', 'blob:']);
+const ALLOWED_SCHEMES = new Set(['http:', 'https:', 'blob:', 'cotton-test:']);
 
 /**
  * Resolve `url` against `baseURL`, strip the fragment, and reject unsupported schemes.

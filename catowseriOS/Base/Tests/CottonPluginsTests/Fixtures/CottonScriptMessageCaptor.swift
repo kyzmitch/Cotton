@@ -1,9 +1,34 @@
 import Foundation
 import WebKit
 
-struct CapturedScriptMessage: Sendable, Equatable {
+struct CapturedScriptMessage {
     let name: String
-    let bodyDescription: String
+    let payload: [String: Any]
+
+    var mediaSourcesEnvelope: [String: Any]? {
+        guard let jsonString = payload["mediaSources"] as? String,
+              let data = jsonString.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return nil
+        }
+        return object
+    }
+
+    var htmlPayload: [String: Any]? {
+        guard let jsonString = payload["html"] as? String,
+              let data = jsonString.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return nil
+        }
+        return object
+    }
+
+    func sourceURLs() -> [String] {
+        guard let sources = mediaSourcesEnvelope?["sources"] as? [[String: Any]] else {
+            return []
+        }
+        return sources.compactMap { $0["url"] as? String }
+    }
 }
 
 @MainActor
@@ -18,22 +43,17 @@ final class CottonScriptMessageCaptor: NSObject, WKScriptMessageHandler {
         _ userContentController: WKUserContentController,
         didReceive message: WKScriptMessage
     ) {
-        let bodyDescription: String
-        if let string = message.body as? String {
-            bodyDescription = string
-        } else if let dict = message.body as? [String: Any] {
-            bodyDescription = String(describing: dict)
-        } else if let array = message.body as? [Any] {
-            bodyDescription = String(describing: array)
-        } else {
-            bodyDescription = String(describing: message.body)
+        guard let payload = message.body as? [String: Any] else {
+            return
         }
-        messages.append(
-            CapturedScriptMessage(name: message.name, bodyDescription: bodyDescription)
-        )
+        messages.append(CapturedScriptMessage(name: message.name, payload: payload))
     }
 
-    func messages(containing key: String) -> [CapturedScriptMessage] {
-        messages.filter { $0.bodyDescription.contains(key) }
+    func messages(withKey key: String) -> [CapturedScriptMessage] {
+        messages.filter { $0.payload[key] != nil }
+    }
+
+    func allReportedSourceURLs() -> [String] {
+        messages.flatMap(\.sourceURLs)
     }
 }

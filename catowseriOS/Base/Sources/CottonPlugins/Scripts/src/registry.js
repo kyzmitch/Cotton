@@ -38,6 +38,9 @@ export class SourceRegistry {
     const existing = this.entries.get(source.url);
     if (existing) {
       existing.via = mergeVia(existing.via, source.via);
+      if (source.protected === true) {
+        existing.protected = true;
+      }
       return;
     }
     if (this.entries.size >= MAX_SOURCES_PER_DOCUMENT) {

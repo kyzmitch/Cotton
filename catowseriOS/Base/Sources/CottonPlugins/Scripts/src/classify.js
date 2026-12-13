@@ -39,7 +39,11 @@ export function classify({ url, contentType = null, bodyPrefix = null }) {
     return { kind: 'blob', mime: null };
   }
 
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+  if (
+    parsed.protocol !== 'http:'
+    && parsed.protocol !== 'https:'
+    && parsed.protocol !== 'cotton-test:'
+  ) {
     return null;
   }
 

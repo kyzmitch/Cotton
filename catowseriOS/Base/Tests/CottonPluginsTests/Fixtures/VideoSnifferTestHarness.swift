@@ -27,8 +27,8 @@ final class VideoSnifferTestHarness {
         let basePlugin = BasePlugin()
         let script = try JSPluginFactory.shared.script(
             for: basePlugin,
-            with: .atDocumentEnd,
-            isMainFrameOnly: basePlugin.isMainFrameOnly
+            with: .atDocumentStart,
+            isMainFrameOnly: false
         )
         userContentController.addUserScript(script)
 
@@ -45,19 +45,33 @@ final class VideoSnifferTestHarness {
         _ = try await webView.loadAndWait(for: url)
     }
 
+    func waitForSourceURL(
+        _ url: String,
+        timeout: TimeInterval = 3
+    ) async -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if messageCaptor.allReportedSourceURLs().contains(url) {
+                return true
+            }
+            try? await Task.sleep(nanoseconds: 50_000_000)
+        }
+        return messageCaptor.allReportedSourceURLs().contains(url)
+    }
+
     func waitForMessages(
-        containing key: String,
+        withKey key: String,
         timeout: TimeInterval = 3
     ) async -> [CapturedScriptMessage] {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
-            let matches = messageCaptor.messages(containing: key)
+            let matches = messageCaptor.messages(withKey: key)
             if !matches.isEmpty {
                 return matches
             }
             try? await Task.sleep(nanoseconds: 50_000_000)
         }
-        return messageCaptor.messages(containing: key)
+        return messageCaptor.messages(withKey: key)
     }
 }
 
