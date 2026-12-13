@@ -292,6 +292,8 @@ let package = Package(
                 .target(name: .tabsLibrary),
                 .target(name: .genericServiceKit),
                 .target(name: .coreBrowserLibrary),
+                .target(name: .featureFlagsKit),
+                .target(name: .featureFlagsLibrary),
                 .product(name: .autoMockableKit, package: .basePackage)
             ]
         ),

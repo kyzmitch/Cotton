@@ -12,6 +12,7 @@ import CoreBrowser
 import CottonPlugins
 import CottonBase
 import CottonNetworking
+import FeatureFlags
 import FeatureFlagsKit
 import ReactiveSwift
 #if canImport(Combine)
@@ -73,6 +74,8 @@ final class WebViewController<C: Navigating>: BaseViewController, WKUIDelegate, 
     private var dohDisposable: Disposable?
     /// JS subscriber
     private var jsStateCancellable: AnyCancellable?
+    /// User-Agent preset subscriber
+    private var userAgentCancellable: AnyCancellable?
 
     /// lazy loaded web view to use correct config
     private(set) var webView: WKWebView?
@@ -126,12 +129,15 @@ final class WebViewController<C: Navigating>: BaseViewController, WKUIDelegate, 
             /// see `WebViewLegacyView` and `WebView.swift`
             return
         }
-        /// Ensure web view exists, then load initial site (or wait for reset in SwiftUI).
-        recreateWebView(false)
-        reattachWebViewObservers()
-        viewModel.sendAction(.loadSite) { result in
-            if case .failure(let error) = result {
-                CottonLogger.webView.error("Wrong state on load action: \(error.localizedDescription)")
+        /// Load persisted User-Agent before creating the first web view.
+        Task {
+            viewModel.webUserAgent = await FeatureManager.shared.webUserAgentValue()
+            recreateWebView(false)
+            reattachWebViewObservers()
+            viewModel.sendAction(.loadSite) { result in
+                if case .failure(let error) = result {
+                    CottonLogger.webView.error("Wrong state on load action: \(error.localizedDescription)")
+                }
             }
         }
     }
@@ -333,6 +339,7 @@ private extension WebViewController {
         cancellable?.cancel()
         taskHandler?.cancel()
         jsStateCancellable?.cancel()
+        userAgentCancellable?.cancel()
         loadingProgressObservation?.invalidate()
         canGoForwardObservation?.invalidate()
         canGoBackObservation?.invalidate()
@@ -354,8 +361,12 @@ private extension WebViewController {
         taskHandler = viewModel.statePublisher.sink(receiveValue: onDomainStateChange)
         dohCancellable?.cancel()
         jsStateCancellable?.cancel()
+        userAgentCancellable?.cancel()
 
         Task {
+            let initialAgent = await FeatureManager.shared.webUserAgentValue()
+            viewModel.webUserAgent = initialAgent
+
             dohCancellable = await FeatureManager.shared
                 .featureChangesPublisher(for: .dnsOverHTTPSAvailable)
                 .sink { _ in
@@ -384,6 +395,16 @@ private extension WebViewController {
                         }
                     }
                 }
+
+            userAgentCancellable = await FeatureManager.shared
+                .featureChangesPublisher(for: .webUserAgent)
+                .sink { [weak self] _ in
+                    Task { [weak self] in
+                        guard let self else { return }
+                        let agent = await FeatureManager.shared.webUserAgentValue()
+                        self.applyUserAgentChange(agent)
+                    }
+                }
         }
     }
 
@@ -394,7 +415,33 @@ private extension WebViewController {
         webView.navigationDelegate = self
         webView.allowsBackForwardNavigationGestures = true
 
+        let resolved = viewModel.webUserAgent.resolvedSettings(idiom: Self.currentUserInterfaceIdiom)
+        if let customAgent = resolved.customUserAgent {
+            webView.customUserAgent = customAgent
+        }
+
         return webView
+    }
+
+    private static var currentUserInterfaceIdiom: WebUserInterfaceIdiom {
+        UIDevice.current.userInterfaceIdiom == .pad ? .pad : .phone
+    }
+
+    private func applyUserAgentChange(_ agent: WebUserAgent) {
+        guard viewModel.webUserAgent != agent else {
+            return
+        }
+        viewModel.webUserAgent = agent
+        guard webView != nil else {
+            return
+        }
+        recreateWebView(true)
+        reattachWebViewObservers()
+        Task { [weak self] in
+            guard let self else { return }
+            let useIP = await viewModel.isDohEnabled
+            webView?.load(viewModel.urlInfo.urlRequest(useIP))
+        }
     }
 
     func addWebViewProgressObserver() {

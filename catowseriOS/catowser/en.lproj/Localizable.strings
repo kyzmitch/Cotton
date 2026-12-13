@@ -70,6 +70,16 @@
 "ttl_web_search_auto_complete_source" = "Web search auto completion source";
 "ttl_app_ui_framework_type" = "UI framework";
 "ttl_app_observing_method" = "Observing method";
+"ttl_user_agent_menu_row" = "User-Agent";
+"ttl_user_agent_menu" = "User-Agent";
+"txt_user_agent_safari_device" = "Safari (this device)";
+"txt_user_agent_webkit_default" = "WebKit default";
+"txt_user_agent_safari_desktop" = "Safari, desktop sites";
+"txt_user_agent_chrome_android" = "Chrome on Android";
+"txt_user_agent_chrome_windows" = "Chrome on Windows";
+"txt_user_agent_edge_windows" = "Edge on Windows";
+"txt_user_agent_firefox_windows" = "Firefox on Windows";
+"txt_user_agent_compat_note" = "Other browsers' identities can break some sites: Cotton still uses WebKit.";
 
 "txt_app_async_api_reactive" = "Reactive";
 "txt_app_async_api_combine" = "Combine";

@@ -30,6 +30,8 @@ extension FeatureManager.StateHolder {
         // case is UIFrameworkType: keyStr = .uiFrameworkKey
         case is ObservingApiType:
             keyStr = .observingApiKey
+        case is WebUserAgent:
+            keyStr = .webUserAgentKey
         default:
             assertionFailure("Attempt to search for not supported enum feature type")
             return nil
@@ -85,6 +87,15 @@ extension FeatureManager.StateHolder {
     /// Selected observing API type
     public func observingApiTypeValue() async -> ObservingApiType {
         let feature: ApplicationEnumFeature = .observingApi
+        guard let source = source(for: feature) else {
+            return feature.defaultEnumValue
+        }
+        return await source.currentEnumValue(of: feature)
+    }
+
+    /// Selected web view User-Agent preset
+    public func webUserAgentValue() async -> WebUserAgent {
+        let feature: ApplicationEnumFeature = .webUserAgent
         guard let source = source(for: feature) else {
             return feature.defaultEnumValue
         }

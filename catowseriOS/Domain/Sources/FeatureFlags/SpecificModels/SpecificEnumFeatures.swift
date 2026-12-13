@@ -17,6 +17,7 @@ extension String {
     static let tabDefaultContentKey = "ios.tab.default_content"
     static let browserAsyncApiKey = "ios.browser.async_api"
     static let observingApiKey = "ios.browser.observing_api"
+    static let webUserAgentKey = "ios.browser.user_agent"
 }
 
 /// Web auto-completion feature
@@ -29,6 +30,8 @@ public typealias TabContentFeature = GenericEnumFeature<CoreBrowser.Tab.ContentT
 public typealias AppAsyncApiFeature = GenericEnumFeature<AsyncApiType>
 /// Observing API type
 public typealias ObservingApiFeature = GenericEnumFeature<ObservingApiType>
+/// Web view User-Agent preset
+public typealias WebUserAgentFeature = GenericEnumFeature<WebUserAgent>
 
 /// Enum features holder.
 ///
@@ -39,6 +42,7 @@ public enum EnumFeaturesHolder {
     static let tabDefaultContent = TabContentFeature(.tabDefaultContentKey)
     static let selectedAppAsyncApi = AppAsyncApiFeature(.browserAsyncApiKey)
     static let observingApiKey = ObservingApiFeature(.observingApiKey)
+    static let webUserAgent = WebUserAgentFeature(.webUserAgentKey)
 }
 
 extension GenericEnumFeature where E == AsyncApiType {
@@ -62,5 +66,11 @@ extension GenericEnumFeature where E == ObservingApiType {
         } else {
             return .observerDesignPattern
         }
+    }
+}
+
+extension GenericEnumFeature where E == WebUserAgent {
+    var defaultEnumValue: WebUserAgent {
+        .safariThisDevice
     }
 }

@@ -29,4 +29,8 @@ extension ApplicationEnumFeature {
     public static var observingApi: ApplicationEnumFeature<ObservingApiFeature> {
         return ApplicationEnumFeature<ObservingApiFeature>(feature: EnumFeaturesHolder.observingApiKey)
     }
+    /// Web view User-Agent preset
+    public static var webUserAgent: ApplicationEnumFeature<WebUserAgentFeature> {
+        return ApplicationEnumFeature<WebUserAgentFeature>(feature: EnumFeaturesHolder.webUserAgent)
+    }
 }

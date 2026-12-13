@@ -46,9 +46,12 @@ import CottonLogs
     /// Domain name resolver with specific strategy
     private let resolveDnsUseCase: any ResolveDNSUseCase
 
+    /// Global User-Agent preset applied when the web view is created.
+    public var webUserAgent: WebUserAgent = .safariThisDevice
+
     /// Configuration should be transferred from `Site`
     public var configuration: WKWebViewConfiguration {
-        settings.webViewConfig
+        settings.webViewConfig(applying: webUserAgent)
     }
     /// web view model context to access plugins and other dependencies
     let appContext: any WebViewContext

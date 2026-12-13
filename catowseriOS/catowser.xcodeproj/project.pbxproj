@@ -71,6 +71,7 @@
 		755E107127BC3DC500D90AD0 /* AppAsyncApiTypeViewPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 755E107027BC3DC500D90AD0 /* AppAsyncApiTypeViewPreview.swift */; };
 		755E107427BC3E0800D90AD0 /* AppAsyncApiTypeModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 755E107327BC3E0800D90AD0 /* AppAsyncApiTypeModel.swift */; };
 		755E108027C1668A00D90AD0 /* WebSearchSettingsModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 755E107D27C1660200D90AD0 /* WebSearchSettingsModel.swift */; };
+		75F0A0032F60200100B6B80D /* WebUserAgentSettingsModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75F0A0042F60200100B6B80D /* WebUserAgentSettingsModel.swift */; };
 		756137912EFFB51F00A6F605 /* FeatureFlagsKit in Frameworks */ = {isa = PBXBuildFile; productRef = 756137902EFFB51F00A6F605 /* FeatureFlagsKit */; };
 		756138BB2EFFC2FE00A6F605 /* CottonPlugins in Frameworks */ = {isa = PBXBuildFile; productRef = 756138BA2EFFC2FE00A6F605 /* CottonPlugins */; };
 		756138BF2EFFFD3500A6F605 /* CottonUseCases in Frameworks */ = {isa = PBXBuildFile; productRef = 756138BE2EFFFD3500A6F605 /* CottonUseCases */; };
@@ -284,6 +285,7 @@
 		755E107027BC3DC500D90AD0 /* AppAsyncApiTypeViewPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppAsyncApiTypeViewPreview.swift; sourceTree = "<group>"; };
 		755E107327BC3E0800D90AD0 /* AppAsyncApiTypeModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppAsyncApiTypeModel.swift; sourceTree = "<group>"; };
 		755E107D27C1660200D90AD0 /* WebSearchSettingsModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebSearchSettingsModel.swift; sourceTree = "<group>"; };
+		75F0A0042F60200100B6B80D /* WebUserAgentSettingsModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebUserAgentSettingsModel.swift; sourceTree = "<group>"; };
 		7570F7452B5C07E90066ABF1 /* UseCaseRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UseCaseRegistry.swift; sourceTree = "<group>"; };
 		75869D9E2CFEE2D400D981B6 /* UseCaseLocator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UseCaseLocator.swift; sourceTree = "<group>"; };
 		7586A1C02D05C06800D981B6 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
@@ -784,6 +786,7 @@
 				75EFE9682CC4C9C8001CD0E6 /* ObservingApiTypeModel.swift */,
 				754249D22944B3F9002D6505 /* AppUIFrameworkTypeModel.swift */,
 				755E107D27C1660200D90AD0 /* WebSearchSettingsModel.swift */,
+				75F0A0042F60200100B6B80D /* WebUserAgentSettingsModel.swift */,
 				8AB8018927C3E597002D6628 /* BaseMenuView.swift */,
 				75196D0C2944AF8B00B3A45B /* SiteMenuViewController.swift */,
 			);
@@ -1076,6 +1079,7 @@
 				753392A4291FD9A500570461 /* ViewControllerFactory.swift in Sources */,
 				8AF3352029E4A33100A486CF /* SuggestionRowView.swift in Sources */,
 				755E108027C1668A00D90AD0 /* WebSearchSettingsModel.swift in Sources */,
+				75F0A0032F60200100B6B80D /* WebUserAgentSettingsModel.swift in Sources */,
 				8A9D9D8F2971E05F0047734C /* TabletTabsView.swift in Sources */,
 				8A9D9D832971D6B10047734C /* TabletView.swift in Sources */,
 				8A23989328622FCA005DA801 /* ViewModelFactory.swift in Sources */,

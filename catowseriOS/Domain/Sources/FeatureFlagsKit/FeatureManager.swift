@@ -105,6 +105,20 @@ public final class FeatureManager {
                 .eraseToAnyPublisher()
         }
 
+        public typealias AppEnumFeaturePublisher<F: EnumFeature> = AnyPublisher<ApplicationEnumFeature<F>, Never>
+
+        public func featureChangesPublisher<F: EnumFeature>(
+            for feature: ApplicationEnumFeature<F>
+        ) -> AppEnumFeaturePublisher<F> {
+            guard let source = source(for: feature) as? ObservableFeatureSource else {
+                let empty = Empty<ApplicationEnumFeature<F>, Never>(completeImmediately: false)
+                return empty.eraseToAnyPublisher()
+            }
+            return source.futureFeatureChanges
+                .compactMap { $0 == AnyFeature(feature) ? feature : nil }
+                .eraseToAnyPublisher()
+        }
+
         public func rxFeatureChanges<F>(
             for feature: ApplicationFeature<F>
         ) -> Signal<ApplicationFeature<F>, Never> {
