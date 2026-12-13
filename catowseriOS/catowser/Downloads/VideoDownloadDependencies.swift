@@ -24,8 +24,7 @@ enum VideoDownloadDependencies {
     diskSpace: diskSpaceProvider
   )
   static let saveOfflineHLSPackage: SaveOfflineHLSPackageUseCase = SaveOfflineHLSPackageUseCaseImpl(
-    store: offlinePackageStore,
-    ensureFreeSpace: ensureFreeSpace
+    store: offlinePackageStore
   )
   static let deleteOfflineHLSPackage: DeleteOfflineHLSPackageUseCase = DeleteOfflineHLSPackageUseCaseImpl(
     store: offlinePackageStore

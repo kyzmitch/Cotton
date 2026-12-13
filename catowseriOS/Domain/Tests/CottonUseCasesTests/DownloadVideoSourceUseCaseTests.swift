@@ -4,6 +4,13 @@ import Foundation
 import Testing
 @testable import CottonUseCases
 
+private func testURL(_ string: String, file: StaticString = #file, line: UInt = #line) -> URL {
+  guard let url = URL(string: string) else {
+    fatalError("Invalid test URL: \(string)", file: file, line: line)
+  }
+  return url
+}
+
 @Suite
 struct DownloadVideoSourceUseCaseTests {
   private struct FixedDiskSpace: DiskSpaceProviding {
@@ -13,7 +20,7 @@ struct DownloadVideoSourceUseCaseTests {
 
   private func source(kind: DetectedVideoSource.Kind) -> DetectedVideoSource {
     DetectedVideoSource(
-      url: URL(string: "https://cdn.example/a.mp4")!,
+      url: testURL("https://cdn.example/a.mp4"),
       kind: kind,
       pageURL: URL(string: "https://example.com/watch"),
       via: ["dom"]
@@ -47,7 +54,7 @@ struct DownloadVideoSourceUseCaseTests {
       ensureFreeSpace: EnsureFreeSpaceUseCaseImpl(diskSpace: FixedDiskSpace())
     )
     let hlsSource = DetectedVideoSource(
-      url: URL(string: "https://cdn.example/vod.m3u8")!,
+      url: testURL("https://cdn.example/vod.m3u8"),
       kind: .hls,
       pageURL: URL(string: "https://example.com/watch"),
       via: ["dom"],

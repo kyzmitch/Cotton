@@ -41,16 +41,13 @@ public struct OfflineHLSPackagePersistenceConfiguration {
 
 public final class SaveOfflineHLSPackageUseCaseImpl: SaveOfflineHLSPackageUseCase, @unchecked Sendable {
   private let store: OfflineHLSPackageStoring
-  private let ensureFreeSpace: EnsureFreeSpaceUseCase
   private let configuration: OfflineHLSPackagePersistenceConfiguration
 
   public init(
     store: OfflineHLSPackageStoring,
-    ensureFreeSpace: EnsureFreeSpaceUseCase,
     configuration: OfflineHLSPackagePersistenceConfiguration = OfflineHLSPackagePersistenceConfiguration()
   ) {
     self.store = store
-    self.ensureFreeSpace = ensureFreeSpace
     self.configuration = configuration
   }
 
@@ -75,7 +72,6 @@ public final class SaveOfflineHLSPackageUseCaseImpl: SaveOfflineHLSPackageUseCas
     )
 
     do {
-      try ensureFreeSpace.execute(requiredBytes: sizeBytes)
       try HLSOfflinePackageFileOperations.setExcludedFromBackup(at: resolvedURL)
       let record = OfflineHLSPackageRecord(
         relativePath: relativePath,
