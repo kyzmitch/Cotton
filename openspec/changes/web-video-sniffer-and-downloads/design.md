@@ -136,7 +136,7 @@ Keep the stable `<host>_<md5(description)>` stem (re-downloading the same source
 - **A (this change): Apple-native** — `AVAssetDownloadURLSession` (background capable, handles TS/fMP4, audio renditions, AES-128) with cookies (`AVURLAssetHTTPCookiesKey`) and `User-Agent` (`AVURLAssetHTTPUserAgentKey`, iOS 16+) as `AVURLAsset` options, the variant chosen per Decision 13 passed as `AVAssetVariantQualifier(variant:)` in an `AVAssetDownloadConfiguration` (iOS 15+), then `AVAssetExportSession` passthrough to `.mp4`/`.mov` for sharing. Minimal code, public API. There is no public option for `Referer` (see Open Question 1).
 - **B (deferred fallback): manual** — own playlist parser, segment downloader with the Decision 6 headers (including `Referer`), AES-128, and TS → MP4 with mux.js in a `JSContext`. Not part of this change; the plan, the menu setting that enables it, and the seam this change leaves for it are in Decision 16.
 
-**Validation spike (task 9.1):** with an unprotected VOD HLS fixture and one real public stream, A is checked against six criteria (Open Question 1): (1) request context (cookies, `User-Agent`; `Referer` is recorded but expected to fail), (2) an exported file that plays in `AVPlayer` and the Files app, (3) progress, (4) exactly the variant chosen in the picker, (5) a separate audio rendition, (6) export time and peak disk use. Failures of 2 to 5 block HLS from shipping until fixed (or until the owner pulls B forward); gaps in criterion 1 become documented limitations of A and the motivation for B. The full plan (fixtures, how each criterion is checked, the `Referer` caveat, and the decision rule) is in Open Question 1; its result is recorded as a "Spike result" table at the end of this decision. Either way: reject live (`!EXT-X-ENDLIST`), `SAMPLE-AES`, and key URIs using `skd://` with a clear error. Separate audio renditions are handled by A natively through the default media selection.
+**Validation spike (task 9.1):** with an unprotected VOD HLS fixture and one real public stream, A is checked against six criteria (Open Question 1): (1) request context (cookies, `User-Agent`; `Referer` is recorded but expected to fail), (2) an exported file that plays in `AVPlayer` and the Files app, (3) progress, (4) exactly the variant chosen in the picker, (5) a separate audio rendition, (6) export time and peak disk use. Failures of 2 to 5 block HLS from shipping until fixed (or until the owner pulls B forward); gaps in criterion 1 become documented limitations of A and the motivation for B. The full plan (fixtures, how each criterion is checked, the `Referer` caveat, and the decision rule) is in [`spike-hls-strategy-a.md`](spike-hls-strategy-a.md) (Open Question 1); its result is recorded as a "Spike result" table at the end of this decision. Either way: reject live (`!EXT-X-ENDLIST`), `SAMPLE-AES`, and key URIs using `skd://` with a clear error. Separate audio renditions are handled by A natively through the default media selection.
 
 **Shape of A in code.** `AppleHLSDownloadStrategy` implements `VideoDownloadStrategy` (Decision 5) and is the only place that imports AVFoundation download types. It owns one `AVAssetDownloadURLSession`, which requires a background `URLSessionConfiguration` and a delegate; per download it creates an `AVURLAsset` with the cookie and `User-Agent` options, lists variants for the picker, starts the task with an `AVAssetDownloadConfiguration` carrying the chosen variant, forwards delegate progress to the row, and then runs the export step. Tasks left over from a previous launch are cancelled and their packages deleted when the session is created, because resuming across relaunch is a non-goal. Neither the picker, the row, nor the use case sees an AVFoundation type: they use `VideoQualityOption`, `DownloadState`, and the strategy protocol, which is what keeps B addable later.
 
@@ -331,49 +331,25 @@ The reserve is one constant (`DiskSpacePolicy.reserveBytes`, initial value 100 M
 4. Rollback: flip the flag off (script not injected, UI hidden). The old code path is not retained.
 5. The User-Agent setting is independent of the flag. After the update, existing users get "Safari (this device)" instead of the WebKit default; choosing "WebKit default" restores the old string.
 
+## Resolved decisions (former open questions)
+
+Decided by the owner on 2026-12-13; the rationale is in the decision named in each item.
+
+- **HLS engine: strategy A now, B deferred.** Build **A** (Apple-native) in this change and plan **B** (manual) as an opt-in fallback, enabled from the app menu, in a follow-up change. The spike no longer chooses between them; it only validates A (still open, Open Question 1). See Decisions 8 and 16.
+- **Quality choice: a picker plus two settings.** A quality picker right after tapping Download, plus a default quality (Highest or Lowest) and a "Choose quality for each download" toggle in a new "Downloads" section of the app menu. See Decision 13; requirements in the `video-download` spec ("Video quality selection" and "Download settings in the app menu").
+- **Deny-list: user-visible.** Hosts: `youtube.com`, `youtu.be`, `youtube-nocookie.com`, `googlevideo.com` (shown as "YouTube") and `music.apple.com` ("Apple Music"), matched against the page, frame, and source hosts. See Decision 14.
+- **User-Agent: in this change, as an app-menu setting with popular browser presets.** The default, "Safari (this device)", only sets `applicationNameForUserAgent`. See Decision 15; requirements in the `web-view-user-agent` spec.
+
 ## Open Questions
 
-Each item states what is undecided, why it matters, and how and when it gets decided. Items 1 (the engine choice), 2, 3, and 5 were decided by the owner on 2026-12-13 and stay here for traceability; item 1 keeps one open part, the validation spike of strategy A.
+Each item states what is undecided, why it matters, and how and when it gets decided. Questions the owner has already answered are listed under "Resolved decisions" above.
 
-### 1. HLS strategy — decided (owner, 2026-12-13): A now, B deferred; A's validation spike is open
-The question was: strategy A (Apple-native) or B (manual), decided by a spike? Decision: build **A** in this change and plan **B** as an opt-in fallback, enabled from the app menu, in a follow-up change (Decision 16). The spike stays, but its job changed from choosing an engine to validating A and recording its limits.
+### 1. Does HLS strategy A hold up? — open, decided by spike 9.1
+Strategy A is the HLS engine of this change (Decision 8); what is undecided is whether it passes six criteria on a real device (request context, a playable single file, progress, the chosen variant, a separate audio rendition, and disk cost) and which limits it has. A failed blocker criterion keeps HLS rows disabled; a gap in `Referer` handling is a documented limitation and the main input for scheduling strategy B (Decision 16).
 
-**What "spike 9.1" is.** It is **task 9.1 in `tasks.md`** (section 9 "HLS download", first item): a time-boxed experiment of at most two working days whose output is evidence, not shipping code. It has not been run. Tasks 9.3–9.7 build on its findings, so it can run at any time before 9.3 starts; the other task groups do not wait for it.
+The plan, criteria, decision rule, recommended tooling, and the place where the result is recorded are in [`spike-hls-strategy-a.md`](spike-hls-strategy-a.md) (task 9.1). Until the spike is run, the "Spike result" line in Decision 8 stays as it is.
 
-**Why it still matters.** A is a small amount of Apple API code, but it is a black box that fetches everything itself. If the export is refused, the chosen variant is ignored, or cookies are not sent, that must be known before the strategy is built around it, and any limit it has becomes the documented reason to schedule B. The spike no longer builds or prototypes B (a playlist parser, a segment downloader, AES-128 decryption, and a TS-to-MP4 transmuxer); that work waits for the follow-up change.
-
-**Setup.**
-- Fixtures generated with `ffmpeg` on the developer Mac (a tool, not shipped): a 60-second VOD with 360p, 720p, and 1080p variants in two packagings (MPEG-TS and fMP4), an AES-128-encrypted copy, and a copy with a separate audio rendition (`#EXT-X-MEDIA:TYPE=AUDIO`).
-- A small local HTTP server that serves the fixtures, logs the headers of every request, and has paths that answer 403 unless a given cookie, `Referer`, or `User-Agent` is present.
-- One public stream with several variants and no authentication from Apple's HLS examples (for example the "bipbop" advanced streams).
-- A real iPhone on the minimum supported iOS (16) and on the current iOS. Older reports say `AVAssetDownloadURLSession` fails in the Simulator (error −12780), while Apple's current HLSCatalog sample says it runs on simulators with iOS 18 or later. The spike records which is true, because that decides whether strategy A can be tested in CI.
-
-**Criteria and how each is checked.**
-
-| # | Criterion | How A is set up | Passes when |
-|---|---|---|---|
-| 1 | Request context | Cookies via `AVURLAssetHTTPCookiesKey`; UA via `AVURLAssetHTTPUserAgentKey` (iOS 16+) | The server log shows the cookie and UA on the master playlist, media playlists, segments, and key requests; the `Referer`-gated path is recorded as pass or fail |
-| 2 | Playable single file | `AVAssetDownloadTask` produces a `.movpkg`; `AVAssetExportSession` passthrough writes `.mp4` (`.mov` if `.mp4` is refused) | The file plays in `AVPlayer` and in the Files app for TS, fMP4, and AES-128 |
-| 3 | Progress | `task.progress`, or the `didLoad … timeRangeExpectedToLoad` delegate callback | Progress rises monotonically and reaches 100% |
-| 4 | Chosen quality (Decision 13) | `AVAssetVariantQualifier(variant:)` with one of `AVURLAsset.variants` | The exported video track has the chosen variant's resolution, for both the highest and the lowest variant |
-| 5 | Separate audio | Default media selection | The exported file has an audio track |
-| 6 | Cost | — | Export time and peak disk use (the `.movpkg` and the `.mp4` exist side by side) for the 1080p fixture are recorded; the peak divided by the exported file size becomes the HLS peak factor of the free-space check (Decision 17) |
-
-**The `Referer` caveat.** There is no public `AVURLAsset` option for `Referer`. The undocumented `AVURLAssetHTTPHeaderFieldsKey` is excluded: it is not public API (an App Store review risk), and its behaviour on segment and key requests is undocumented. A custom-scheme `AVAssetResourceLoaderDelegate` sees playlists and keys but not segments, so it does not solve the problem either. Criterion 1 is therefore expected to fail for `Referer`-gated CDNs.
-
-**Decision rule.**
-- Criteria 2, 3, 4, and 5 are blockers. If A fails one of them, HLS rows stay disabled with a "not supported yet" reason until the cause is fixed, or until the owner pulls B forward from Decision 16.
-- Criterion 1 gaps are limitations, not blockers. A pass for cookies and the UA is expected. A failure for `Referer` is documented, shown to the user as a specific failure message (task 9.7), and counted in the manual matrix (task 12.1); it is the main input for scheduling B. If cookies or the UA also fail, the owner decides whether HLS ships with that limitation or waits for B.
-
-**Recording the result.** Replace the "Spike result" line at the end of Decision 8 with a table (criterion, result, and evidence: device, iOS version, fixture, log excerpt); record which pre-flight signals for live and protected streams were reliable (task 9.5) and whether the Simulator runs HLS downloads; tick task 9.1; copy every limitation into the "Why B exists" list of Decision 16. Where the HLS code lives is task 9.2: it needs `@available` annotations in `CottonNetworking` (iOS 15 for `AVAssetDownloadConfiguration`, iOS 16 for `AVURLAssetHTTPUserAgentKey`), or the `Base` package platform raised from iOS 13 to the app's minimum, iOS 16.
-
-### 2. Quality choice — decided (owner, 2026-12-13)
-The question was: highest variant by default, or a minimal picker? Decision: a picker right after tapping Download, plus a default quality (Highest or Lowest) and a "Choose quality for each download" toggle in a new "Downloads" section of the app menu. Details in Decision 13; requirements in the `video-download` spec ("Video quality selection" and "Download settings in the app menu").
-
-### 3. Deny-list contents and visibility — decided (owner, 2026-12-13)
-The question was: silent or user-visible? Decision: user-visible. Hosts: `youtube.com`, `youtu.be`, `youtube-nocookie.com`, `googlevideo.com` (shown as "YouTube") and `music.apple.com` ("Apple Music"), matched against the page, frame, and source hosts. Details in Decision 14.
-
-### 4. How much to invest in MSE capture next — open, decided from the manual matrix
+### 2. How much to invest in MSE capture next — open, decided from the manual matrix
 **What.** Whether the follow-up change for Decision 9 ("Capture this video": hooking `MediaSource`/`SourceBuffer` and copying segments to native) starts right after this change or is parked.
 
 **Why.** On pages that play through MSE with their own segment loading (X/Twitter, Facebook, and DASH players such as dash.js or Shaka), v1 can only show a disabled row.
@@ -381,6 +357,3 @@ The question was: silent or user-visible? Decision: user-visible. Hosts: `youtub
 **How.** In the manual matrix (tasks 12.1 and 12.2), record for each page whether its main video was downloadable, `blob:`-only, or protected, and whether the site matters to Cotton's users. Pages that play through hls.js also show a `blob:` source on the element, but hls.js fetches its `.m3u8` with XHR or `fetch`, which channel C reports, so they are downloadable as HLS. Record them separately so they do not inflate the MSE count.
 
 **Proposed rule.** Start the follow-up if `blob:`-only pages make up at least a third of the non-protected pages in the matrix, or if one of them is a site the owner considers essential; otherwise park it.
-
-### 5. User-Agent — decided (owner, 2026-12-13)
-The question was: align the web view's UA with Safari in a separate change? Decision: in this change, as an app-menu setting with popular browser presets. The default, "Safari (this device)", only sets `applicationNameForUserAgent`. Details in Decision 15; requirements in the `web-view-user-agent` spec.
