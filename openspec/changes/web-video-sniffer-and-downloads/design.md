@@ -19,7 +19,7 @@ Other facts that shape the design:
 
 - The `BaseJSHandler` / `InstagramHandler` instances are created once in `JSPluginsBuilder` and shared by every web view, so tab identity must come from `WKScriptMessage.webView` / `frameInfo`, not from the handler.
 - `WKWebView` does not expose subresource requests to native code (`decidePolicyFor` only sees navigations; `WKURLSchemeHandler` cannot take over `http(s)`). Browser extensions use `webRequest`; WKWebView apps must therefore observe requests **from inside the page**.
-- iPhone WKWebView has no `MediaSource`; since iOS 17.1 it has `ManagedMediaSource` (hls.js ≥ 1.5 uses it and sets `disableRemotePlayback` so that it can open). Pre-17.1 iPhones play HLS natively, so `video.currentSrc` is the `.m3u8` URL. The app deployment target is iOS 16/17, so both worlds exist.
+- iPhone WKWebView has no `MediaSource`; since iOS 17.1 it has `ManagedMediaSource` (hls.js ≥ 1.5 uses it and sets `disableRemotePlayback` so that it can open). The **Cotton app** minimum is **iOS 17** (`Cotton` target `IPHONEOS_DEPLOYMENT_TARGET` 17.0; `Presentation` package `.iOS(.v17)`). On app-supported devices, pages may use native HLS (`video.currentSrc` is the `.m3u8`) or, on iOS 17.1+, MSE via `ManagedMediaSource`.
 - No custom `User-Agent` is set on the web view today, so pages receive WebKit's in-app string (`… (KHTML, like Gecko) Mobile/15E148`, with no `Version/` or `Safari/` token), which sites can tell apart from Safari. Decision 15 adds a setting for it; whatever the setting resolves to, the UA the page sees is the UA native downloads must send.
 - Cotton's `LICENSE` is BSD-style (source and binary redistribution with conditions); the app ships on the App Store. GPL-3.0 code cannot be incorporated.
 
@@ -153,14 +153,14 @@ Keep the stable `<host>_<md5(description)>` stem (re-downloading the same source
 | 5 | Separate audio | **Pass** — vod-separate-audio 1280×720 + audio track |
 | 6 | Cost | **~1.0×** — peak ≈ `.movpkg` size only (e.g. 11 243 520 B Highest) |
 
-Simulator HLS downloads: **not verified**. Gaps (AES-128, iOS 16 min device, Referer gate): [`spike-hls-strategy-a.md`](spike-hls-strategy-a.md) Gaps table.
+Simulator HLS downloads: **not verified**. Gaps (AES-128, iOS 17 min device on app, Referer gate): [`spike-hls-strategy-a.md`](spike-hls-strategy-a.md) Gaps table.
 
 **Task 9.2 decision (owner, 2026-12-13): Option B — raise Base to iOS 16** (alternative A/C retained for history below).
 
 | Option | Summary | Trade-offs |
 |---|---|---|
 | **A — `@available(iOS 16, *)` in `CottonNetworking`** | Add `AppleHLSDownloadStrategy.swift` in Base with the whole type gated; register from `DownloadVideoSourceUseCase` under `if #available(iOS 16, *)` | Keeps Base package floor **iOS 13**; availability guards at call sites. **Not chosen.** |
-| **B — Raise Base package to iOS 16** (chosen) | `Base/Package.swift` and **Domain** (depends on Base) set to `.iOS(.v16)`; `AppleHLSDownloadStrategy` in `CottonNetworking` without `@available` on the type; HLS registered from `DownloadVideoSourceUseCase` for `.hls` | Matches app deployment (**16+**); no HLS availability guards; abandons iOS 13–15 for the Base/Domain SPM graph (app-only target today). macOS floor in Base stays **10.15**; cross-platform `@available(…, iOS 13, …)` on RestKit/Combine APIs left as-is (macOS still below iOS 16). Trivial iOS 13 runtime branches removed where dead (`Downloadable.fileName` MD5 path, `LocalFeatureSource` subject sends). |
+| **B — Raise Base package to iOS 16** (chosen) | `Base/Package.swift` and **Domain** (depends on Base) set to `.iOS(.v16)`; `AppleHLSDownloadStrategy` in `CottonNetworking` without `@available` on the type; HLS registered from `DownloadVideoSourceUseCase` for `.hls` | App ships **iOS 17+**; Base/Domain SPM floor **iOS 16** is below the app target (fine for shared packages). No HLS availability guards at the strategy boundary. macOS floor in Base stays **10.15**; cross-platform `@available(…, iOS 13, …)` on RestKit/Combine APIs left as-is. Trivial iOS 13 runtime branches removed where dead (`Downloadable.fileName` MD5 path, `LocalFeatureSource` subject sends). |
 | **C — HLS strategy in Domain** | Implement in Domain, not CottonNetworking | Contradicts Decision 8 shape. **Not chosen.** |
 
 **Placement (9.2 done):** `AppleHLSDownloadStrategy.swift` lives under `catowseriOS/Base/Sources/CottonNetworking/`; `DownloadVideoSourceUseCaseImpl` routes `.hls` to it (stub until task **9.3** implements `AVAssetDownloadURLSession`).

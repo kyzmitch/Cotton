@@ -17,7 +17,7 @@ Strategy A downloads HLS with Apple's `AVAssetDownloadURLSession`. The spike ask
 - Fixtures generated with `ffmpeg` on the developer Mac (a tool, not shipped; `brew install ffmpeg`): a **smoke fixture**, which is the simplest possible stream (10 seconds, one rendition, MPEG-TS, unencrypted) and is what "the smoke fixture" means below, and the full set: a 60-second VOD with 360p, 720p, and 1080p variants in two packagings (MPEG-TS and fMP4), an AES-128-encrypted copy (`-hls_key_info_file`), and a copy with a separate audio rendition (`#EXT-X-MEDIA:TYPE=AUDIO`).
 - A small local HTTP server that serves the fixtures, logs method, path, `Cookie`, `Referer`, `User-Agent`, and `Range` of every request, and has paths that answer 403 unless a given cookie, `Referer`, or `User-Agent` is present. It must support `Range` requests (AVFoundation uses them); `python3` is installed, but the stdlib `http.server` handler has no `Range` support, so the script needs a small handler for it.
 - One public stream with several variants and no authentication from Apple's HLS examples (for example the "bipbop" advanced streams).
-- A real iPhone on the minimum supported iOS (16) and on the current iOS. Older reports say `AVAssetDownloadURLSession` fails in the Simulator (error −12780), while Apple's current HLSCatalog sample says it runs on simulators with iOS 18 or later. The spike records which is true, because that decides whether strategy A can be tested in CI.
+- A real iPhone on the **app** minimum supported iOS (**17**) and on the current iOS. (The spike harness used deployment target iOS 16 as throwaway; shipping Cotton is iOS 17+.) Older reports say `AVAssetDownloadURLSession` fails in the Simulator (error −12780), while Apple's current HLSCatalog sample says it runs on simulators with iOS 18 or later. The spike records which is true, because that decides whether strategy A can be tested in CI.
 - Device pitfalls: plain-HTTP loads from the Mac need an App Transport Security exception in the harness's `Info.plist` (`NSAllowsLocalNetworking`, and `NSAllowsArbitraryLoadsForMedia` if AVFoundation still refuses), the first LAN request triggers the Local Network permission prompt, and serving from the Mac's `.local` hostname rather than an IP address makes cookie domains realistic.
 
 ## Criteria and how each is checked
@@ -81,7 +81,7 @@ The same app runs in the Simulator, which answers the Simulator question with no
 - Raw evidence (device, iOS version, fixture, server-log excerpts, report output) goes in the Results section below.
 - Replace the "Spike result" line at the end of design Decision 8 with a table (criterion, result, link to the evidence), and record which pre-flight signals for live and protected streams were reliable (task 9.5) and whether the Simulator runs HLS downloads.
 - Tick task 9.1, and copy every limitation into the "Why B exists" list of Decision 16.
-- Where the HLS code lives is task 9.2: it needs `@available` annotations in `CottonNetworking` (iOS 15 for `AVAssetDownloadConfiguration`, iOS 16 for `AVURLAssetHTTPUserAgentKey`), or the `Base` package platform raised from iOS 13 to the app's minimum, iOS 16. The harness's deployment target (iOS 16) matches the second option.
+- Where the HLS code lives is task 9.2: owner chose raising `Base`/`Domain` to iOS 16 so `AppleHLSDownloadStrategy` needs no `@available` guards. The **app** minimum is iOS 17; the spike harness stayed at iOS 16 as throwaway.
 
 ## Results
 
@@ -114,7 +114,7 @@ The same app runs in the Simulator, which answers the Simulator question with no
 | Rescan disk output | Owner observed all three packages reappear after relaunch; **Rescan button log not captured** in run 9 excerpt |
 | `gate/referer` fixture | Not downloaded |
 | AES-128 (`vod-ts-aes128`) | Not downloaded |
-| Minimum iOS 16 device | Only iOS **27.2.1** tested (iPhone15,2) |
+| Minimum iOS 17 device (app) | Only iOS **27.2.1** tested (iPhone15,2); app target is 17+, not re-tested on 17.x |
 | Simulator | Not tested |
 
 ### Raw logs (runs 1–5)
