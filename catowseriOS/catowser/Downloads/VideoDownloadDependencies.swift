@@ -3,6 +3,7 @@
 //  catowser
 //
 
+import CoreBrowser
 import CottonNetworking
 import CottonUseCases
 

@@ -195,6 +195,7 @@ let package = Package(
             name: .coreBrowserLibrary,
             dependencies: [
                 .product(name: .cottonBase, package: .basePackage),
+                .product(name: .cottonNetworkingLibrary, package: .basePackage),
                 .product(name: .autoMockableKit, package: .basePackage),
                 .product(name: .cottonLogs, package: .basePackage),
                 .product(name: .mockableFramework, package: .mockableFramework),
@@ -294,6 +295,7 @@ let package = Package(
                 .target(name: .coreBrowserLibrary),
                 .target(name: .featureFlagsKit),
                 .target(name: .featureFlagsLibrary),
+                .product(name: .cottonNetworkingLibrary, package: .basePackage),
                 .product(name: .autoMockableKit, package: .basePackage)
             ]
         ),

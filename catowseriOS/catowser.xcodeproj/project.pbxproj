@@ -43,7 +43,6 @@
 		60C12BE6226750B7004FCB14 /* BrowserToolbarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60C12BE5226750B7004FCB14 /* BrowserToolbarView.swift */; };
 		60C2C8D0226DAB1700F5D869 /* TopSitesViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60C2C8CF226DAB1700F5D869 /* TopSitesViewController.swift */; };
 		60C2C8EC226F32B700F5D869 /* FileDownloadViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60C2C8EB226F32B700F5D869 /* FileDownloadViewModel.swift */; };
-		AA7D00012F60A00100DOWNLD /* WebViewDownloadContextProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA7D00102F60A00100DOWNLD /* WebViewDownloadContextProvider.swift */; };
 		AA7D00022F60A00100DOWNLD /* VideoDownloadDependencies.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA7D00202F60A00100DOWNLD /* VideoDownloadDependencies.swift */; };
 		AA7D00032F60A00100DOWNLD /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AA7D00302F60A00100DOWNLD /* PrivacyInfo.xcprivacy */; };
 		60C2C8EE2270739F00F5D869 /* DownloadButtonCellView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60C2C8ED2270739F00F5D869 /* DownloadButtonCellView.swift */; };
@@ -252,7 +251,6 @@
 		60C12BE5226750B7004FCB14 /* BrowserToolbarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserToolbarView.swift; sourceTree = "<group>"; };
 		60C2C8CF226DAB1700F5D869 /* TopSitesViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TopSitesViewController.swift; sourceTree = "<group>"; };
 		60C2C8EB226F32B700F5D869 /* FileDownloadViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileDownloadViewModel.swift; sourceTree = "<group>"; };
-		AA7D00102F60A00100DOWNLD /* WebViewDownloadContextProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebViewDownloadContextProvider.swift; sourceTree = "<group>"; };
 		AA7D00202F60A00100DOWNLD /* VideoDownloadDependencies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoDownloadDependencies.swift; sourceTree = "<group>"; };
 		AA7D00302F60A00100DOWNLD /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		60C2C8ED2270739F00F5D869 /* DownloadButtonCellView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadButtonCellView.swift; sourceTree = "<group>"; };
@@ -591,7 +589,6 @@
 				60A82C4E22549453008210D9 /* FilesGridViewController.swift */,
 				60A82C4C22549446008210D9 /* FilesGridViewController.storyboard */,
 				60C2C8EB226F32B700F5D869 /* FileDownloadViewModel.swift */,
-				AA7D00102F60A00100DOWNLD /* WebViewDownloadContextProvider.swift */,
 				AA7D00202F60A00100DOWNLD /* VideoDownloadDependencies.swift */,
 			);
 			path = Downloads;
@@ -1055,7 +1052,6 @@
 				7586A4452D0EA9FA00D981B6 /* TabPreviewsContextImpl.swift in Sources */,
 				750EDEBB2949215900212A4E /* MainBrowserViewModel.swift in Sources */,
 				60C2C8EC226F32B700F5D869 /* FileDownloadViewModel.swift in Sources */,
-				AA7D00012F60A00100DOWNLD /* WebViewDownloadContextProvider.swift in Sources */,
 				AA7D00022F60A00100DOWNLD /* VideoDownloadDependencies.swift in Sources */,
 				8A1C1C1D24850F3F0098F2F1 /* WebViewController+SiteNavigationDelegate.swift in Sources */,
 				8AB9BE1B28FF0CE7002063C2 /* CAGradientLayer+CatowserExtension.swift in Sources */,

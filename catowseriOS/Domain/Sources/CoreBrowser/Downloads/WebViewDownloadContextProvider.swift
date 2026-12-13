@@ -1,22 +1,25 @@
 //
 //  WebViewDownloadContextProvider.swift
-//  catowser
+//  CoreBrowser
 //
 
 import CottonNetworking
+import Foundation
 import WebKit
 
 @MainActor
-final class WebViewDownloadContextProvider: DownloadContextProviding {
-  weak var webView: WKWebView?
+public final class WebViewDownloadContextProvider: DownloadContextProviding {
+  public weak var webView: WKWebView?
   private var cachedUserAgent: String?
 
-  func attach(webView: WKWebView?) {
+  public init() {}
+
+  public func attach(webView: WKWebView?) {
     self.webView = webView
     cachedUserAgent = nil
   }
 
-  func requestHeaders(forMediaURL mediaURL: URL, pageURL: URL?) async -> [String: String] {
+  public func requestHeaders(forMediaURL mediaURL: URL, pageURL: URL?) async -> [String: String] {
     guard let webView else { return [:] }
     var headers: [String: String] = [:]
     if let pageURL {
@@ -39,17 +42,9 @@ final class WebViewDownloadContextProvider: DownloadContextProviding {
     if let cachedUserAgent {
       return cachedUserAgent
     }
-    let value = await evaluateUserAgent(in: webView)
+    let value = await webView.evaluateNavigatorUserAgent()
     cachedUserAgent = value
     return value
-  }
-
-  private func evaluateUserAgent(in webView: WKWebView) async -> String? {
-    await withCheckedContinuation { continuation in
-      webView.evaluateJavaScript("navigator.userAgent") { result, _ in
-        continuation.resume(returning: result as? String)
-      }
-    }
   }
 
   private func cookieHeader(for mediaURL: URL, webView: WKWebView) async -> String? {
