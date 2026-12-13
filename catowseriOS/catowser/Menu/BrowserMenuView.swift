@@ -50,6 +50,9 @@ struct BrowserMenuView: View {
                     NavigationLink(value: CottonMenuItem.defaultTabContent) {
                         MenuStatefullLabel(.tabContentTxt, model.tabContentRowValue.description)
                     }
+                    NavigationLink(value: CottonMenuItem.userAgent) {
+                        MenuStatefullLabel(.userAgentTxt, model.userAgentRowValue.description)
+                    }
                 }
                 Section(header: Text(LocalizedStringKey(.searchSectionTtl))) {
                     NavigationLink(value: CottonMenuItem.webAutocompletionSource) {
@@ -110,6 +113,11 @@ struct BrowserMenuView: View {
                     BaseMenuView<ObservingApiType>(viewModel: .init(model.observingApiRowValue) { selected in
                         showingAppRestartAlert.toggle()
                         model.setObservingApi(selected)
+                        path = []
+                    })
+                case .userAgent:
+                    WebUserAgentMenuView(viewModel: .init(model.userAgentRowValue) { selected in
+                        model.setUserAgent(selected)
                         path = []
                     })
                 }

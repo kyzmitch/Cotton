@@ -50,6 +50,16 @@
 "ttl_web_search_auto_complete_source" = "Поставщик авто дополения вэб поиска";
 "ttl_app_ui_framework_type" = "UI фреймворк";
 "ttl_app_observing_method" = "тип Observing API";
+"ttl_user_agent_menu_row" = "User-Agent";
+"ttl_user_agent_menu" = "User-Agent";
+"txt_user_agent_safari_device" = "Safari (это устройство)";
+"txt_user_agent_webkit_default" = "WebKit по умолчанию";
+"txt_user_agent_safari_desktop" = "Safari, десктопные сайты";
+"txt_user_agent_chrome_android" = "Chrome на Android";
+"txt_user_agent_chrome_windows" = "Chrome в Windows";
+"txt_user_agent_edge_windows" = "Edge в Windows";
+"txt_user_agent_firefox_windows" = "Firefox в Windows";
+"txt_user_agent_compat_note" = "Чужие идентичности браузера могут сломать сайты: Cotton всё равно использует WebKit.";
 
 "txt_app_async_api_reactive" = "Reactive";
 "txt_app_async_api_combine" = "Combine";

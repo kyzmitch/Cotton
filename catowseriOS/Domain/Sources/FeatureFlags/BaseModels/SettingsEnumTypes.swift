@@ -11,6 +11,12 @@ import CoreBrowser
 import FeatureFlagsKit
 import CottonTabs
 
+extension WebUserAgent: EnumDefaultValueSupportable {
+    public var defaultValue: WebUserAgent {
+        .safariThisDevice
+    }
+}
+
 extension WebAutoCompletionSource: EnumDefaultValueSupportable {
     public var defaultValue: WebAutoCompletionSource {
         // Google doesn't work for now due to API response changes or something else

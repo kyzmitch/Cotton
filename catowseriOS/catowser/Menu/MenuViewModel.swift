@@ -37,6 +37,7 @@ final class MenuViewModel: ObservableObject {
         let asyncApiRowValue: AsyncApiType
         let uiFrameworkRowValue: UIFrameworkType
         let observingApiRowValue: ObservingApiType
+        let userAgentRowValue: WebUserAgent
     }
 
     // MARK: - global settings
@@ -53,6 +54,7 @@ final class MenuViewModel: ObservableObject {
     @Published var asyncApiRowValue: AsyncApiType = .asyncAwait
     @Published var uiFrameworkRowValue: UIFrameworkType = .uiKit
     @Published var observingApiRowValue: ObservingApiType = .observerDesignPattern
+    @Published var userAgentRowValue: WebUserAgent = .safariThisDevice
 
     // MARK: - specific tab settings
 
@@ -206,6 +208,13 @@ final class MenuViewModel: ObservableObject {
         observingApiRowValue = selected
     }
 
+    func setUserAgent(_ selected: WebUserAgent) {
+        Task {
+            await FeatureManager.shared.setFeature(.webUserAgent, value: selected)
+        }
+        userAgentRowValue = selected
+    }
+
     func load() async {
         async let tabValue = FeatureManager.shared.tabDefaultContentValue()
         async let webValue = FeatureManager.shared.webSearchAutoCompleteValue()
@@ -213,6 +222,7 @@ final class MenuViewModel: ObservableObject {
         async let asyncValue = FeatureManager.shared.appAsyncApiTypeValue()
         async let uiValue = FeatureManager.shared.appUIFrameworkValue()
         async let observingValue = FeatureManager.shared.observingApiTypeValue()
+        async let userAgentValue = FeatureManager.shared.webUserAgentValue()
 
         let state = await State(
             tabContentRowValue: tabValue,
@@ -220,7 +230,8 @@ final class MenuViewModel: ObservableObject {
             tabAddPositionRowValue: addValue,
             asyncApiRowValue: asyncValue,
             uiFrameworkRowValue: uiValue,
-            observingApiRowValue: observingValue
+            observingApiRowValue: observingValue,
+            userAgentRowValue: userAgentValue
         )
         tabContentRowValue = state.tabContentRowValue
         webAutocompleteRowValue = state.webAutocompleteRowValue
@@ -228,6 +239,7 @@ final class MenuViewModel: ObservableObject {
         asyncApiRowValue = state.asyncApiRowValue
         uiFrameworkRowValue = state.uiFrameworkRowValue
         observingApiRowValue = state.observingApiRowValue
+        userAgentRowValue = state.userAgentRowValue
     }
 }
 
