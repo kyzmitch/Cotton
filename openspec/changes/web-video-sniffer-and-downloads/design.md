@@ -32,7 +32,7 @@ All licences below were verified on 2026-12-07 with the GitHub API (`gh api repo
 | [xifangczy/cat-catch](https://github.com/xifangczy/cat-catch) | **GPL-3.0** | Most complete sniffer extension (main-world hooks for `fetch`, XHR, `JSON.parse`, `Worker`, `MediaSource`/`SourceBuffer`) | **Behavioural reference only. Do not copy code** (licence) |
 | [aeroxy/blob-downloader](https://github.com/aeroxy/blob-downloader) | MIT | MAIN-world hook of `URL.createObjectURL`, `MediaSource.addSourceBuffer`, `SourceBuffer.appendBuffer`; documents the pitfalls (copy segments, append order ≠ timeline, init segment, memory caps) | Reference for the deferred MSE phase; code may be adapted with attribution |
 | [puemos/hls-downloader](https://github.com/puemos/hls-downloader) | MIT | TS extension: detects m3u8 via `webRequest`, downloads/assembles segments | Reference for HLS download logic (its detection layer does not apply to WKWebView) |
-| [videojs/mux.js](https://github.com/videojs/mux.js) | Apache-2.0 | Pure-JS MPEG-TS → fragmented MP4 transmuxer, no DOM | Candidate for TS → MP4 in `JavaScriptCore` (`JSContext`) if HLS strategy B is chosen |
+| [videojs/mux.js](https://github.com/videojs/mux.js) | Apache-2.0 | Pure-JS MPEG-TS → fragmented MP4 transmuxer, no DOM | Candidate for TS → MP4 in `JavaScriptCore` (`JSContext`) in the deferred HLS strategy B (Decision 16); not used by this change |
 | [videojs/m3u8-parser](https://github.com/videojs/m3u8-parser) | Apache-2.0 (GitHub: `NOASSERTION`; `LICENSE` text is Apache-2.0) | HLS playlist parser | Not needed if parsing is done natively in Swift; usable in JS if variant labels are wanted at detection time |
 | video-dev/hls.js | Apache-2.0 (GitHub: `NOASSERTION`; `LICENSE` text is Apache-2.0) | HLS player (uses `ManagedMediaSource` on iOS ≥ 17.1) | Not bundled; explains why blob URLs appear on iOS 17.1+ |
 | [ezwebtools/flowpick](https://github.com/ezwebtools/flowpick), [jfxia/VideoFetch](https://github.com/jfxia/VideoFetch) | MIT (both) | Newer sniffer extensions describing the same four channels (network, fetch/XHR hooks, JSON bodies, resource timing) | Confirms the channel set. **No code reuse:** flowpick's MSE hook is commented as modelled on cat-catch's `catch.js` (GPL-3.0), so its MIT label may not cleanly cover that code |
@@ -51,6 +51,7 @@ Conclusion: there is no drop-in, permissively licensed "download videos" JS bund
 - Download progressive files with the page's request context, correct name/extension; download VOD HLS into a single playable file.
 - Make every part testable: pure JS logic with `node --test`; injected script behaviour with real WebKit in Swift Testing.
 - Let the user pick the HLS quality for each download or rely on a saved default (Decision 13), explain why a site is not downloadable (Decision 14), and choose which browser identity (User-Agent) sites see (Decision 15).
+- Never start a download that cannot fit: check the free space before every download and, when it is not enough, tell the user how much to free (Decision 17).
 
 **Non-Goals:**
 - DRM-protected content (FairPlay/Widevine/PlayReady, `SAMPLE-AES`), live HLS, circumventing access controls.
@@ -101,7 +102,7 @@ JS de-duplicates by absolute URL, batches with a 250 ms debounce, and caps 50 so
 ### 5. Native model, aggregation, strategy
 - `DetectedVideoSource` replaces `HTMLVideoTag` (`url`, `kind`, `mimeType`, `posterURL`, `title`, `pageURL`, `via`). `TagsSiteDataSource.htmlVideos` becomes `.videoSources`. `HTMLVideoTag` and `HTMLVideoTagsContainer` are replaced by an `Element` extension that produces `DetectedVideoSource` (Decision 5b); `HTMLContentMessage` is kept (fixed to carry a base URI) and SwiftSoup stays.
 - Because handlers are shared, `BaseJSHandler` resolves the owning tab from `message.webView` and passes it with the batch; aggregation (merge by URL, union of `via`) is per web view and reset on main-frame navigation (`didCommit`) — the UI lists only the selected tab's sources.
-- Download dispatch follows the repo's Strategy rule (`switch` on `kind` with non-trivial arms): a `VideoDownloadStrategy` protocol with `ProgressiveDownloadStrategy` and `HLSDownloadStrategy`, selected by a `DownloadVideoSourceUseCase` (use cases may compose; the graph stays acyclic).
+- Download dispatch follows the repo's Strategy rule (`switch` on `kind` with non-trivial arms): a `VideoDownloadStrategy` protocol with `ProgressiveDownloadStrategy` and `AppleHLSDownloadStrategy` (Decision 8; a manual HLS strategy can be registered next to it later, Decision 16), selected by a `DownloadVideoSourceUseCase` (use cases may compose; the graph stays acyclic).
 
 ### 5b. Static markup channel: SwiftSoup, with corrected usage
 **SwiftSoup can extract `<video>` URLs.** It was probed on the pinned version (2.4.3) with the current extraction logic versus corrected logic over nine realistic markups (shown as eight rows; the two "nothing to extract" cases are merged):
@@ -129,12 +130,17 @@ Root causes, all in how the library is called, not in the library: (a) `Node.att
 ### 7. File naming
 Keep the stable `<host>_<md5(description)>` stem (re-downloading the same source finds the file). Add an optional `fileExtension` to `Downloadable` (default `nil` ⇒ today's behaviour, so existing Instagram files are still found): order of precedence `Content-Disposition` filename → URL path extension → MIME map → kind default (`mp4`). Without an extension the Files app and share sheet cannot treat the file as video — the same fix is cheap and visible.
 
-### 8. HLS download: spike decides between two strategies
-- **A (preferred): Apple-native** — `AVAssetDownloadURLSession` (background capable, handles TS/fMP4, audio renditions, AES-128) with cookies (`AVURLAssetHTTPCookiesKey`) and `User-Agent` (`AVURLAssetHTTPUserAgentKey`, iOS 16+) as `AVURLAsset` options, the variant chosen per Decision 13 passed as `AVAssetVariantQualifier(variant:)` in an `AVAssetDownloadConfiguration` (iOS 15+), then `AVAssetExportSession` passthrough to `.mp4`/`.mov` for sharing. Minimal code, public API. There is no public option for `Referer` (see Open Question 1).
-- **B (fallback): manual** — native Swift playlist parser (master → the variant chosen per Decision 13; media → segments, `EXT-X-MAP`, `EXT-X-BYTERANGE`, `EXT-X-KEY METHOD=AES-128`), bounded-concurrency `URLSession` segment download with the Decision 6 headers, AES-128 via CryptoKit/CommonCrypto, assembly: fMP4 = init + segments concatenated; TS = transmux with **mux.js in a `JSContext`** (no WebView needed), keeping the Apache-2.0 notice.
-**Spike exit criteria (task 9.1):** with an unprotected VOD HLS fixture and one real public stream, A must (1) pass cookies/`Referer`, (2) export a file that plays in `AVPlayer` and the Files app, (3) report progress, (4) download exactly the variant chosen in the picker. If any fails, implement B. The full spike plan (fixtures, how each criterion is checked, the `Referer` caveat, and the decision rule) is in Open Question 1; its result is recorded as a "Spike result" table at the end of this decision. Either way: reject live (`!EXT-X-ENDLIST`), `SAMPLE-AES`, and key URIs using `skd://` with a clear error. Separate audio renditions are handled by A natively; in B they are downloaded and muxed with `AVMutableComposition` (passthrough) or the stream is reported as unsupported in v1.
+### 8. HLS download: Apple-native engine now, manual engine deferred
+**Decision (owner, 2026-12-13):** this change implements **strategy A** (Apple's downloader). **Strategy B** (own downloader) is planned as an opt-in fallback that the user can enable in the app menu, and is built in a follow-up change because it needs a lot of development (Decision 16). The earlier plan, in which a spike chose between A and B, is replaced: the spike now only validates A and records its limits.
 
-**Spike result:** not run yet (task 9.1 is open). Replace this line with the result table and the chosen strategy.
+- **A (this change): Apple-native** — `AVAssetDownloadURLSession` (background capable, handles TS/fMP4, audio renditions, AES-128) with cookies (`AVURLAssetHTTPCookiesKey`) and `User-Agent` (`AVURLAssetHTTPUserAgentKey`, iOS 16+) as `AVURLAsset` options, the variant chosen per Decision 13 passed as `AVAssetVariantQualifier(variant:)` in an `AVAssetDownloadConfiguration` (iOS 15+), then `AVAssetExportSession` passthrough to `.mp4`/`.mov` for sharing. Minimal code, public API. There is no public option for `Referer` (see Open Question 1).
+- **B (deferred fallback): manual** — own playlist parser, segment downloader with the Decision 6 headers (including `Referer`), AES-128, and TS → MP4 with mux.js in a `JSContext`. Not part of this change; the plan, the menu setting that enables it, and the seam this change leaves for it are in Decision 16.
+
+**Validation spike (task 9.1):** with an unprotected VOD HLS fixture and one real public stream, A is checked against six criteria (Open Question 1): (1) request context (cookies, `User-Agent`; `Referer` is recorded but expected to fail), (2) an exported file that plays in `AVPlayer` and the Files app, (3) progress, (4) exactly the variant chosen in the picker, (5) a separate audio rendition, (6) export time and peak disk use. Failures of 2 to 5 block HLS from shipping until fixed (or until the owner pulls B forward); gaps in criterion 1 become documented limitations of A and the motivation for B. The full plan (fixtures, how each criterion is checked, the `Referer` caveat, and the decision rule) is in Open Question 1; its result is recorded as a "Spike result" table at the end of this decision. Either way: reject live (`!EXT-X-ENDLIST`), `SAMPLE-AES`, and key URIs using `skd://` with a clear error. Separate audio renditions are handled by A natively through the default media selection.
+
+**Shape of A in code.** `AppleHLSDownloadStrategy` implements `VideoDownloadStrategy` (Decision 5) and is the only place that imports AVFoundation download types. It owns one `AVAssetDownloadURLSession`, which requires a background `URLSessionConfiguration` and a delegate; per download it creates an `AVURLAsset` with the cookie and `User-Agent` options, lists variants for the picker, starts the task with an `AVAssetDownloadConfiguration` carrying the chosen variant, forwards delegate progress to the row, and then runs the export step. Tasks left over from a previous launch are cancelled and their packages deleted when the session is created, because resuming across relaunch is a non-goal. Neither the picker, the row, nor the use case sees an AVFoundation type: they use `VideoQualityOption`, `DownloadState`, and the strategy protocol, which is what keeps B addable later.
+
+**Spike result:** not run yet (task 9.1 is open). Replace this line with the result table and the limits found for strategy A.
 
 ### 9. Deferred: MSE / `blob:` capture
 Many sites (X/Twitter, Facebook) hand `blob:` URLs to the player; those cannot be fetched natively (origin-scoped, revocable, and for MSE there is no blob at all). The proven technique is to wrap `URL.createObjectURL`, `MediaSource`/`ManagedMediaSource.addSourceBuffer` and `SourceBuffer.appendBuffer`, copy each segment, and send chunks to native as base64 over `postMessage` (WKScriptMessage carries no binary). Known limits (documented by blob-downloader): append order ≠ timeline order after seeks, missing init segment if armed late, separate audio/video tracks, memory growth. It is **opt-in per page** ("Capture this video") and goes into a follow-up change; the `kind` enum, message `v`, and strategy protocol leave room for it. The detection layer already reports "page uses MSE/blob" so the UI can say "not downloadable yet" instead of silence.
@@ -156,7 +162,7 @@ Many sites (X/Twitter, Facebook) hand `blob:` URLs to the player; those cannot b
 ### 13. Video quality selection (HLS variants)
 **Decision (owner, 2026-12-13):** offer a quality picker right after the user taps Download, plus two app-menu settings: a default quality (Highest or Lowest) and a toggle that decides whether the picker is shown every time or the default is used silently. This replaces the earlier v1 plan of always downloading the highest variant.
 
-**What has a choice.** Only HLS master playlists, one option per `#EXT-X-STREAM-INF` variant. Media playlists, progressive files, and masters with a single selectable variant have one option and never show a picker. I-frame playlists (`#EXT-X-I-FRAME-STREAM-INF`) are never options. Audio-only variants (`CODECS` without a video codec) are options only when the master has no video variant. Variants that the active HLS strategy cannot produce are dropped (strategy B with mux.js: video codecs other than H.264 in TS segments; strategy A: variants that `AVAssetVariant` reports as not decodable on the device). Variants with the same height and frame rate are merged, keeping the higher `BANDWIDTH` (typically the AVC/HEVC pairs of one rendition).
+**What has a choice.** Only HLS master playlists, one option per `#EXT-X-STREAM-INF` variant. Media playlists, progressive files, and masters with a single selectable variant have one option and never show a picker. I-frame playlists (`#EXT-X-I-FRAME-STREAM-INF`) are never options. Audio-only variants (`CODECS` without a video codec) are options only when the master has no video variant. Variants that the active HLS strategy cannot produce are dropped (strategy A: variants that `AVAssetVariant` reports as not decodable on the device; the deferred strategy B with mux.js: video codecs other than H.264 in TS segments). Variants with the same height and frame rate are merged, keeping the higher `BANDWIDTH` (typically the AVC/HEVC pairs of one rendition).
 
 **Model and strategy.** `VideoQualityOption` carries `id`, `peakBitRate` (`BANDWIDTH`), `averageBitRate` (`AVERAGE-BANDWIDTH`), `resolution`, `frameRate`, `codecs`, and `estimatedBytes`. `VideoDownloadStrategy` gains `qualityOptions(for:context:) async throws -> [VideoQualityOption]` with a default implementation returning `[]`, so the progressive strategy and future strategies need no change (Decision 5). The HLS strategy fills it from `AVURLAsset.load(.variants)` (A) or from the native master-playlist parser (B), and its download takes the chosen option and downloads exactly that variant. Ordering and selection are pure functions on the list, written as an extension of `[VideoQualityOption]` (repo OOP rule): options are sorted by height, then bit rate, highest first; `.highest` takes the first option and `.lowest` the last.
 
@@ -231,12 +237,79 @@ The section footer reads: "When off, the default quality is used. Touch and hold
 
 **Alternatives considered:** a free-text UA (easy to break every site, support cost); per-site overrides (deferred); `customUserAgent` for every option, including Safari (it would hard-code the platform part and the frozen OS token that WebKit maintains for us); keeping the WebKit default (sites identify Cotton as an in-app browser and some serve different players to it).
 
+### 16. Deferred: HLS strategy B (manual engine) as an opt-in fallback
+**Decision (owner, 2026-12-13):** strategy A is the only HLS engine in this change. B is planned as a fallback that the user can turn on in the app menu, and is implemented later in its own change (suggested name `hls-manual-download-engine`) because it is the largest single component of the feature. This decision is the plan; nothing in this section is built by this change except the seam in the last bullet list.
+
+**Why B exists.** A uses public Apple API, which has three limits that only a self-made downloader removes:
+- No public way to send `Referer` (Open Question 1), so HLS from CDNs with hotlink protection fails.
+- The system fetches every playlist, key, and segment itself, so Cotton cannot add headers per request, retry, or work around a site-specific quirk.
+- The output goes through a `.movpkg` package and an export session: disk use is about twice the video size, and the export can refuse some content. Whether A can be tested in CI depends on the Simulator result of the spike.
+
+**What B consists of** (all native Swift except the transmuxer):
+
+| Component | Responsibility |
+|---|---|
+| Playlist parser | Master → variants (feeds `VideoQualityOption`, Decision 13); media → segments, `EXT-X-MAP`, `EXT-X-BYTERANGE`, `EXT-X-KEY METHOD=AES-128`, `EXT-X-ENDLIST` |
+| Segment downloader | Bounded-concurrency `URLSession` requests with the Decision 6 context (cookies, `Referer`, `User-Agent`) on playlists, keys, and segments; progress as completed over total segments; cancellation; temporary files |
+| Decryption | AES-128 with CryptoKit or CommonCrypto (IV from the playlist or the media sequence number) |
+| Assembly | fMP4: init segment + segments concatenated. TS: transmux to MP4 with `mux.js` (Apache-2.0) in a `JSContext` (no WebView), vendored at a pinned version with its notice; H.264 / AAC only, so other variants are dropped from the picker |
+| Audio renditions | Download the audio playlist and mux with `AVMutableComposition` (passthrough), or report the stream as unsupported in the first version of B |
+| Refusals | The same as A: live, `SAMPLE-AES`, `skd://`, `protected` |
+
+**How the user enables it.** B is not a replacement; it is a second engine behind a setting. The "Downloads" section of the app menu (Decision 13) gets a row "HLS download method" that opens a `BaseMenuView<HLSDownloadEngine>` list with "Apple (system downloader)" (default) and "Built-in (experimental)". `HLSDownloadEngine` is an `Int`-raw enum in `CoreBrowser/Models`, like `VideoQualityPreference`, persisted as an `ApplicationEnumFeature` with key `ios.downloads.hls_engine`, and read when Download is tapped. The footer reads: "Try Built-in if a site's video fails to download with the Apple method." The row is not added in this change, because with a single engine it would be a choice with one option.
+
+**How it plugs in.** `DownloadVideoSourceUseCase` resolves the HLS strategy from the setting at tap time; both HLS strategies implement `VideoDownloadStrategy`, including `qualityOptions(for:context:)`, so the picker, the row, the file naming, and the settings screen do not change.
+
+**Open for the follow-up change** (to be decided then, not now): whether a failed Apple-engine row offers an explicit "Try built-in method" action or the app retries with B automatically for specific failures (for example HTTP 403 on a playlist or segment). The explicit action is the leaning, because an automatic retry hides the cause and sends a second burst of requests to the server.
+
+**When to build it.** The owner schedules it. The evidence is the spike's criterion 1 (how A behaves with cookies, `User-Agent`, and `Referer`) and the "needs `Referer`" column that the manual matrix records for every HLS page (task 12.1).
+
+**Seam kept by this change** (task 9.8):
+- No AVFoundation download type is visible outside `AppleHLSDownloadStrategy`.
+- The HLS strategy is registered in one place, so adding a second one is a registration plus the setting.
+- No `mux.js`, parser, or segment code is written or bundled here.
+
+### 17. Free disk space is checked before every download
+**Decision (owner, 2026-12-13):** before each download starts, the app checks that the device has room for the file. When it does not, nothing is started and the user is told that the video can be downloaded only after they free up space. Videos are large (one HLS download can be several GB), and a download that fails at 95% or an export that dies at the end wastes time and battery, so the failure is moved to before the first byte.
+
+**What is measured.** The available capacity of the volume that holds the Documents directory, read with `URL.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])`. This is the figure Apple provides for user-initiated saves: it includes space the system can reclaim by purging caches, so it does not refuse a download that iOS would accommodate (`.volumeAvailableCapacityKey` and `FileManager`'s `systemFreeSize` ignore purgeable space). If the important-usage value is unavailable, fall back to `.volumeAvailableCapacityKey`; if both fail, the check is skipped (logged locally) and the backstops below apply.
+
+**What is required.**
+
+| Source | Required free space |
+|---|---|
+| Progressive | The probed size (Decision 6) plus the reserve. The system writes a temporary file on the same volume and then moves it, so one copy is needed at peak |
+| HLS, strategy A | `estimatedBytes` of the chosen option (Decision 13) × the peak factor plus the reserve. The `.movpkg` package and the exported file exist side by side, so the factor is measured by spike criterion 6 (expected about 2) and kept in one constant |
+| Size unknown (no `Content-Length`, no duration) | The reserve only; the backstops cover the rest |
+
+The reserve is one constant (`DiskSpacePolicy.reserveBytes`, initial value 100 MB) so that the device is never filled to the last byte; it is tuned with the manual matrix. The check uses whatever size is known at the tap and does not wait for a size probe that is still running.
+
+**Where it runs.** `EnsureFreeSpaceUseCase` compares the requirement with `DiskSpaceProviding`, a small data-service protocol whose implementation reads the capacity key through an extension on `URL` and which tests replace with a mock. It is called once per tap, after the quality is chosen and before any media request or HLS task starts, by `DownloadVideoSourceUseCase` (progressive and HLS) and by `FileDownloadViewModel` for Instagram nodes (their probed size). Each strategy states its own requirement through `peakDiskUse(for:option:) -> Int64?` (default `nil`), so the multiplier lives with the strategy that causes it. The use-case graph stays acyclic: `DownloadVideoSourceUseCase` → `EnsureFreeSpaceUseCase` → `DiskSpaceProviding`. The value is read on every tap and never cached, so a user who frees space can tap Download again at once.
+
+**What the user sees.**
+- The tap shows an alert, presented by `FilesGridViewController` because cells cannot present. Title "Not enough storage"; message "This video needs about 700 MB, but only 280 MB is available. Free up at least 520 MB in Settings › General › iPhone Storage, then tap Download again." It says "iPad Storage" on iPad. The numbers come from `ByteCountFormatter` (file style); the amount to free is `required + reserve − available`. One OK button.
+- When "Choose quality for each download" is off and a lower option would fit, the message adds "Touch and hold Download to choose a lower quality."
+- The row returns to a retryable state with a short line ("Needs 700 MB · 280 MB free") and the Download button stays enabled; nothing is remembered, so every tap checks again.
+- In the quality picker (Decision 13), an option that would not fit says "Not enough space" in its subtitle but stays selectable; choosing it shows the alert above.
+- No shortcut to the system Storage screen: iOS has no public URL for it (`UIApplication.openSettingsURLString` opens only Cotton's own settings page, and `App-prefs:` links are private API), so the message names the path in words.
+
+**Backstops** (estimates are approximate and free space changes while a download runs):
+- Out-of-space errors from any layer, namely `NSFileWriteOutOfSpaceError` (Cocoa code 640), POSIX `ENOSPC`, and `AVError.diskFull` (−11807, often wrapping `OSStatus` −12670), map to the same "not enough storage" message (without exact numbers) and to the usual cleanup: no partial file, package deleted.
+- Strategy A, before the export (task 9.4): verify that the package still exists, because Apple's documentation warns that the system may delete downloaded assets when disk space is extremely low, and that free space is at least the package's size on disk plus the reserve. If not, fail with the same message and delete the package. This is also the check that catches an HLS download whose duration (and so its estimate) was unknown at the tap.
+
+**Privacy.** The capacity keys belong to Apple's required reason API category `NSPrivacyAccessedAPICategoryDiskSpace`. The app's privacy manifest must declare reason `E174.1` (check for sufficient disk space before writing files; the app must behave differently in a way users can observe, which the alert and the blocked download do; the value must not leave the device). No `PrivacyInfo.xcprivacy` exists in the repository today (checked 2026-12-13), so task 8.8 creates or extends one. Capacity and size values are never sent off-device, including to analytics or uploaded logs.
+
+**Alternatives considered:** rely on the write error only (the user waits through a long download, then loses it; for HLS the export fails at the very end); `systemFreeSize` (same privacy category, but ignores purgeable space and refuses too eagerly); keep the HLS package after a failed export and finish the export once the user frees space (rejected for now: it conflicts with deleting leftover packages at session creation and with the no-resume-across-relaunch non-goal); a "manage storage" screen or automatic deletion of Cotton's own downloads (out of scope).
+
 ## Risks / Trade-offs
 
 - [Sites that use only MSE/`blob:` remain undownloadable in v1] → Detect and label them; plan the opt-in capture change (Decision 9); verify demand with the manual matrix.
 - [Hooks break or are detected by a site's player] → Proxy-preserved signatures, try/catch everywhere, observational only, kill switch, fixture test with a page that wraps `fetch` before/after us, and a global feature flag.
 - [Hooks installed `atDocumentStart` in all frames cost performance on every page] → Cheap guards first (no work until a candidate appears), debounce, caps; measure page-load impact on a heavy page before/after and record it in the PR.
-- [HLS strategy A cannot export to MP4 or pass headers] → Spike with explicit exit criteria; strategy B is fully specified, including mux.js in `JSContext`.
+- [HLS strategy A cannot export to MP4, or HLS CDNs that require a `Referer` fail because Apple's API has no public option for it] → The validation spike has explicit criteria (Open Question 1); `Referer` failures are a documented limitation with a specific row message; the planned fallback is strategy B, an opt-in engine in the app menu (Decision 16), and this change keeps the seam for it.
+- [Strategy A leaves a large `.movpkg` next to the exported file, so peak disk use is about twice the video size] → Delete the package as soon as the export finishes, fails, or is cancelled; the spike records the peak (criterion 6), and that factor is what the free-space check requires for HLS (Decision 17).
+- [The free-space figure is approximate (purgeable space, estimated sizes, other apps writing meanwhile), so the check can be wrong in both directions] → Use the important-usage capacity, keep a reserve, prefer `AVERAGE-BANDWIDTH` for estimates, and map out-of-space errors from every layer to the same message as a backstop (Decision 17).
+- [Disk-space APIs need a privacy-manifest entry, and the repository has no manifest today] → Declare `E174.1` (task 8.8); a missing declaration is an App Store Connect warning, not a runtime failure.
 - [Cloudflare/anti-bot or short-lived signed URLs make the saved URL fail later] → Download starts from the tap using fresh cookies; surface the HTTP status in the error; no retry loops in v1.
 - [Wrong or noisy detections (ads, previews, tracking videos)] → Min-size/kind heuristics, show poster/title/size/duration to help the user choose, dedup by URL, sort by size/duration.
 - [Removing `domVideos` and changing the `html` payload (adds `v`, `pageURL`, `baseURI`) changes message semantics] → `domVideos` is dead today; the script ships inside the app, so script and handler always change together, and the handler logs and ignores unknown keys or versions.
@@ -260,12 +333,14 @@ The section footer reads: "When off, the default quality is used. Touch and hold
 
 ## Open Questions
 
-Each item states what is undecided, why it matters, and how and when it gets decided. Items 2, 3, and 5 were decided by the owner on 2026-12-13 and stay here for traceability.
+Each item states what is undecided, why it matters, and how and when it gets decided. Items 1 (the engine choice), 2, 3, and 5 were decided by the owner on 2026-12-13 and stay here for traceability; item 1 keeps one open part, the validation spike of strategy A.
 
-### 1. HLS strategy: A (Apple-native) or B (manual) — open
-**What "spike 9.1" is.** It is **task 9.1 in `tasks.md`** (section 9 "HLS download", first item): a time-boxed experiment of at most two working days whose output is evidence and a decision, not shipping code. It has not been run. Only tasks 9.2–9.6 depend on it, so it can run at any time before 9.2 starts; the other task groups do not wait for it.
+### 1. HLS strategy — decided (owner, 2026-12-13): A now, B deferred; A's validation spike is open
+The question was: strategy A (Apple-native) or B (manual), decided by a spike? Decision: build **A** in this change and plan **B** as an opt-in fallback, enabled from the app menu, in a follow-up change (Decision 16). The spike stays, but its job changed from choosing an engine to validating A and recording its limits.
 
-**Why it matters.** A is a small amount of Apple API code. B is a playlist parser, a segment downloader, AES-128 decryption, and a TS-to-MP4 transmuxer (mux.js in `JavaScriptCore`). A wrong choice either ships a downloader that fails on real sites (A) or builds a large component that was not needed (B).
+**What "spike 9.1" is.** It is **task 9.1 in `tasks.md`** (section 9 "HLS download", first item): a time-boxed experiment of at most two working days whose output is evidence, not shipping code. It has not been run. Tasks 9.3–9.7 build on its findings, so it can run at any time before 9.3 starts; the other task groups do not wait for it.
+
+**Why it still matters.** A is a small amount of Apple API code, but it is a black box that fetches everything itself. If the export is refused, the chosen variant is ignored, or cookies are not sent, that must be known before the strategy is built around it, and any limit it has becomes the documented reason to schedule B. The spike no longer builds or prototypes B (a playlist parser, a segment downloader, AES-128 decryption, and a TS-to-MP4 transmuxer); that work waits for the follow-up change.
 
 **Setup.**
 - Fixtures generated with `ffmpeg` on the developer Mac (a tool, not shipped): a 60-second VOD with 360p, 720p, and 1080p variants in two packagings (MPEG-TS and fMP4), an AES-128-encrypted copy, and a copy with a separate audio rendition (`#EXT-X-MEDIA:TYPE=AUDIO`).
@@ -282,15 +357,15 @@ Each item states what is undecided, why it matters, and how and when it gets dec
 | 3 | Progress | `task.progress`, or the `didLoad … timeRangeExpectedToLoad` delegate callback | Progress rises monotonically and reaches 100% |
 | 4 | Chosen quality (Decision 13) | `AVAssetVariantQualifier(variant:)` with one of `AVURLAsset.variants` | The exported video track has the chosen variant's resolution, for both the highest and the lowest variant |
 | 5 | Separate audio | Default media selection | The exported file has an audio track |
-| 6 | Cost | — | Export time and peak disk use (the `.movpkg` and the `.mp4` exist side by side) for the 1080p fixture are recorded |
+| 6 | Cost | — | Export time and peak disk use (the `.movpkg` and the `.mp4` exist side by side) for the 1080p fixture are recorded; the peak divided by the exported file size becomes the HLS peak factor of the free-space check (Decision 17) |
 
 **The `Referer` caveat.** There is no public `AVURLAsset` option for `Referer`. The undocumented `AVURLAssetHTTPHeaderFieldsKey` is excluded: it is not public API (an App Store review risk), and its behaviour on segment and key requests is undocumented. A custom-scheme `AVAssetResourceLoaderDelegate` sees playlists and keys but not segments, so it does not solve the problem either. Criterion 1 is therefore expected to fail for `Referer`-gated CDNs.
 
-**B is prototyped only where it is risky:** TS → MP4 with mux.js in a `JSContext` on the 1080p TS fixture, recording throughput and peak memory. The rest of B is ordinary networking.
+**Decision rule.**
+- Criteria 2, 3, 4, and 5 are blockers. If A fails one of them, HLS rows stay disabled with a "not supported yet" reason until the cause is fixed, or until the owner pulls B forward from Decision 16.
+- Criterion 1 gaps are limitations, not blockers. A pass for cookies and the UA is expected. A failure for `Referer` is documented, shown to the user as a specific failure message (task 9.7), and counted in the manual matrix (task 12.1); it is the main input for scheduling B. If cookies or the UA also fail, the owner decides whether HLS ships with that limitation or waits for B.
 
-**Decision rule.** If A fails criterion 2, 3, 4, or 5, or fails criterion 1 for cookies or the UA, choose B. If A passes everything except `Referer`, the owner chooses between B and "A with a documented limitation" (HLS from CDNs that require a `Referer` is refused with a clear message), based on how many `Referer`-gated HLS pages the manual matrix (task 12.1) finds.
-
-**Recording the result.** Replace the "Spike result" line at the end of Decision 8 with a table (criterion, result, and evidence: device, iOS version, fixture, log excerpt) and the chosen strategy; mark this item "Decided"; tick task 9.1; delete the branch of tasks 9.3 and 9.5 that no longer applies. HLS code in `CottonNetworking` needs `@available` annotations (iOS 15 for `AVAssetDownloadConfiguration`, iOS 16 for `AVURLAssetHTTPUserAgentKey`), or the `Base` package platform raised from iOS 13 to the app's minimum, iOS 16.
+**Recording the result.** Replace the "Spike result" line at the end of Decision 8 with a table (criterion, result, and evidence: device, iOS version, fixture, log excerpt); record which pre-flight signals for live and protected streams were reliable (task 9.5) and whether the Simulator runs HLS downloads; tick task 9.1; copy every limitation into the "Why B exists" list of Decision 16. Where the HLS code lives is task 9.2: it needs `@available` annotations in `CottonNetworking` (iOS 15 for `AVAssetDownloadConfiguration`, iOS 16 for `AVURLAssetHTTPUserAgentKey`), or the `Base` package platform raised from iOS 13 to the app's minimum, iOS 16.
 
 ### 2. Quality choice — decided (owner, 2026-12-13)
 The question was: highest variant by default, or a minimal picker? Decision: a picker right after tapping Download, plus a default quality (Highest or Lowest) and a "Choose quality for each download" toggle in a new "Downloads" section of the app menu. Details in Decision 13; requirements in the `video-download` spec ("Video quality selection" and "Download settings in the app menu").

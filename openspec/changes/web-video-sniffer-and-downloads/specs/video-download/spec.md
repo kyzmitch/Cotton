@@ -5,21 +5,21 @@ The system SHALL start a download of a detected source only as the direct result
 
 #### Scenario: Detection alone does not download
 - **WHEN** a page reports a downloadable source and the user does nothing
-- **THEN** the Downloads feature requests no media for the source; the only allowed requests are metadata probes: the size probe of a progressive source and one master-playlist request for an HLS source
+- **THEN** the Downloads feature requests no media for the source; the only allowed requests are metadata probes: the size probe of a progressive source and one master-playlist request for an HLS source (the free-space check is local and makes no request)
 
 #### Scenario: Tap starts download
 - **WHEN** the user taps Download on a progressive source
 - **THEN** a download starts and the row shows progress
 
 ### Requirement: Page request context forwarding
-Downloads of `http(s)` sources SHALL send the cookies that the originating web view's cookie store holds for the target URL (using the non-persistent store for private tabs), a `Referer` equal to the page URL, and a `User-Agent` equal to the web view's effective user agent (after the User-Agent setting is applied). The context SHALL be obtained through a `DownloadContextProviding` abstraction so that `CottonNetworking` has no WebKit dependency. Requests SHALL use `GET`; redirects to non-`http(s)` schemes SHALL be refused.
+Downloads of `http(s)` sources SHALL send the cookies that the originating web view's cookie store holds for the target URL (using the non-persistent store for private tabs), a `Referer` equal to the page URL, and a `User-Agent` equal to the web view's effective user agent (after the User-Agent setting is applied). The context SHALL be obtained through a `DownloadContextProviding` abstraction so that `CottonNetworking` has no WebKit dependency. Requests SHALL use `GET`; redirects to non-`http(s)` schemes SHALL be refused. For HLS downloads through the system downloader, the cookies and the `User-Agent` SHALL be passed as `AVURLAsset` options; the `Referer` cannot be forwarded there because no public API exists for it, and that limitation SHALL be reported to the user as described in "HLS download".
 
 #### Scenario: Cookie-protected file
 - **WHEN** the server returns 403 without a session cookie and 200 with it, and the web view holds the session cookie
 - **THEN** the download succeeds
 
 #### Scenario: Hotlink protection
-- **WHEN** the CDN requires `Referer: https://site.example/`
+- **WHEN** the CDN requires `Referer: https://site.example/` for a progressive source
 - **THEN** the request carries that `Referer` and the download succeeds
 
 #### Scenario: Private tab
@@ -72,7 +72,7 @@ Sources of kind `progressive` SHALL be downloaded to the app's Documents directo
 - **THEN** the row shows a failed state mentioning the status and no file remains at the final path
 
 ### Requirement: HLS download
-Sources of kind `hls` SHALL be downloadable when they are unencrypted or use `AES-128` and are VOD (`#EXT-X-ENDLIST` present). For a master playlist the system SHALL download the variant chosen as described in "Video quality selection". The result SHALL be a single playable media file in Documents with a proper extension, and progress SHALL be reported as completed segments over total segments (or the platform's progress, if the platform downloader is used). Live playlists, `SAMPLE-AES`, FairPlay (`skd://`) key URIs, and sources flagged `protected` SHALL be refused with a specific message and without downloading any media.
+Sources of kind `hls` SHALL be downloadable when they are unencrypted or use `AES-128` and are VOD (`#EXT-X-ENDLIST` present). For a master playlist the system SHALL download the variant chosen as described in "Video quality selection". HLS SHALL be downloaded with the system downloader (`AVAssetDownloadURLSession`) and its downloaded package SHALL then be exported to one file; a manual downloader is out of scope for this requirement. The result SHALL be a single playable media file in Documents with a proper extension. Progress SHALL be reported for the download and then for the file-preparation step, and the intermediate package SHALL be deleted when the export succeeds, fails, or is cancelled. Cancelling SHALL stop the download and leave no file at the final path. Live playlists, `SAMPLE-AES`, FairPlay (`skd://`) key URIs, and sources flagged `protected` SHALL be refused with a specific message and without downloading any media.
 
 #### Scenario: VOD media playlist
 - **WHEN** the user downloads an unencrypted VOD HLS stream
@@ -93,6 +93,14 @@ Sources of kind `hls` SHALL be downloadable when they are unencrypted or use `AE
 #### Scenario: DRM
 - **WHEN** the playlist uses `METHOD=SAMPLE-AES` or an `skd://` key URI
 - **THEN** the download is refused with a "protected content" message
+
+#### Scenario: HLS from a CDN that requires a Referer
+- **WHEN** the CDN answers the playlist or segment requests of the system downloader with 403 because the `Referer` header is missing
+- **THEN** the row shows the failed state with the error and a hint that the site may accept requests only from its own pages, and no file and no intermediate package remain
+
+#### Scenario: Cancel during export
+- **WHEN** the user cancels while the downloaded package is being exported
+- **THEN** the export stops, the intermediate package is deleted, and no file remains at the final path
 
 ### Requirement: Video quality selection
 The system SHALL offer a quality choice only for HLS master playlists with at least two selectable variants. Selectable variants SHALL exclude I-frame-only playlists, variants that the active HLS strategy cannot produce, and audio-only variants unless the master has no video variant; variants with the same height and frame rate SHALL be merged, keeping the higher `BANDWIDTH`. Options SHALL be ordered by height, then `BANDWIDTH`, highest first. Each option SHALL show its height (or its bit rate when `RESOLUTION` is absent), its frame rate when above 30, and an estimated size of `(AVERAGE-BANDWIDTH or BANDWIDTH) × duration / 8` bytes marked as approximate when the duration is known. The option matching the default quality SHALL be marked. When "Choose quality for each download" is on, tapping Download SHALL open the picker, and only choosing an option SHALL start a download. When it is off, tapping Download SHALL download the default-quality option without a picker, and touching and holding Download SHALL open the picker. Sources with fewer than two options SHALL download on tap without a picker, whatever the setting. Files of different qualities of the same source SHALL NOT overwrite each other.
@@ -144,8 +152,55 @@ The global app menu SHALL contain a "Downloads" section, shown only when the vid
 - **WHEN** the video-download feature flag is off
 - **THEN** the Downloads section is not shown in the app menu
 
+### Requirement: Free disk space check
+Before starting any download from the Downloads list (progressive sources, HLS sources, and existing Instagram nodes), the system SHALL compare the space available for important usage on the volume that holds the app's Documents directory with the space the download needs plus a fixed reserve. The space needed SHALL be the probed size for a progressive source; the estimated size multiplied by the HLS peak factor for an HLS source, because the downloader's temporary package and the exported file exist at the same time; and nothing beyond the reserve when the size is unknown. The check SHALL run on every tap, after the quality is chosen and before any media request or HLS task, and its result SHALL NOT be cached. When the space is insufficient the system SHALL NOT start the download and SHALL tell the user how much the video needs, how much is available, and how much must be freed, in a message that names the device's Storage screen in Settings. The row SHALL stay retryable, so that the video can be downloaded once the user has freed the space. Disk space figures SHALL NOT leave the device.
+
+#### Scenario: Enough space
+- **WHEN** a progressive source of 700 MB is tapped and 2 GB are available
+- **THEN** the download starts without any message
+
+#### Scenario: Not enough space for a progressive source
+- **WHEN** a progressive source of 700 MB is tapped, 280 MB are available, and the reserve is 100 MB
+- **THEN** no media request is made, an alert says the video needs about 700 MB, that 280 MB are available, and that at least 520 MB must be freed in Settings › General › iPhone Storage (iPad Storage on iPad), and the Download button remains enabled
+
+#### Scenario: Retry after freeing space
+- **WHEN** the user frees space after the alert and taps Download again
+- **THEN** the available space is read again and the download starts if it now fits
+
+#### Scenario: Exactly enough
+- **WHEN** the available space equals the needed space plus the reserve
+- **THEN** the download starts
+
+#### Scenario: HLS counts the peak
+- **WHEN** an HLS option is estimated at 1 GB, the peak factor is 2, and 1.5 GB are available
+- **THEN** the download is not started and the alert states a need of about 2 GB
+
+#### Scenario: Unknown size
+- **WHEN** the size of a source is unknown and more than the reserve is available
+- **THEN** the download starts, and an out-of-space failure later is reported with the same "not enough storage" message
+
+#### Scenario: Quality that does not fit
+- **WHEN** the quality picker is shown, the 1080p option does not fit and the 360p option does
+- **THEN** the 1080p entry says "Not enough space" in its subtitle but stays selectable, choosing it shows the alert, and choosing 360p downloads
+
+#### Scenario: Lower quality hint
+- **WHEN** "Choose quality for each download" is off, the default option does not fit, and a lower option would fit
+- **THEN** the alert also says that touching and holding Download lets the user choose a lower quality
+
+#### Scenario: Space runs out during the download
+- **WHEN** the device runs out of space while a download or an export is in progress and the system reports an out-of-space error
+- **THEN** the row shows the "not enough storage" message, no partial file remains at the final path, and any intermediate HLS package is deleted
+
+#### Scenario: HLS package gone or too large to export
+- **WHEN** an HLS download has finished but the downloaded package no longer exists, or the free space is below the package's size on disk plus the reserve
+- **THEN** no export is attempted, the row shows the "not enough storage" message, and no file or package remains
+
+#### Scenario: Space cannot be read
+- **WHEN** the system returns no capacity value
+- **THEN** the download starts and the out-of-space handling above remains in force
+
 ### Requirement: Strategy-based dispatch
-Download dispatch SHALL select an implementation by source kind through a `VideoDownloadStrategy` abstraction (progressive and HLS strategies), orchestrated by a use case that depends only on abstractions. Adding a new kind MUST NOT require changes to existing strategies, and the use-case dependency graph MUST stay acyclic.
+Download dispatch SHALL select an implementation by source kind through a `VideoDownloadStrategy` abstraction (progressive and HLS strategies), orchestrated by a use case that depends only on abstractions. Adding a new kind MUST NOT require changes to existing strategies, and the use-case dependency graph MUST stay acyclic. The HLS strategy SHALL NOT expose platform download types (such as AVFoundation tasks or assets) outside itself, so that an alternative HLS engine can be registered later without changes to the quality picker, the row, or the use case.
 
 #### Scenario: Strategy selection
 - **WHEN** the use case receives an `hls` source and a `progressive` source
