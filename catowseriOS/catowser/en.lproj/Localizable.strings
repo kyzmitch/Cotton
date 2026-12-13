@@ -31,6 +31,26 @@
 "btn_start_download" = "Download";
 "btn_downloading" = "Downloading";
 "btn_downloaded" = "Share";
+"btn_ok" = "OK";
+
+"ttl_downloads_unavailable" = "Downloads unavailable";
+"msg_downloads_denied_service" = "Cotton doesn't download videos from %@.";
+
+"txt_kind_mp4" = "MP4";
+"txt_kind_hls" = "HLS";
+"txt_kind_dash" = "DASH";
+"txt_kind_blob" = "Blob";
+
+"txt_video_not_downloadable_blob" = "This video plays from a temporary browser address and can't be saved.";
+"txt_video_not_downloadable_dash" = "DASH streams aren't supported for download yet.";
+"txt_video_not_downloadable_protected" = "This video is protected and can't be saved.";
+"txt_not_downloadable" = "Unavailable";
+
+"ttl_insufficient_storage" = "Not enough storage";
+"msg_insufficient_storage" = "This video needs about %@, but only %@ is available. Free up at least %@ in Settings › General › %@, then tap Download again.";
+"txt_insufficient_space_row" = "Needs %@ · %@ free";
+"txt_iphone_storage_path" = "iPhone Storage";
+"txt_ipad_storage_path" = "iPad Storage";
 
 "ttl_site_menu" = "%@ tab settings";
 "ttl_global_menu" = "Global settings";
@@ -50,6 +70,16 @@
 "ttl_web_search_auto_complete_source" = "Web search auto completion source";
 "ttl_app_ui_framework_type" = "UI framework";
 "ttl_app_observing_method" = "Observing method";
+"ttl_user_agent_menu_row" = "User-Agent";
+"ttl_user_agent_menu" = "User-Agent";
+"txt_user_agent_safari_device" = "Safari (this device)";
+"txt_user_agent_webkit_default" = "WebKit default";
+"txt_user_agent_safari_desktop" = "Safari, desktop sites";
+"txt_user_agent_chrome_android" = "Chrome on Android";
+"txt_user_agent_chrome_windows" = "Chrome on Windows";
+"txt_user_agent_edge_windows" = "Edge on Windows";
+"txt_user_agent_firefox_windows" = "Firefox on Windows";
+"txt_user_agent_compat_note" = "Other browsers' identities can break some sites: Cotton still uses WebKit.";
 
 "txt_app_async_api_reactive" = "Reactive";
 "txt_app_async_api_combine" = "Combine";
@@ -64,3 +94,31 @@
 
 "txt_top_site_favicon" = "Favicon";
 "txt_top_site_title" = "Title";
+
+/* ===== BEGIN cotton-2 downloads UI (web-video-sniffer tasks 8.7, 10.4, 10.8) ===== */
+"msg_insufficient_storage_lower_quality_hint" = "Touch and hold Download to choose a lower quality.";
+"ttl_downloads_menu" = "Downloads";
+"txt_allow_hls_in_app_playback" = "Allow downloads that play only in Cotton";
+"txt_allow_hls_in_app_playback_footer" = "HLS videos download for offline playback inside Cotton. They cannot be saved to the Files app yet.";
+"txt_ask_video_quality" = "Choose quality for each download";
+"ttl_video_quality_menu_row" = "Default video quality";
+"ttl_video_quality_menu" = "Default video quality";
+"txt_video_quality_highest" = "Highest";
+"txt_video_quality_lowest" = "Lowest";
+"txt_video_quality_menu_footer" = "When off, the default quality is used. Touch and hold Download to choose another quality.";
+"txt_hls_row_disabled_in_app_off" = "Turn on “Allow downloads that play only in Cotton” in Settings to save HLS videos.";
+"txt_plays_in_cotton_only" = "Plays in Cotton only";
+"txt_quality_menu_height" = "%dp";
+"txt_quality_menu_height_fps" = "%dp · %d fps";
+"txt_quality_menu_bitrate" = "%dk";
+"txt_quality_menu_size_estimate" = "≈ %@";
+"txt_quality_menu_bitrate_mbps" = "%.1f Mbps";
+"txt_quality_menu_not_enough_space" = "Not enough space";
+"btn_play_offline_hls" = "Play";
+"btn_delete_offline_hls" = "Delete";
+"ttl_delete_offline_hls" = "Delete download?";
+"msg_delete_offline_hls" = "This removes the offline video from your device.";
+"ttl_delete_offline_hls_failed" = "Couldn't delete";
+"ttl_hls_package_missing" = "Video unavailable";
+"msg_hls_package_missing" = "The offline copy was removed or couldn't be found.";
+/* ===== END cotton-2 downloads UI ===== */

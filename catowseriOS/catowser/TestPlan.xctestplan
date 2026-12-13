@@ -63,6 +63,14 @@
     {
       "parallelizable" : true,
       "target" : {
+        "containerPath" : "container:Domain",
+        "identifier" : "CottonTabsTests",
+        "name" : "CottonTabsTests"
+      }
+    },
+    {
+      "parallelizable" : true,
+      "target" : {
         "containerPath" : "container:Base",
         "identifier" : "BaseTests",
         "name" : "BaseTests"
@@ -82,6 +90,14 @@
         "containerPath" : "container:Base",
         "identifier" : "CottonPluginsTests",
         "name" : "CottonPluginsTests"
+      }
+    },
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:catowser.xcodeproj",
+        "identifier" : "C0A7E7052F70000100UI0087",
+        "name" : "CottonAppTests"
       }
     }
   ],

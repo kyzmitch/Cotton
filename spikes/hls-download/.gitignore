@@ -1,0 +1,7 @@
+# ffmpeg-generated media (task 9.1.1)
+mac/fixtures/
+mac/requests.log
+
+# Xcode user state
+HLSSpike/**/*.xcuserstate
+HLSSpike/**/xcuserdata/

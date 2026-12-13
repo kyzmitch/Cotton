@@ -12,6 +12,7 @@ import CoreBrowser
 import CottonPlugins
 import CottonBase
 import CottonNetworking
+import FeatureFlags
 import FeatureFlagsKit
 import ReactiveSwift
 #if canImport(Combine)
@@ -73,11 +74,15 @@ final class WebViewController<C: Navigating>: BaseViewController, WKUIDelegate, 
     private var dohDisposable: Disposable?
     /// JS subscriber
     private var jsStateCancellable: AnyCancellable?
+    /// User-Agent preset subscriber
+    private var userAgentCancellable: AnyCancellable?
 
     /// lazy loaded web view to use correct config
     private(set) var webView: WKWebView?
     /// A reference to the optional auth handler to allow use background queue for the callback
     private(set) var authHandlers: Set<WebViewAuthChallengeHandler> = []
+    private var committedDocumentURL: URL?
+    private var pendingMainFrameClearsDocument: Bool?
     /// A proxy value for re-usable web view, only one needed
     private var proxy: WebViewControllerProxy?
     /// UI framework mode to determine if need to call viewModel.load or not
@@ -124,12 +129,15 @@ final class WebViewController<C: Navigating>: BaseViewController, WKUIDelegate, 
             /// see `WebViewLegacyView` and `WebView.swift`
             return
         }
-        /// Ensure web view exists, then load initial site (or wait for reset in SwiftUI).
-        recreateWebView(false)
-        reattachWebViewObservers()
-        viewModel.sendAction(.loadSite) { result in
-            if case .failure(let error) = result {
-                CottonLogger.webView.error("Wrong state on load action: \(error.localizedDescription)")
+        /// Load persisted User-Agent before creating the first web view.
+        Task {
+            viewModel.webUserAgent = await FeatureManager.shared.webUserAgentValue()
+            recreateWebView(false)
+            reattachWebViewObservers()
+            viewModel.sendAction(.loadSite) { result in
+                if case .failure(let error) = result {
+                    CottonLogger.webView.error("Wrong state on load action: \(error.localizedDescription)")
+                }
             }
         }
     }
@@ -203,6 +211,7 @@ final class WebViewController<C: Navigating>: BaseViewController, WKUIDelegate, 
             coordinator?.showNext(.openApp(url))
             return .cancel
         }
+        noteMainFrameNavigationPolicy(navigationAction)
         return await viewModel.decidePolicy(navigationAction)
     }
 
@@ -229,6 +238,7 @@ final class WebViewController<C: Navigating>: BaseViewController, WKUIDelegate, 
         _ webView: WKWebView,
         didCommit navigation: WKNavigation!
     ) {
+        resetDetectedSourcesIfNeeded(for: webView)
         viewModel.siteNavigation?.showLoadingProgress(true)
     }
 
@@ -329,6 +339,7 @@ private extension WebViewController {
         cancellable?.cancel()
         taskHandler?.cancel()
         jsStateCancellable?.cancel()
+        userAgentCancellable?.cancel()
         loadingProgressObservation?.invalidate()
         canGoForwardObservation?.invalidate()
         canGoBackObservation?.invalidate()
@@ -350,8 +361,12 @@ private extension WebViewController {
         taskHandler = viewModel.statePublisher.sink(receiveValue: onDomainStateChange)
         dohCancellable?.cancel()
         jsStateCancellable?.cancel()
+        userAgentCancellable?.cancel()
 
         Task {
+            let initialAgent = await FeatureManager.shared.webUserAgentValue()
+            viewModel.webUserAgent = initialAgent
+
             dohCancellable = await FeatureManager.shared
                 .featureChangesPublisher(for: .dnsOverHTTPSAvailable)
                 .sink { _ in
@@ -380,6 +395,16 @@ private extension WebViewController {
                         }
                     }
                 }
+
+            userAgentCancellable = await FeatureManager.shared
+                .featureChangesPublisher(for: .webUserAgent)
+                .sink { [weak self] _ in
+                    Task { [weak self] in
+                        guard let self else { return }
+                        let agent = await FeatureManager.shared.webUserAgentValue()
+                        self.applyUserAgentChange(agent)
+                    }
+                }
         }
     }
 
@@ -390,7 +415,33 @@ private extension WebViewController {
         webView.navigationDelegate = self
         webView.allowsBackForwardNavigationGestures = true
 
+        let resolved = viewModel.webUserAgent.resolvedSettings(idiom: Self.currentUserInterfaceIdiom)
+        if let customAgent = resolved.customUserAgent {
+            webView.customUserAgent = customAgent
+        }
+
         return webView
+    }
+
+    private static var currentUserInterfaceIdiom: WebUserInterfaceIdiom {
+        UIDevice.current.userInterfaceIdiom == .pad ? .pad : .phone
+    }
+
+    private func applyUserAgentChange(_ agent: WebUserAgent) {
+        guard viewModel.webUserAgent != agent else {
+            return
+        }
+        viewModel.webUserAgent = agent
+        guard webView != nil else {
+            return
+        }
+        recreateWebView(true)
+        reattachWebViewObservers()
+        Task { [weak self] in
+            guard let self else { return }
+            let useIP = await viewModel.isDohEnabled
+            webView?.load(viewModel.urlInfo.urlRequest(useIP))
+        }
     }
 
     func addWebViewProgressObserver() {
@@ -509,6 +560,54 @@ extension WKNavigationType: CustomDebugStringConvertible {
         @unknown default:
             return "default \(rawValue)"
         }
+    }
+}
+
+@MainActor
+protocol BrowserWebViewProviding: AnyObject {
+    var browserWebView: WKWebView? { get }
+}
+
+extension WebViewController: BrowserWebViewProviding {
+    var browserWebView: WKWebView? { webView }
+}
+
+private extension WebViewController {
+    func noteMainFrameNavigationPolicy(_ navigationAction: WKNavigationAction) {
+        guard navigationAction.targetFrame?.isMainFrame == true else {
+            return
+        }
+        switch navigationAction.navigationType {
+        case .other:
+            pendingMainFrameClearsDocument = false
+        default:
+            pendingMainFrameClearsDocument = true
+        }
+    }
+
+    func resetDetectedSourcesIfNeeded(for webView: WKWebView) {
+        guard let url = webView.url else {
+            return
+        }
+        let documentURL = url.withoutFragment
+        if let previous = committedDocumentURL {
+            let clearsDocument = pendingMainFrameClearsDocument ?? (previous != documentURL)
+            if clearsDocument {
+                DetectedSourcesRegistry.shared.reset(for: webView)
+            }
+        }
+        committedDocumentURL = documentURL
+        pendingMainFrameClearsDocument = nil
+    }
+}
+
+private extension URL {
+    var withoutFragment: URL {
+        guard var components = URLComponents(url: self, resolvingAgainstBaseURL: false) else {
+            return self
+        }
+        components.fragment = nil
+        return components.url ?? self
     }
 }
 

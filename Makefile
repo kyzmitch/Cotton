@@ -165,6 +165,18 @@ build-cotton-base-android-release:
 .PHONY: build-cotton-base-release
 build-cotton-base-release: build-cotton-base-ios-release build-cotton-base-android-release
 
+# Cotton plugin JS bundle
+
+COTTON_PLUGIN_SCRIPTS := catowseriOS/Base/Sources/CottonPlugins/Scripts
+
+.PHONY: verify-cotton-plugin-js
+verify-cotton-plugin-js:
+	cd $(COTTON_PLUGIN_SCRIPTS) && \
+	npm ci && \
+	npm run build && \
+	npm test && \
+	git diff --exit-code -- js/__cotton__.js
+
 # Local unit tests
 
 .PHONY: ios-unit-tests

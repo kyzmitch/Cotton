@@ -1,0 +1,9 @@
+/* === HLS download refusals (task 9.5) === */
+"hls.refusal.live" = "This HLS stream is live and cannot be saved for offline playback.";
+"hls.refusal.sample_aes" = "This video uses SAMPLE-AES encryption, which Cotton cannot download offline.";
+"hls.refusal.fairplay" = "This video uses FairPlay (skd://) DRM and cannot be downloaded offline.";
+"hls.refusal.drm" = "This video is DRM-protected and cannot be downloaded offline.";
+"hls.refusal.protected_flag" = "This page marks the video as protected and it cannot be downloaded.";
+
+/* === HLS failure hints (task 9.7) === */
+"hls.failure.referer_hint" = " The server may accept requests only from its own pages (Referer could not be sent).";

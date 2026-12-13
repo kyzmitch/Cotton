@@ -8,6 +8,7 @@
 
 import Foundation
 import CottonBase
+import CoreBrowser
 import CottonPlugins
 import FeatureFlagsKit
 import Combine
@@ -41,6 +42,7 @@ where State == WebViewModelState<WebViewStateContextProxy>,
     // MARK: - public properties
 
     var nativeAppDomainNameString: String? { get }
+    var webUserAgent: WebUserAgent { get set }
     var configuration: WKWebViewConfiguration { get }
     var host: CottonBase.Host { get }
     var currentURL: URL? { get }

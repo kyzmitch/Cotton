@@ -1,15 +1,18 @@
 {
-  "name": "js_browser_demo",
+  "name": "cotton-plugins-scripts",
   "version": "1.0.0",
   "private": true,
-  "description": "Scripts for injection to webview",
-  "main": "ajaxHandler.js",
+  "type": "module",
+  "description": "Scripts for injection to WKWebView",
   "scripts": {
+    "build": "esbuild src/index.js --bundle --format=iife --platform=browser --target=es2018 --outfile=js/__cotton__.js",
+    "test": "node --test test/*.test.js",
     "lint": "eslint ."
   },
   "author": "Andrei Ermoshin",
   "license": "ISC",
   "devDependencies": {
+    "esbuild": "^0.25.0",
     "eslint": "^5.15.2"
   }
 }

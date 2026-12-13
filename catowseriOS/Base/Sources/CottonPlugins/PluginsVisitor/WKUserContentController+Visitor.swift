@@ -15,13 +15,17 @@ extension WKUserContentController: JavaScriptPluginVisitor {
         _ plugin: any JavaScriptPlugin,
         _ host: CottonBase.Host,
         _ canInject: Bool,
+        _ injectVideoSniffer: Bool,
         _ handler: WKScriptMessageHandler
     ) -> Bool {
         guard canInject else {
             return false
         }
+        if plugin is BasePlugin, !injectVideoSniffer {
+            return false
+        }
         guard let pluginHostName = plugin.hostKeyword else {
-            return true // should be a base plugin which doesn't need to be enabled (ON by default)
+            return true // base plugin for every host when enabled
         }
         guard host.isSimilar(name: pluginHostName) else {
             return false
@@ -33,35 +37,12 @@ extension WKUserContentController: JavaScriptPluginVisitor {
         _ plugin: any JavaScriptPlugin,
         _ handler: WKScriptMessageHandler
     ) throws {
-        if let base = plugin as? BasePlugin {
-            try visit(basePlugin: base, handler: handler)
-        } else if let instagram = plugin as? InstagramContentPlugin {
-            try visit(instagramPlugin: instagram, handler: handler)
-        }
-    }
-
-    private func visit(
-        basePlugin: BasePlugin,
-        handler: WKScriptMessageHandler
-    ) throws {
         let wkScript = try JSPluginFactory.shared.script(
-            for: basePlugin,
-            with: .atDocumentEnd,
-            isMainFrameOnly: true
+            for: plugin,
+            with: plugin.injectionTime,
+            isMainFrameOnly: plugin.isMainFrameOnly
         )
-        addHandler(wkScript, basePlugin.messageHandlerName, handler)
-    }
-
-    private func visit(
-        instagramPlugin: InstagramContentPlugin,
-        handler: WKScriptMessageHandler
-    ) throws {
-        let wkScript = try JSPluginFactory.shared.script(
-            for: instagramPlugin,
-            with: .atDocumentStart,
-            isMainFrameOnly: instagramPlugin.isMainFrameOnly
-        )
-        addHandler(wkScript, instagramPlugin.messageHandlerName, handler)
+        addHandler(wkScript, plugin.messageHandlerName, handler)
     }
 
     private func addHandler(_ script: WKUserScript, _ handlerName: String, _ handler: WKScriptMessageHandler) {

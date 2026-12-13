@@ -7,6 +7,7 @@
 //
 
 import UIKit
+import WebKit
 import CoreBrowser
 import CottonBase
 import FeatureFlagsKit
@@ -376,13 +377,56 @@ extension AppCoordinator: InstagramContentDelegate {
 // MARK: - BasePluginContentDelegate
 
 extension AppCoordinator: BasePluginContentDelegate {
-    func didReceiveVideoTags(_ tags: [HTMLVideoTag]) {
-        linkTagsCoordinator?.showNext(.openHtmlTags(tags))
-        reloadNavigationElements(true, downloadsAvailable: true)
+    func didReceiveVideoSources(
+        _ sources: [DetectedVideoSource],
+        in webView: WKWebView,
+        frameInfo: WKFrameInfo
+    ) {
+        let snapshot = DetectedSourcesRegistry.shared.ingest(
+            sources,
+            into: webView,
+            frameURL: frameInfo.request.url
+        )
+        guard webViewMatchesSelectedTab(webView) else {
+            return
+        }
+        VideoDownloadDependencies.contextProvider.attach(webView: webView)
+        publishSnapshotToUI(snapshot)
     }
 }
 
 private extension AppCoordinator {
+    func selectedTabWebView() -> WKWebView? {
+        (webContentCoordinator?.startedVC as? BrowserWebViewProviding)?.browserWebView
+    }
+
+    func webViewMatchesSelectedTab(_ webView: WKWebView) -> Bool {
+        guard let selected = selectedTabWebView() else {
+            return false
+        }
+        return selected === webView
+    }
+
+    func publishSnapshotToUI(_ snapshot: VideoDownloadsSnapshot) {
+        guard snapshot.showsDownloadsAffordance else {
+            linkTagsCoordinator?.showNext(.closeTags)
+            reloadNavigationElements(true, downloadsAvailable: false)
+            return
+        }
+        linkTagsCoordinator?.showNext(.openVideoDownloads(snapshot))
+        reloadNavigationElements(true, downloadsAvailable: true)
+    }
+
+    func refreshVideoDownloadsUIForSelectedTab() {
+        guard let webView = selectedTabWebView() else {
+            VideoDownloadDependencies.contextProvider.attach(webView: nil)
+            linkTagsCoordinator?.showNext(.closeTags)
+            reloadNavigationElements(false, downloadsAvailable: false)
+            return
+        }
+        VideoDownloadDependencies.contextProvider.attach(webView: webView)
+        publishSnapshotToUI(DetectedSourcesRegistry.shared.snapshot(for: webView))
+    }
 
     // MARK: - insert methods to start subview coordinators
 
@@ -718,6 +762,7 @@ extension AppCoordinator: TabsObserver {
         _ identifier: UUID
     ) async {
         open(tabContent: content)
+        refreshVideoDownloadsUIForSelectedTab()
     }
 
     func tabDidReplace(_ tab: CoreBrowser.Tab, at index: Int) async {
@@ -803,14 +848,19 @@ extension AppCoordinator: SearchBarDelegate {
 
 extension AppCoordinator: DeveloperMenuPresenter {
     func emulateLinkTags() {
+        guard let webView = selectedTabWebView() else {
+            return
+        }
         // swiftlint:disable:next force_unwrapping
         let url1 = URL(string: "https://www.mozilla.org/media/img/favicons/mozilla/apple-touch-icon.8cbe9c835c00.png")!
         // swiftlint:disable:next force_unwrapping
         let url2 = URL(string: "https://www.opennet.ru/opennet_120.png")!
-        let tag1: HTMLVideoTag = .init(srcURL: url1, posterURL: url1, name: "example 1")
-        let tag2: HTMLVideoTag = .init(srcURL: url2, posterURL: url2, name: "example 2")
-        let tags: [HTMLVideoTag] = [tag1, tag2]
-        didReceiveVideoTags(tags)
+        let sources = [
+            DetectedVideoSource(url: url1, kind: .progressive, via: ["dom"]),
+            DetectedVideoSource(url: url2, kind: .progressive, via: ["dom"])
+        ]
+        let snapshot = DetectedSourcesRegistry.shared.ingest(sources, into: webView, frameURL: webView.url)
+        publishSnapshotToUI(snapshot)
     }
 
     func host(_ host: Host, willUpdateJsState enabled: Bool) {

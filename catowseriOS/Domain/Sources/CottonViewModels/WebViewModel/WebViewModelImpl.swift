@@ -46,9 +46,12 @@ import CottonLogs
     /// Domain name resolver with specific strategy
     private let resolveDnsUseCase: any ResolveDNSUseCase
 
+    /// Global User-Agent preset applied when the web view is created.
+    public var webUserAgent: WebUserAgent = .safariThisDevice
+
     /// Configuration should be transferred from `Site`
     public var configuration: WKWebViewConfiguration {
-        settings.webViewConfig
+        settings.webViewConfig(applying: webUserAgent)
     }
     /// web view model context to access plugins and other dependencies
     let appContext: any WebViewContext
@@ -211,11 +214,13 @@ private extension WebViewModelImpl {
             return true
         case .injectingPlugins(let pluginsProgram, let urlData, let settings):
             let canInject = settings.canLoadPlugins
+            let injectSniffer = await appContext.isVideoDownloadSnifferEnabled()
             injectPlugins(
                 pluginsProgram,
                 into: configuration,
                 context: urlData.host(),
-                canInject: canInject
+                canInject: canInject,
+                injectVideoSniffer: injectSniffer
             )
             try await super.sendAction(.fetchDoHStatus)
             return true
@@ -366,12 +371,14 @@ extension WebViewModelImpl: WebViewStateContext {
         _ program: any JSPluginsProgram,
         into configuration: WKWebViewConfiguration,
         context host: CottonBase.Host,
-        canInject: Bool
+        canInject: Bool,
+        injectVideoSniffer: Bool
     ) {
         program.inject(
             to: configuration.userContentController,
             context: host,
-            canInject: canInject
+            canInject: canInject,
+            injectVideoSniffer: injectVideoSniffer
         )
     }
 

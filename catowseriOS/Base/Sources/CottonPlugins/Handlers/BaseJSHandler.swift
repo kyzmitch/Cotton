@@ -31,7 +31,8 @@ fileprivate extension BaseJSHandler {
     enum MessageKey: String {
         case log = "log"
         case html = "html"
-        case DOMVideoTags = "domVideos"
+        case mediaSources = "mediaSources"
+        case domVideos = "domVideos"
     }
 }
 
@@ -42,19 +43,22 @@ extension BaseJSHandler: WKScriptMessageHandler {
             return
         }
 
+        guard let webView = message.webView else {
+            CottonLogger.plugins.warning("\(#function) message.webView is nil")
+            return
+        }
+
         for (key, value) in args {
             switch MessageKey(rawValue: key) {
             case .log? where value is String:
                 // swiftlint:disable:next force_cast
                 CottonLogger.plugins.info("JS Base log: \(value as! String)")
             case .html?:
-                if !handleHtmlKey(value) {
-                    break
-                }
-            case .DOMVideoTags?:
-                if !handleDOMVideoTags(value) {
-                    break
-                }
+                handleHtmlKey(value, webView: webView, frameInfo: message.frameInfo)
+            case .mediaSources?:
+                handleMediaSourcesKey(value, webView: webView, frameInfo: message.frameInfo)
+            case .domVideos?:
+                CottonLogger.plugins.warning("received retired domVideos key; ignoring")
             default:
                 CottonLogger.plugins.warning("unexpected key \(key)")
             }
@@ -63,35 +67,75 @@ extension BaseJSHandler: WKScriptMessageHandler {
 }
 
 private extension BaseJSHandler {
-    func handleHtmlKey(_ value: Any) -> Bool {
-        guard let jsonObject = Data.dataFrom(value) else {
-            return false
+    func payloadByteCount(_ value: Any) -> Int? {
+        guard let string = value as? String else {
+            return nil
         }
+        return string.utf8.count
+    }
+
+    func handleMediaSourcesKey(_ value: Any, webView: WKWebView, frameInfo: WKFrameInfo) {
+        guard let byteCount = payloadByteCount(value) else {
+            CottonLogger.plugins.warning("mediaSources value is not a string")
+            return
+        }
+        guard byteCount <= VideoBridgeLimits.mediaSourcesPayloadMaxBytes else {
+            CottonLogger.plugins.warning("mediaSources payload exceeds size limit (\(byteCount) bytes)")
+            return
+        }
+        guard let jsonData = Data.dataFrom(value) else {
+            return
+        }
+
+        let decoded: Data.MediaSourcesMessageV1
+        do {
+            decoded = try jsonData.decodeMediaSourcesMessageV1()
+        } catch Data.MediaSourcesDecodingError.unsupportedVersion(let version) {
+            CottonLogger.plugins.warning("unsupported mediaSources version \(version)")
+            return
+        } catch Data.MediaSourcesDecodingError.tooManySources(let count) {
+            CottonLogger.plugins.warning("mediaSources batch exceeds per-message limit (\(count))")
+            return
+        } catch {
+            CottonLogger.plugins.error("failed to decode mediaSources: \(error)")
+            return
+        }
+
+        guard !decoded.sources.isEmpty else {
+            return
+        }
+
+        delegate?.didReceiveVideoSources(decoded.sources, in: webView, frameInfo: frameInfo)
+    }
+
+    func handleHtmlKey(_ value: Any, webView: WKWebView, frameInfo: WKFrameInfo) {
+        guard let byteCount = payloadByteCount(value) else {
+            return
+        }
+        guard byteCount <= VideoBridgeLimits.htmlPayloadMaxBytes else {
+            CottonLogger.plugins.warning("html payload exceeds size limit (\(byteCount) bytes)")
+            return
+        }
+        guard let jsonObject = Data.dataFrom(value) else {
+            return
+        }
+
         let htmlContentMsg: HTMLContentMessage
         do {
             htmlContentMsg = try JSONDecoder().decode(HTMLContentMessage.self, from: jsonObject)
+        } catch HTMLContentMessageError.unsupportedVersion(let version) {
+            CottonLogger.plugins.warning("unsupported html message version \(version)")
+            return
         } catch {
             CottonLogger.plugins.error("HTML content is corrupted: \(error)")
-            return false
+            return
         }
-        // now need to parse to find video tags and extract urls
-        guard let videoTags = try? HTMLVideoTagsContainer(htmlMessage: htmlContentMsg) else {
-            return false
-        }
-        delegate?.didReceiveVideoTags(videoTags.videoTags)
-        return true
-    }
 
-    func handleDOMVideoTags(_ value: Any) -> Bool {
-        guard let jsonObject = Data.dataFrom(value) else {
-            return false
+        let sources = htmlContentMsg.detectedVideoSourcesFromMarkup()
+        guard !sources.isEmpty else {
+            return
         }
-        do {
-            let decoded = try JSONDecoder().decode([HTMLVideoTag].self, from: jsonObject)
-            CottonLogger.plugins.info("DOM video tags: \(decoded.count)")
-        } catch {
-            CottonLogger.plugins.error("failed decode DOM videos: \(error)")
-        }
-        return true
+
+        delegate?.didReceiveVideoSources(sources, in: webView, frameInfo: frameInfo)
     }
 }

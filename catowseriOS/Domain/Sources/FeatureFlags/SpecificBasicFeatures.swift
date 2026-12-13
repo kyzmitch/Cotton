@@ -22,6 +22,18 @@ extension ApplicationFeature {
     public static var nativeAppRedirect: ApplicationFeature<NativeAppRedirect> {
         return ApplicationFeature<NativeAppRedirect>()
     }
+    /// In-page video sniffer script injection is enabled or not
+    public static var videoDownloadSnifferEnabled: ApplicationFeature<VideoDownloadSnifferEnabled> {
+        return ApplicationFeature<VideoDownloadSnifferEnabled>()
+    }
+    /// Ask which quality to use on each video download
+    public static var askVideoQuality: ApplicationFeature<AskVideoQuality> {
+        return ApplicationFeature<AskVideoQuality>()
+    }
+    /// Offer HLS downloads that play only inside Cotton
+    public static var allowHLSInAppPlayback: ApplicationFeature<AllowHLSInAppPlayback> {
+        return ApplicationFeature<AllowHLSInAppPlayback>()
+    }
 }
 
 /// DNS over HTTPS
@@ -46,6 +58,34 @@ public enum JavaScriptEnabled: BasicFeature {
     public static let defaultValue: Bool = true
     /// Source where the value is stored
     public static let source: FeatureSource.Type = LocalFeatureSource.self
+}
+
+/// Per-download quality picker before starting a video download.
+public enum AskVideoQuality: BasicFeature {
+    public typealias Value = Bool
+    public static let key = "ios.downloads.ask_quality"
+    public static let defaultValue = true
+    public static let source: FeatureSource.Type = LocalFeatureSource.self
+}
+
+/// HLS offline packages playable inside Cotton (not exported to Files yet).
+public enum AllowHLSInAppPlayback: BasicFeature {
+    public typealias Value = Bool
+    public static let key = "ios.downloads.hls_in_app_playback"
+    public static let defaultValue = true
+    public static let source: FeatureSource.Type = LocalFeatureSource.self
+}
+
+/// In-page video sniffer (`__cotton__.js`) injection.
+public enum VideoDownloadSnifferEnabled: BasicFeature {
+  public typealias Value = Bool
+  public static let key = "ios.downloads.video_sniffer"
+  #if DEBUG
+  public static let defaultValue = true
+  #else
+  public static let defaultValue = false
+  #endif
+  public static let source: FeatureSource.Type = LocalFeatureSource.self
 }
 
 /// Native app redirect

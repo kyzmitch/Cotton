@@ -50,6 +50,33 @@ struct BrowserMenuView: View {
                     NavigationLink(value: CottonMenuItem.defaultTabContent) {
                         MenuStatefullLabel(.tabContentTxt, model.tabContentRowValue.description)
                     }
+                    NavigationLink(value: CottonMenuItem.userAgent) {
+                        MenuStatefullLabel(.userAgentTxt, model.userAgentRowValue.description)
+                    }
+                }
+                if model.videoDownloadSnifferEnabled {
+                    Section {
+                        Toggle(isOn: $model.allowHLSInAppPlayback) {
+                            Text(LocalizedStringKey(.allowHLSInAppPlaybackTitle))
+                        }
+                        Toggle(isOn: $model.askVideoQuality) {
+                            Text(LocalizedStringKey(.askVideoQualityTitle))
+                        }
+                        NavigationLink(value: CottonMenuItem.videoQuality) {
+                            MenuStatefullLabel(
+                                .videoQualityPreferenceTitle,
+                                model.videoQualityPreferenceRowValue.description
+                            )
+                        }
+                    } header: {
+                        Text(LocalizedStringKey(.downloadsSectionTtl))
+                    } footer: {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(LocalizedStringKey("txt_allow_hls_in_app_playback_footer"))
+                            Text(LocalizedStringKey("txt_video_quality_menu_footer"))
+                        }
+                        .font(.footnote)
+                    }
                 }
                 Section(header: Text(LocalizedStringKey(.searchSectionTtl))) {
                     NavigationLink(value: CottonMenuItem.webAutocompletionSource) {
@@ -110,6 +137,16 @@ struct BrowserMenuView: View {
                     BaseMenuView<ObservingApiType>(viewModel: .init(model.observingApiRowValue) { selected in
                         showingAppRestartAlert.toggle()
                         model.setObservingApi(selected)
+                        path = []
+                    })
+                case .userAgent:
+                    WebUserAgentMenuView(viewModel: .init(model.userAgentRowValue) { selected in
+                        model.setUserAgent(selected)
+                        path = []
+                    })
+                case .videoQuality:
+                    VideoQualityPreferenceMenuView(viewModel: .init(model.videoQualityPreferenceRowValue) { selected in
+                        model.setVideoQualityPreference(selected)
                         path = []
                     })
                 }

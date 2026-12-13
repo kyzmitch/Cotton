@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Nested dynamic video</title>
+</head>
+<body>
+  <p>Installs a <code>&lt;video&gt;</code> inside a dynamically added <code>&lt;div&gt;</code>.</p>
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const container = document.createElement('div');
+      container.id = 'player-shell';
+      const video = document.createElement('video');
+      video.src = 'cotton-test://media/sample.mp4';
+      video.setAttribute('poster', 'cotton-test://media/poster.png');
+      container.appendChild(video);
+      document.body.appendChild(container);
+    });
+  </script>
+</body>
+</html>

@@ -45,4 +45,8 @@ final class WebViewContextImpl: WebViewContext {
     func appAsyncApiTypeValue() async -> AsyncApiType {
         await FeatureManager.shared.appAsyncApiTypeValue()
     }
+
+    func isVideoDownloadSnifferEnabled() async -> Bool {
+        await FeatureManager.shared.boolValue(of: .videoDownloadSnifferEnabled)
+    }
 }

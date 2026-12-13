@@ -11,15 +11,22 @@ import CottonPlugins
 
 enum TagsSiteDataSource {
     case instagram([InstagramVideoNode])
-    case htmlVideos([HTMLVideoTag])
+    case videoDownloads(VideoDownloadsSnapshot)
 
     var itemsCount: Int {
         switch self {
         case .instagram(let nodes):
             return nodes.count
-        case .htmlVideos(let tags):
-            return tags.count
+        case .videoDownloads(let snapshot):
+            return snapshot.tableRowCount
         }
+    }
+
+    var videoDownloadsSnapshot: VideoDownloadsSnapshot? {
+        if case .videoDownloads(let snapshot) = self {
+            return snapshot
+        }
+        return nil
     }
 }
 

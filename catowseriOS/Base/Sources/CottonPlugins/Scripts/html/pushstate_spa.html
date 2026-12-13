@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>pushState SPA</title>
+</head>
+<body>
+  <video id="player" src="cotton-test://media/sample.mp4"></video>
+  <script>
+    history.pushState({}, '', '/spa/watch/episode-2');
+    document.title = 'SPA episode 2';
+  </script>
+</body>
+</html>

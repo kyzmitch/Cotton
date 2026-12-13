@@ -25,6 +25,8 @@ public struct InstagramContentPlugin: JavaScriptPlugin {
         return "__cotton__.ig.setEnabled(\(enable ? "true" : "false"));"
     }
 
+    public let injectionTime: WKUserScriptInjectionTime = .atDocumentStart
+
     public let isMainFrameOnly: Bool = true
 }
 
@@ -33,6 +35,7 @@ extension InstagramContentPlugin: Equatable {
         return lhs.jsFileName == rhs.jsFileName
             && lhs.messageHandlerName == rhs.messageHandlerName
             && lhs.hostKeyword == rhs.hostKeyword
+            && lhs.injectionTime == rhs.injectionTime
             && lhs.isMainFrameOnly == rhs.isMainFrameOnly
     }
 }

@@ -37,6 +37,8 @@ final class MenuViewModel: ObservableObject {
         let asyncApiRowValue: AsyncApiType
         let uiFrameworkRowValue: UIFrameworkType
         let observingApiRowValue: ObservingApiType
+        let userAgentRowValue: WebUserAgent
+        let videoQualityPreferenceRowValue: VideoQualityPreference
     }
 
     // MARK: - global settings
@@ -53,6 +55,14 @@ final class MenuViewModel: ObservableObject {
     @Published var asyncApiRowValue: AsyncApiType = .asyncAwait
     @Published var uiFrameworkRowValue: UIFrameworkType = .uiKit
     @Published var observingApiRowValue: ObservingApiType = .observerDesignPattern
+    @Published var userAgentRowValue: WebUserAgent = .safariThisDevice
+
+    // MARK: - Downloads settings (video-download flag)
+
+    @Published var videoDownloadSnifferEnabled = false
+    @Published var allowHLSInAppPlayback = true
+    @Published var askVideoQuality = true
+    @Published var videoQualityPreferenceRowValue: VideoQualityPreference = .highest
 
     // MARK: - specific tab settings
 
@@ -64,6 +74,8 @@ final class MenuViewModel: ObservableObject {
     private var jsEnabledOptionCancellable: AnyCancellable?
     private var tabjsEnabledCancellable: AnyCancellable?
     private var nativeAppRedirectCancellable: AnyCancellable?
+    private var allowHLSInAppPlaybackCancellable: AnyCancellable?
+    private var askVideoQualityCancellable: AnyCancellable?
 
     // MARK: - state
 
@@ -145,6 +157,20 @@ final class MenuViewModel: ObservableObject {
                     await FeatureManager.shared.setFeature(.nativeAppRedirect, value: value)
                 }
             }
+        allowHLSInAppPlaybackCancellable = $allowHLSInAppPlayback
+            .dropFirst()
+            .sink { value in
+                Task {
+                    await FeatureManager.shared.setFeature(.allowHLSInAppPlayback, value: value)
+                }
+            }
+        askVideoQualityCancellable = $askVideoQuality
+            .dropFirst()
+            .sink { value in
+                Task {
+                    await FeatureManager.shared.setFeature(.askVideoQuality, value: value)
+                }
+            }
     }
 
     deinit {
@@ -206,6 +232,20 @@ final class MenuViewModel: ObservableObject {
         observingApiRowValue = selected
     }
 
+    func setUserAgent(_ selected: WebUserAgent) {
+        Task {
+            await FeatureManager.shared.setFeature(.webUserAgent, value: selected)
+        }
+        userAgentRowValue = selected
+    }
+
+    func setVideoQualityPreference(_ selected: VideoQualityPreference) {
+        Task {
+            await FeatureManager.shared.setFeature(.videoQualityPreference, value: selected)
+        }
+        videoQualityPreferenceRowValue = selected
+    }
+
     func load() async {
         async let tabValue = FeatureManager.shared.tabDefaultContentValue()
         async let webValue = FeatureManager.shared.webSearchAutoCompleteValue()
@@ -213,6 +253,11 @@ final class MenuViewModel: ObservableObject {
         async let asyncValue = FeatureManager.shared.appAsyncApiTypeValue()
         async let uiValue = FeatureManager.shared.appUIFrameworkValue()
         async let observingValue = FeatureManager.shared.observingApiTypeValue()
+        async let userAgentValue = FeatureManager.shared.webUserAgentValue()
+        async let snifferEnabled = FeatureManager.shared.boolValue(of: .videoDownloadSnifferEnabled)
+        async let hlsInAppValue = FeatureManager.shared.boolValue(of: .allowHLSInAppPlayback)
+        async let askQualityValue = FeatureManager.shared.boolValue(of: .askVideoQuality)
+        async let videoQualityValue = FeatureManager.shared.videoQualityPreferenceValue()
 
         let state = await State(
             tabContentRowValue: tabValue,
@@ -220,7 +265,9 @@ final class MenuViewModel: ObservableObject {
             tabAddPositionRowValue: addValue,
             asyncApiRowValue: asyncValue,
             uiFrameworkRowValue: uiValue,
-            observingApiRowValue: observingValue
+            observingApiRowValue: observingValue,
+            userAgentRowValue: userAgentValue,
+            videoQualityPreferenceRowValue: videoQualityValue
         )
         tabContentRowValue = state.tabContentRowValue
         webAutocompleteRowValue = state.webAutocompleteRowValue
@@ -228,6 +275,11 @@ final class MenuViewModel: ObservableObject {
         asyncApiRowValue = state.asyncApiRowValue
         uiFrameworkRowValue = state.uiFrameworkRowValue
         observingApiRowValue = state.observingApiRowValue
+        userAgentRowValue = state.userAgentRowValue
+        videoDownloadSnifferEnabled = await snifferEnabled
+        allowHLSInAppPlayback = await hlsInAppValue
+        askVideoQuality = await askQualityValue
+        videoQualityPreferenceRowValue = state.videoQualityPreferenceRowValue
     }
 }
 
