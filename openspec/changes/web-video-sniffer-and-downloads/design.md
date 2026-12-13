@@ -130,17 +130,30 @@ Root causes, all in how the library is called, not in the library: (a) `Node.att
 ### 7. File naming
 Keep the stable `<host>_<md5(description)>` stem (re-downloading the same source finds the file). Add an optional `fileExtension` to `Downloadable` (default `nil` ⇒ today's behaviour, so existing Instagram files are still found): order of precedence `Content-Disposition` filename → URL path extension → MIME map → kind default (`mp4`). Without an extension the Files app and share sheet cannot treat the file as video — the same fix is cheap and visible.
 
-### 8. HLS download: Apple-native engine now, manual engine deferred
-**Decision (owner, 2026-12-13):** this change implements **strategy A** (Apple's downloader). **Strategy B** (own downloader) is planned as an opt-in fallback that the user can enable in the app menu, and is built in a follow-up change because it needs a lot of development (Decision 16). The earlier plan, in which a spike chose between A and B, is replaced: the spike now only validates A and records its limits.
+### 8. HLS download: offline in-app playback via Apple downloader (no export)
+**Decision (owner, 2026-12-13, updated after spike):** this change implements **strategy A** (`AVAssetDownloadURLSession`) for **offline playback inside Cotton only**. The downloaded Apple HLS package (`.movpkg`) is kept on disk, played with an in-app player, and listed in Downloads with **Play** / **Delete**. It does **not** appear in the Files app and is **not** exported to `.mp4`/`.mov` — the spike proved that no public export path works (see spike result below). **Strategy B** (Decision 16) stays on the roadmap for a standalone file, `Referer`-protected CDNs, and sharing.
 
-- **A (this change): Apple-native** — `AVAssetDownloadURLSession` (background capable, handles TS/fMP4, audio renditions, AES-128) with cookies (`AVURLAssetHTTPCookiesKey`) and `User-Agent` (`AVURLAssetHTTPUserAgentKey`, iOS 16+) as `AVURLAsset` options, the variant chosen per Decision 13 passed as `AVAssetVariantQualifier(variant:)` in an `AVAssetDownloadConfiguration` (iOS 15+), then `AVAssetExportSession` passthrough to `.mp4`/`.mov` for sharing. Minimal code, public API. There is no public option for `Referer` (see Open Question 1).
-- **B (deferred fallback): manual** — own playlist parser, segment downloader with the Decision 6 headers (including `Referer`), AES-128, and TS → MP4 with mux.js in a `JSContext`. Not part of this change; the plan, the menu setting that enables it, and the seam this change leaves for it are in Decision 16.
+- **A (this change): Apple-native, in-app only** — `AVAssetDownloadURLSession` with cookies (`AVURLAssetHTTPCookiesKey`) and `User-Agent` (`AVURLAssetHTTPUserAgentKey`, iOS 16+), the variant chosen per Decision 13 in `AVAssetDownloadConfiguration` + `AVAssetVariantQualifier`. On success the `.movpkg` path is persisted (stored relative to the app home directory so it survives relaunch), the row shows a finished state with **Play** and **Delete**, and playback uses `AVPlayer` on the downloaded asset **with no network**. There is no public option for `Referer`.
+- **B (deferred): manual** — own downloader with Decision 6 headers (including `Referer`), segment assembly, and a real file in Documents / Files app. See Decision 16.
 
-**Validation spike (task 9.1):** with an unprotected VOD HLS fixture and one real public stream, A is checked against six criteria (Open Question 1): (1) request context (cookies, `User-Agent`; `Referer` is recorded but expected to fail), (2) an exported file that plays in `AVPlayer` and the Files app, (3) progress, (4) exactly the variant chosen in the picker, (5) a separate audio rendition, (6) export time and peak disk use. Failures of 2 to 5 block HLS from shipping until fixed (or until the owner pulls B forward); gaps in criterion 1 become documented limitations of A and the motivation for B. The full plan (fixtures, how each criterion is checked, the `Referer` caveat, and the decision rule) is in [`spike-hls-strategy-a.md`](spike-hls-strategy-a.md) (Open Question 1); its result is recorded as a "Spike result" table at the end of this decision. Either way: reject live (`!EXT-X-ENDLIST`), `SAMPLE-AES`, and key URIs using `skd://` with a clear error. Separate audio renditions are handled by A natively through the default media selection.
+**User choice (owner, 2026-12-13):** HLS in-app downloads are **enabled by default** but gated by a visible app-menu toggle ("Allow downloads that play only in Cotton"; Decision 13). When off, HLS rows are disabled with a reason pointing to the setting. Product principle: when a capability works only partly, ship it behind a user-visible choice and let the user decide.
 
-**Shape of A in code.** `AppleHLSDownloadStrategy` implements `VideoDownloadStrategy` (Decision 5) and is the only place that imports AVFoundation download types. It owns one `AVAssetDownloadURLSession`, which requires a background `URLSessionConfiguration` and a delegate; per download it creates an `AVURLAsset` with the cookie and `User-Agent` options, lists variants for the picker, starts the task with an `AVAssetDownloadConfiguration` carrying the chosen variant, forwards delegate progress to the row, and then runs the export step. Tasks left over from a previous launch are cancelled and their packages deleted when the session is created, because resuming across relaunch is a non-goal. Neither the picker, the row, nor the use case sees an AVFoundation type: they use `VideoQualityOption`, `DownloadState`, and the strategy protocol, which is what keeps B addable later.
+**Validation spike (task 9.1):** runs 1–5 on iPhone15,2 / iOS 27.2.1 are recorded in [`spike-hls-strategy-a.md`](spike-hls-strategy-a.md). Offline playback of the `.movpkg` inside Cotton is **pending** one more harness run (task 9.1, still open). Either way: reject live (`!EXT-X-ENDLIST`), `SAMPLE-AES`, and `skd://` keys with a clear error before any media request.
 
-**Spike result:** not run yet (task 9.1 is open). Replace this line with the result table and the limits found for strategy A.
+**Shape of A in code.** `AppleHLSDownloadStrategy` implements `VideoDownloadStrategy` (Decision 5) and is the only place that imports AVFoundation download types. It owns one `AVAssetDownloadURLSession` on a background configuration with a delegate; per download it creates an `AVURLAsset` with cookie and `User-Agent` options, lists variants for the picker, starts `AVAssetDownloadTask` with the chosen variant, forwards progress to the row, then persists the package location and hands off to the in-app player on Play. Stale tasks from a previous launch are cancelled and their packages deleted at session creation (no resume across relaunch). Neither the picker, the row, nor the use case sees AVFoundation types.
+
+**Spike result:**
+
+| # | Criterion | Result |
+|---|---|---|
+| 1 | Request context | **Partial pass** — cookie + UA on smoke-ts and vod-fmp4; `Referer` not tested |
+| 2 | Playable output | **FAIL export** — all five export rungs fail (`isExportable: false`, −11838/−16976); **in-app offline play pending** verification |
+| 3 | Progress | **Pass** — 100% on smoke-ts and vod-fmp4 |
+| 4 | Chosen quality | **Pending** — three variants visible on vod-fmp4; qualifier not yet verified |
+| 5 | Separate audio | **Pending** |
+| 6 | Cost | **Recorded** — smoke 307 200 B, vod-fmp4 11 255 808 B; peak factor **~1.0×** (no export copy) |
+
+Simulator HLS downloads: **not verified**. Full logs: [`spike-hls-strategy-a.md`](spike-hls-strategy-a.md) Results section.
 
 ### 9. Deferred: MSE / `blob:` capture
 Many sites (X/Twitter, Facebook) hand `blob:` URLs to the player; those cannot be fetched natively (origin-scoped, revocable, and for MSE there is no blob at all). The proven technique is to wrap `URL.createObjectURL`, `MediaSource`/`ManagedMediaSource.addSourceBuffer` and `SourceBuffer.appendBuffer`, copy each segment, and send chunks to native as base64 over `postMessage` (WKScriptMessage carries no binary). Known limits (documented by blob-downloader): append order ≠ timeline order after seeks, missing init segment if armed late, separate audio/video tracks, memory growth. It is **opt-in per page** ("Capture this video") and goes into a follow-up change; the `kind` enum, message `v`, and strategy protocol leave room for it. The detection layer already reports "page uses MSE/blob" so the UI can say "not downloadable yet" instead of silence.
@@ -180,10 +193,11 @@ A menu is preferred over an action sheet because the cell cannot present view co
 
 | Setting | Storage | Default |
 |---|---|---|
+| Allow downloads that play only in Cotton (toggle) | `ApplicationFeature<AllowHLSInAppPlayback>`, `Bool`, key `ios.downloads.hls_in_app_playback` | **on** |
 | Choose quality for each download (toggle) | `ApplicationFeature<AskVideoQuality>`, `Bool`, key `ios.downloads.ask_quality` | on |
 | Default video quality (list: Highest, Lowest) | `ApplicationEnumFeature` over `VideoQualityPreference` (`Int` raw value, in `CoreBrowser/Models` like `WebAutoCompletionSource`), key `ios.downloads.video_quality`; options screen via `BaseMenuView` | Highest |
 
-The section footer reads: "When off, the default quality is used. Touch and hold Download to choose another quality." The default quality still matters when the toggle is on: it is the checked option. Both values are read at tap time, so a change applies to an open list immediately.
+The HLS toggle footer explains that HLS videos download for **offline playback inside Cotton** and cannot be saved to the Files app yet (strategy B will add file export later). The quality footer reads: "When off, the default quality is used. Touch and hold Download to choose another quality." When the HLS toggle is off, HLS rows in the Downloads list are **disabled** with a reason that names the setting. When on, HLS rows are enabled and marked (for example "Plays in Cotton only"). Both quality values are read at tap time, so a change applies to an open list immediately.
 
 **Behaviour matrix.**
 
@@ -240,10 +254,10 @@ The section footer reads: "When off, the default quality is used. Touch and hold
 ### 16. Deferred: HLS strategy B (manual engine) as an opt-in fallback
 **Decision (owner, 2026-12-13):** strategy A is the only HLS engine in this change. B is planned as a fallback that the user can turn on in the app menu, and is implemented later in its own change (suggested name `hls-manual-download-engine`) because it is the largest single component of the feature. This decision is the plan; nothing in this section is built by this change except the seam in the last bullet list.
 
-**Why B exists.** A uses public Apple API, which has three limits that only a self-made downloader removes:
-- No public way to send `Referer` (Open Question 1), so HLS from CDNs with hotlink protection fails.
+**Why B exists.** A uses public Apple API, which has limits that only a self-made downloader removes:
+- **No standalone file export (spike result):** every tested export path fails on real device (`AVAssetExportSession` passthrough, composition, re-encode, and `AVAssetReader`/`AVAssetWriter` remux all fail; the downloaded asset reports `isExportable: false` and zero readable tracks). A can keep a `.movpkg` for in-app playback (Decision 8) but cannot produce a shareable file in Documents or the Files app — **B is required for that**.
+- No public way to send `Referer`, so HLS from CDNs with hotlink protection fails until B fetches with full page context.
 - The system fetches every playlist, key, and segment itself, so Cotton cannot add headers per request, retry, or work around a site-specific quirk.
-- The output goes through a `.movpkg` package and an export session: disk use is about twice the video size, and the export can refuse some content. Whether A can be tested in CI depends on the Simulator result of the spike.
 
 **What B consists of** (all native Swift except the transmuxer):
 
@@ -279,7 +293,7 @@ The section footer reads: "When off, the default quality is used. Touch and hold
 | Source | Required free space |
 |---|---|
 | Progressive | The probed size (Decision 6) plus the reserve. The system writes a temporary file on the same volume and then moves it, so one copy is needed at peak |
-| HLS, strategy A | `estimatedBytes` of the chosen option (Decision 13) × the peak factor plus the reserve. The `.movpkg` package and the exported file exist side by side, so the factor is measured by spike criterion 6 (expected about 2) and kept in one constant |
+| HLS, strategy A | `estimatedBytes` of the chosen option (Decision 13) × the peak factor plus the reserve. With **no export step**, only the `.movpkg` exists at peak, so spike criterion 6 gives a peak factor of **~1.0×** (kept in one constant; measured sizes: smoke 307 200 B, vod-fmp4 11 255 808 B) |
 | Size unknown (no `Content-Length`, no duration) | The reserve only; the backstops cover the rest |
 
 The reserve is one constant (`DiskSpacePolicy.reserveBytes`, initial value 100 MB) so that the device is never filled to the last byte; it is tuned with the manual matrix. The check uses whatever size is known at the tap and does not wait for a size probe that is still running.
@@ -295,7 +309,7 @@ The reserve is one constant (`DiskSpacePolicy.reserveBytes`, initial value 100 M
 
 **Backstops** (estimates are approximate and free space changes while a download runs):
 - Out-of-space errors from any layer, namely `NSFileWriteOutOfSpaceError` (Cocoa code 640), POSIX `ENOSPC`, and `AVError.diskFull` (−11807, often wrapping `OSStatus` −12670), map to the same "not enough storage" message (without exact numbers) and to the usual cleanup: no partial file, package deleted.
-- Strategy A, before the export (task 9.4): verify that the package still exists, because Apple's documentation warns that the system may delete downloaded assets when disk space is extremely low, and that free space is at least the package's size on disk plus the reserve. If not, fail with the same message and delete the package. This is also the check that catches an HLS download whose duration (and so its estimate) was unknown at the tap.
+- Strategy A, before marking a download finished (task 9.4): verify that the package still exists (the system may delete downloaded assets when disk space is extremely low) and that free space is at least the package's on-disk size plus the reserve. If not, fail with the same message and remove the package reference.
 
 **Privacy.** The capacity keys belong to Apple's required reason API category `NSPrivacyAccessedAPICategoryDiskSpace`. The app's privacy manifest must declare reason `E174.1` (check for sufficient disk space before writing files; the app must behave differently in a way users can observe, which the alert and the blocked download do; the value must not leave the device). No `PrivacyInfo.xcprivacy` exists in the repository today (checked 2026-12-13), so task 8.8 creates or extends one. Capacity and size values are never sent off-device, including to analytics or uploaded logs.
 
@@ -306,8 +320,9 @@ The reserve is one constant (`DiskSpacePolicy.reserveBytes`, initial value 100 M
 - [Sites that use only MSE/`blob:` remain undownloadable in v1] → Detect and label them; plan the opt-in capture change (Decision 9); verify demand with the manual matrix.
 - [Hooks break or are detected by a site's player] → Proxy-preserved signatures, try/catch everywhere, observational only, kill switch, fixture test with a page that wraps `fetch` before/after us, and a global feature flag.
 - [Hooks installed `atDocumentStart` in all frames cost performance on every page] → Cheap guards first (no work until a candidate appears), debounce, caps; measure page-load impact on a heavy page before/after and record it in the PR.
-- [HLS strategy A cannot export to MP4, or HLS CDNs that require a `Referer` fail because Apple's API has no public option for it] → The validation spike has explicit criteria (Open Question 1); `Referer` failures are a documented limitation with a specific row message; the planned fallback is strategy B, an opt-in engine in the app menu (Decision 16), and this change keeps the seam for it.
-- [Strategy A leaves a large `.movpkg` next to the exported file, so peak disk use is about twice the video size] → Delete the package as soon as the export finishes, fails, or is cancelled; the spike records the peak (criterion 6), and that factor is what the free-space check requires for HLS (Decision 17).
+- [HLS strategy A cannot export to a standalone file] → Owner decision: ship in-app offline playback only (Decision 8), gated by a default-on menu toggle (Decision 13); strategy B (Decision 16) owns file export and `Referer`-protected CDNs.
+- [HLS CDNs that require a `Referer` fail because Apple's API has no public option for it] → Documented limitation with a specific row message (task 9.7); counted in the manual matrix; strategy B is the planned fallback.
+- [Peak disk use for HLS] → No export copy exists; peak ≈ package size only (~1.0× factor per spike criterion 6, Decision 17). Delete the package when the user deletes the download or when a download is cancelled.
 - [The free-space figure is approximate (purgeable space, estimated sizes, other apps writing meanwhile), so the check can be wrong in both directions] → Use the important-usage capacity, keep a reserve, prefer `AVERAGE-BANDWIDTH` for estimates, and map out-of-space errors from every layer to the same message as a backstop (Decision 17).
 - [Disk-space APIs need a privacy-manifest entry, and the repository has no manifest today] → Declare `E174.1` (task 8.8); a missing declaration is an App Store Connect warning, not a runtime failure.
 - [Cloudflare/anti-bot or short-lived signed URLs make the saved URL fail later] → Download starts from the tap using fresh cookies; surface the HTTP status in the error; no retry loops in v1.
@@ -335,7 +350,7 @@ The reserve is one constant (`DiskSpacePolicy.reserveBytes`, initial value 100 M
 
 Decided by the owner on 2026-12-13; the rationale is in the decision named in each item.
 
-- **HLS engine: strategy A now, B deferred.** Build **A** (Apple-native) in this change and plan **B** (manual) as an opt-in fallback, enabled from the app menu, in a follow-up change. The spike no longer chooses between them; it only validates A (still open, Open Question 1). See Decisions 8 and 16.
+- **HLS engine: strategy A in-app playback now, B deferred for file export.** Build **A** as offline in-app playback via `.movpkg` (no export; spike proved export fails). Plan **B** for a standalone file and `Referer` CDNs. See Decisions 8 and 16; spike result in [`spike-hls-strategy-a.md`](spike-hls-strategy-a.md). Task 9.1 stays open until in-app offline playback is verified on device.
 - **Quality choice: a picker plus two settings.** A quality picker right after tapping Download, plus a default quality (Highest or Lowest) and a "Choose quality for each download" toggle in a new "Downloads" section of the app menu. See Decision 13; requirements in the `video-download` spec ("Video quality selection" and "Download settings in the app menu").
 - **Deny-list: user-visible.** Hosts: `youtube.com`, `youtu.be`, `youtube-nocookie.com`, `googlevideo.com` (shown as "YouTube") and `music.apple.com` ("Apple Music"), matched against the page, frame, and source hosts. See Decision 14.
 - **User-Agent: in this change, as an app-menu setting with popular browser presets.** The default, "Safari (this device)", only sets `applicationNameForUserAgent`. See Decision 15; requirements in the `web-view-user-agent` spec.
@@ -344,12 +359,7 @@ Decided by the owner on 2026-12-13; the rationale is in the decision named in ea
 
 Each item states what is undecided, why it matters, and how and when it gets decided. Questions the owner has already answered are listed under "Resolved decisions" above.
 
-### 1. Does HLS strategy A hold up? — open, decided by spike 9.1
-Strategy A is the HLS engine of this change (Decision 8); what is undecided is whether it passes six criteria on a real device (request context, a playable single file, progress, the chosen variant, a separate audio rendition, and disk cost) and which limits it has. A failed blocker criterion keeps HLS rows disabled; a gap in `Referer` handling is a documented limitation and the main input for scheduling strategy B (Decision 16).
-
-The plan, criteria, decision rule, recommended tooling, and the place where the result is recorded are in [`spike-hls-strategy-a.md`](spike-hls-strategy-a.md) (task 9.1). Until the spike is run, the "Spike result" line in Decision 8 stays as it is.
-
-### 2. How much to invest in MSE capture next — open, decided from the manual matrix
+### 1. How much to invest in MSE capture next — open, decided from the manual matrix
 **What.** Whether the follow-up change for Decision 9 ("Capture this video": hooking `MediaSource`/`SourceBuffer` and copying segments to native) starts right after this change or is parked.
 
 **Why.** On pages that play through MSE with their own segment loading (X/Twitter, Facebook, and DASH players such as dash.js or Shaka), v1 can only show a disabled row.
