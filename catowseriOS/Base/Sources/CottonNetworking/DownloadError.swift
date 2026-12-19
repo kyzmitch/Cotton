@@ -27,6 +27,7 @@ public enum DownloadError: LocalizedError, Equatable {
   case unsupportedVideoKind
   case hlsInAppPlaybackDisabled
   case hlsRefused(HLSDownloadRefusal)
+  case hlsAssemblyUnsupported
   case redirectRefused
 
   public static func == (lhs: DownloadError, rhs: DownloadError) -> Bool {
@@ -73,6 +74,8 @@ public enum DownloadError: LocalizedError, Equatable {
       return "HLS in-app downloads are disabled in settings"
     case .hlsRefused(let refusal):
       return HLSDownloadMessages.message(for: refusal)
+    case .hlsAssemblyUnsupported:
+      return HLSDownloadMessages.assemblyUnsupported
     case .redirectRefused:
       return "redirect to unsupported URL scheme refused"
     default:

@@ -1,3 +1,4 @@
+import CoreBrowser
 import CottonNetworking
 import CottonPlugins
 import Foundation
@@ -75,6 +76,114 @@ struct DownloadVideoSourceUseCaseTests {
       useCase.peakDiskUse(for: hlsSource, configured: configured, probedSizeBytes: 99_999) == 187_500_000
     )
     #expect(useCase.peakDiskUse(for: hlsSource, probedSizeBytes: 99_999) == nil)
+  }
+
+  @Test func builtInEngineUsesOwnPeakFactor() {
+    let useCase = DownloadVideoSourceUseCaseImpl(
+      ensureFreeSpace: EnsureFreeSpaceUseCaseImpl(diskSpace: FixedDiskSpace()),
+      hlsEngine: { .builtIn }
+    )
+    let hlsSource = DetectedVideoSource(
+      url: testURL("https://cdn.example/vod.m3u8"),
+      kind: .hls,
+      pageURL: URL(string: "https://example.com/watch"),
+      via: ["dom"],
+      durationSeconds: 600
+    )
+    let quality = VideoQualityOption(
+      id: "hls-variant-0",
+      variantIndex: 0,
+      peakBitRate: 2_500_000,
+      averageBitRate: 2_000_000,
+      resolution: VideoQualityResolution(width: 1280, height: 720),
+      frameRate: nil,
+      codecs: nil,
+      estimatedBytes: 187_500_000
+    )
+    let configured = ConfiguredDownload(base: hlsSource, chosenVideoQuality: quality)
+    let expected = Int64((187_500_000.0 * HLSBuiltInDiskUsePolicy.peakFactor).rounded())
+    #expect(
+      useCase.peakDiskUse(
+        for: hlsSource,
+        configured: configured,
+        probedSizeBytes: 99_999,
+        hlsEngine: .builtIn
+      ) == expected
+    )
+    #expect(
+      useCase.peakDiskUse(for: hlsSource, configured: configured, probedSizeBytes: 99_999) == expected
+    )
+  }
+
+  @Test func appleEngineKeepsPackagePeakFactor() {
+    let useCase = DownloadVideoSourceUseCaseImpl(
+      ensureFreeSpace: EnsureFreeSpaceUseCaseImpl(diskSpace: FixedDiskSpace()),
+      hlsEngine: { .apple }
+    )
+    let hlsSource = DetectedVideoSource(
+      url: testURL("https://cdn.example/vod.m3u8"),
+      kind: .hls,
+      pageURL: URL(string: "https://example.com/watch"),
+      via: ["dom"]
+    )
+    let quality = VideoQualityOption(
+      id: "hls-variant-0",
+      variantIndex: 0,
+      peakBitRate: 2_500_000,
+      averageBitRate: nil,
+      resolution: VideoQualityResolution(width: 1280, height: 720),
+      frameRate: nil,
+      codecs: nil,
+      estimatedBytes: 50_000
+    )
+    let configured = ConfiguredDownload(base: hlsSource, chosenVideoQuality: quality)
+    #expect(
+      useCase.peakDiskUse(
+        for: hlsSource,
+        configured: configured,
+        probedSizeBytes: nil,
+        hlsEngine: .apple
+      ) == 50_000
+    )
+  }
+
+  @Test func builtInFreeSpaceCheckUsesPeakFactor() {
+    let estimated: Int64 = 1_000_000_000
+    let required = Int64((Double(estimated) * HLSBuiltInDiskUsePolicy.peakFactor).rounded())
+    let reserve = DiskSpacePolicy.reserveBytes
+    let available = required + reserve - 1
+    let useCase = DownloadVideoSourceUseCaseImpl(
+      ensureFreeSpace: EnsureFreeSpaceUseCaseImpl(
+        diskSpace: FixedDiskSpace(capacity: .known(available))
+      ),
+      hlsEngine: { .builtIn }
+    )
+    let hlsSource = DetectedVideoSource(
+      url: testURL("https://cdn.example/vod.m3u8"),
+      kind: .hls,
+      pageURL: URL(string: "https://example.com/watch"),
+      via: ["dom"]
+    )
+    let quality = VideoQualityOption(
+      id: "hls-variant-0",
+      variantIndex: 0,
+      peakBitRate: nil,
+      averageBitRate: nil,
+      resolution: nil,
+      frameRate: nil,
+      codecs: nil,
+      estimatedBytes: estimated
+    )
+    let configured = ConfiguredDownload(base: hlsSource, chosenVideoQuality: quality)
+    #expect(throws: DownloadError.self) {
+      _ = try useCase.startDownload(
+        source: hlsSource,
+        configured: configured,
+        probedSizeBytes: nil,
+        session: FailingDownloadSession(),
+        hlsEngine: .builtIn
+      )
+    }
   }
 
   @Test func insufficientSpacePreventsRequest() {

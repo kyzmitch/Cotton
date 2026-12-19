@@ -42,6 +42,10 @@ public enum HLSDownloadMessages {
     "hls.failure.referer_hint",
     defaultValue: " The server may accept requests only from its own pages (Referer could not be sent)."
   )
+  public static let assemblyUnsupported = localized(
+    "hls.failure.assembly_unsupported",
+    defaultValue: "This HLS video uses a format the built-in downloader cannot assemble."
+  )
 
   private static func localized(_ key: String, defaultValue: String) -> String {
     NSLocalizedString(key, bundle: .module, value: defaultValue, comment: "")

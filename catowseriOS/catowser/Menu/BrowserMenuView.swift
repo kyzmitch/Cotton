@@ -68,12 +68,26 @@ struct BrowserMenuView: View {
                                 model.videoQualityPreferenceRowValue.description
                             )
                         }
+                        NavigationLink(value: CottonMenuItem.hlsDownloadEngine) {
+                            MenuStatefullLabel(
+                                .hlsDownloadEngineTitle,
+                                model.hlsDownloadEngineRowValue.description
+                            )
+                        }
+                        NavigationLink(value: CottonMenuItem.hlsBuiltInRetry) {
+                            MenuStatefullLabel(
+                                .hlsBuiltInRetryTitle,
+                                model.hlsBuiltInRetryRowValue.description
+                            )
+                        }
                     } header: {
                         Text(LocalizedStringKey(.downloadsSectionTtl))
                     } footer: {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(LocalizedStringKey("txt_allow_hls_in_app_playback_footer"))
                             Text(LocalizedStringKey("txt_video_quality_menu_footer"))
+                            Text(LocalizedStringKey("txt_hls_download_method_footer"))
+                            Text(LocalizedStringKey("txt_hls_builtin_retry_footer"))
                         }
                         .font(.footnote)
                     }
@@ -147,6 +161,16 @@ struct BrowserMenuView: View {
                 case .videoQuality:
                     VideoQualityPreferenceMenuView(viewModel: .init(model.videoQualityPreferenceRowValue) { selected in
                         model.setVideoQualityPreference(selected)
+                        path = []
+                    })
+                case .hlsDownloadEngine:
+                    HLSDownloadEngineMenuView(viewModel: .init(model.hlsDownloadEngineRowValue) { selected in
+                        model.setHLSDownloadEngine(selected)
+                        path = []
+                    })
+                case .hlsBuiltInRetry:
+                    HLSBuiltInRetryPolicyMenuView(viewModel: .init(model.hlsBuiltInRetryRowValue) { selected in
+                        model.setHLSBuiltInRetryPolicy(selected)
                         path = []
                     })
                 }

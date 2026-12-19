@@ -30,6 +30,18 @@ extension VideoQualityPreference: EnumDefaultValueSupportable {
     }
 }
 
+extension HLSDownloadEngine: EnumDefaultValueSupportable {
+    public var defaultValue: HLSDownloadEngine {
+        .apple
+    }
+}
+
+extension HLSBuiltInRetryPolicy: EnumDefaultValueSupportable {
+    public var defaultValue: HLSBuiltInRetryPolicy {
+        .automatic
+    }
+}
+
 extension AsyncApiType: /* @retroactive */ EnumDefaultValueSupportable {
     public var defaultValue: AsyncApiType {
         return .asyncAwait

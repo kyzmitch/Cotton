@@ -55,6 +55,9 @@ final class DownloadButtonCellView: UITableViewCell {
             case .downloaded:
                 progressView.isHidden = true
                 downloadButton.isEnabled = true
+            case .tryBuiltIn:
+                progressView.isHidden = false
+                downloadButton.isEnabled = true
             }
             downloadButton.setTitle(bs.title, for: .normal)
         }
@@ -220,6 +223,10 @@ final class DownloadButtonCellView: UITableViewCell {
         case .error:
             buttonState = .canDownload
             rowViewModel?.configureDownloadButton(downloadButton)
+        case .errorOfferingBuiltInRetry:
+            buttonState = .tryBuiltIn
+            downloadButton.menu = nil
+            downloadButton.showsMenuAsPrimaryAction = false
         }
     }
 
@@ -280,6 +287,7 @@ final class DownloadButtonCellView: UITableViewCell {
         case canDownload
         case downloading
         case downloaded(URL)
+        case tryBuiltIn
 
         var title: String {
             switch self {
@@ -289,6 +297,8 @@ final class DownloadButtonCellView: UITableViewCell {
                 return NSLocalizedString("btn_downloading", comment: "Button title when download is in progress")
             case .downloaded:
                 return NSLocalizedString("btn_downloaded", comment: "Can open or share file")
+            case .tryBuiltIn:
+                return NSLocalizedString("btn_try_builtin_hls", comment: "Retry failed Apple HLS download with the built-in engine")
             }
         }
     }
@@ -325,6 +335,8 @@ private extension DownloadButtonCellView {
             } else {
                 viewModel?.download()
             }
+        case .tryBuiltIn:
+            viewModel?.retryWithBuiltInDownloader()
         case .downloaded(let url):
             delegate?.didRequestOpen(local: url, from: self)
         default:

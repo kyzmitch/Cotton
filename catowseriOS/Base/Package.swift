@@ -183,7 +183,8 @@ let package = Package(
                 .product(name: .alamofireFramework, package: .alamofireFramework)
             ],
             resources: [
-                .process("Resources")
+                .process("Resources"),
+                .copy("Vendor/muxjs")
             ]
         ),
         .binaryTarget(
@@ -220,6 +221,9 @@ let package = Package(
             dependencies: [
                 .target(name: .cottonNetworkingLibrary),
                 .product(name: .alamofireFramework, package: .alamofireFramework)
+            ],
+            resources: [
+                .copy("Fixtures")
             ]
         )
     ],

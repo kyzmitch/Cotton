@@ -26,7 +26,7 @@ When the HLS download method is Built-in, a downloadable VOD HLS source SHALL be
 - **THEN** a playable file exists in Documents and the row offers Open and Share
 
 ### Requirement: Quality options and peak disk use
-The built-in engine SHALL list the same selectable HLS variants as the Apple engine, dropping variants it cannot assemble. `peakDiskUse` SHALL be the chosen variant's estimated size multiplied by the built-in HLS peak factor, covering temporary segments plus the assembled file. The factor SHALL start at **2.0** and SHALL be replaced with the ratio measured in implementation task 3.2. Cancel or failure SHALL delete temporary files and leave no partial Documents file.
+The built-in engine SHALL list the same selectable HLS variants as the Apple engine, dropping variants it cannot assemble. `peakDiskUse` SHALL be the chosen variant's estimated size multiplied by the built-in HLS peak factor, covering temporary segments plus the assembled file. The factor SHALL be the ratio measured in implementation task 3.2 (**2.01**). Cancel or failure SHALL delete temporary files and leave no partial Documents file.
 
 #### Scenario: Chosen variant
 - **WHEN** the user picks 720p on a master playlist
@@ -37,7 +37,7 @@ The built-in engine SHALL list the same selectable HLS variants as the Apple eng
 - **THEN** temporary segments are deleted and no file remains at the final path
 
 #### Scenario: Built-in free-space check uses the peak factor
-- **WHEN** the built-in peak factor is 2.0, the chosen option is estimated at 1 GB, the reserve is 100 MB, and 1.5 GB is available
+- **WHEN** the built-in peak factor is 2.01, the chosen option is estimated at 1 GB, the reserve is 100 MB, and 1.5 GB is available
 - **THEN** the download is refused before any media request and the user is told how much space to free
 
 ### Requirement: HLS download method setting

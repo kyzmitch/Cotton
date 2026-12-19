@@ -37,4 +37,12 @@ extension ApplicationEnumFeature {
     public static var videoQualityPreference: ApplicationEnumFeature<VideoQualityPreferenceFeature> {
         return ApplicationEnumFeature<VideoQualityPreferenceFeature>(feature: EnumFeaturesHolder.videoQualityPreference)
     }
+    /// HLS download engine
+    public static var hlsDownloadEngine: ApplicationEnumFeature<HLSDownloadEngineFeature> {
+        return ApplicationEnumFeature<HLSDownloadEngineFeature>(feature: EnumFeaturesHolder.hlsDownloadEngine)
+    }
+    /// Built-in retry policy after an Apple HLS failure
+    public static var hlsBuiltInRetryPolicy: ApplicationEnumFeature<HLSBuiltInRetryPolicyFeature> {
+        return ApplicationEnumFeature<HLSBuiltInRetryPolicyFeature>(feature: EnumFeaturesHolder.hlsBuiltInRetryPolicy)
+    }
 }

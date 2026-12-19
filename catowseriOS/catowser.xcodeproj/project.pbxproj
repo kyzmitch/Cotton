@@ -199,6 +199,9 @@
 
 		C0A7E7022F70000100UI0087 /* InsufficientSpacePresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A7E7012F70000100UI0087 /* InsufficientSpacePresentation.swift */; };
 		C0A7E7042F70000100UI0087 /* VideoQualityPreferenceMenuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A7E7032F70000100UI0087 /* VideoQualityPreferenceMenuView.swift */; };
+		C0A7E7312F70000300UI0087 /* HLSDownloadEngineMenuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A7E7302F70000300UI0087 /* HLSDownloadEngineMenuView.swift */; };
+		C0A7E7332F70000300UI0087 /* HLSBuiltInRetryPolicyMenuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A7E7322F70000300UI0087 /* HLSBuiltInRetryPolicyMenuView.swift */; };
+		C0A7E7352F70000300UI0087 /* HLSBuiltInRetryViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A7E7342F70000300UI0087 /* HLSBuiltInRetryViewModelTests.swift */; };
 		C0A7E70F2F70000100UI0087 /* FileDownloadViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A7E70E2F70000100UI0087 /* FileDownloadViewModelTests.swift */; };
 		C0A7E7112F70000100UI0087 /* InsufficientSpacePresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A7E7102F70000100UI0087 /* InsufficientSpacePresentationTests.swift */; };
 		C0A7E7212F70000200UI0087 /* VideoDownloadRowViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A7E7202F70000200UI0087 /* VideoDownloadRowViewModel.swift */; };
@@ -407,6 +410,9 @@
 
 		C0A7E7012F70000100UI0087 /* InsufficientSpacePresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsufficientSpacePresentation.swift; sourceTree = "<group>"; };
 		C0A7E7032F70000100UI0087 /* VideoQualityPreferenceMenuView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoQualityPreferenceMenuView.swift; sourceTree = "<group>"; };
+		C0A7E7302F70000300UI0087 /* HLSDownloadEngineMenuView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HLSDownloadEngineMenuView.swift; sourceTree = "<group>"; };
+		C0A7E7322F70000300UI0087 /* HLSBuiltInRetryPolicyMenuView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HLSBuiltInRetryPolicyMenuView.swift; sourceTree = "<group>"; };
+		C0A7E7342F70000300UI0087 /* HLSBuiltInRetryViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HLSBuiltInRetryViewModelTests.swift; sourceTree = "<group>"; };
 		C0A7E7062F70000100UI0087 /* CottonAppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CottonAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0A7E70E2F70000100UI0087 /* FileDownloadViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileDownloadViewModelTests.swift; sourceTree = "<group>"; };
 		C0A7E7102F70000100UI0087 /* InsufficientSpacePresentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsufficientSpacePresentationTests.swift; sourceTree = "<group>"; };
@@ -829,6 +835,8 @@
 				755E107D27C1660200D90AD0 /* WebSearchSettingsModel.swift */,
 				75F0A0042F60200100B6B80D /* WebUserAgentSettingsModel.swift */,
 				C0A7E7032F70000100UI0087 /* VideoQualityPreferenceMenuView.swift */,
+				C0A7E7302F70000300UI0087 /* HLSDownloadEngineMenuView.swift */,
+				C0A7E7322F70000300UI0087 /* HLSBuiltInRetryPolicyMenuView.swift */,
 				8AB8018927C3E597002D6628 /* BaseMenuView.swift */,
 				75196D0C2944AF8B00B3A45B /* SiteMenuViewController.swift */,
 			);
@@ -851,6 +859,7 @@
 			isa = PBXGroup;
 			children = (
 				C0A7E70E2F70000100UI0087 /* FileDownloadViewModelTests.swift */,
+				C0A7E7342F70000300UI0087 /* HLSBuiltInRetryViewModelTests.swift */,
 				C0A7E7102F70000100UI0087 /* InsufficientSpacePresentationTests.swift */,
 				C0A7E7282F70000200UI0087 /* VideoDownloadRowViewModelTests.swift */,
 			);
@@ -1166,6 +1175,8 @@
 				755E108027C1668A00D90AD0 /* WebSearchSettingsModel.swift in Sources */,
 				75F0A0032F60200100B6B80D /* WebUserAgentSettingsModel.swift in Sources */,
 				C0A7E7042F70000100UI0087 /* VideoQualityPreferenceMenuView.swift in Sources */,
+				C0A7E7312F70000300UI0087 /* HLSDownloadEngineMenuView.swift in Sources */,
+				C0A7E7332F70000300UI0087 /* HLSBuiltInRetryPolicyMenuView.swift in Sources */,
 				8A9D9D8F2971E05F0047734C /* TabletTabsView.swift in Sources */,
 				8A9D9D832971D6B10047734C /* TabletView.swift in Sources */,
 				8A23989328622FCA005DA801 /* ViewModelFactory.swift in Sources */,
@@ -1194,6 +1205,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C0A7E70F2F70000100UI0087 /* FileDownloadViewModelTests.swift in Sources */,
+				C0A7E7352F70000300UI0087 /* HLSBuiltInRetryViewModelTests.swift in Sources */,
 				C0A7E7112F70000100UI0087 /* InsufficientSpacePresentationTests.swift in Sources */,
 				C0A7E7292F70000200UI0087 /* VideoDownloadRowViewModelTests.swift in Sources */,
 			);

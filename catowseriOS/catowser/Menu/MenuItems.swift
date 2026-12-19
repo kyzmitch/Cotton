@@ -27,6 +27,8 @@ extension String {
     static let allowHLSInAppPlaybackTitle: String = "txt_allow_hls_in_app_playback"
     static let askVideoQualityTitle: String = "txt_ask_video_quality"
     static let videoQualityPreferenceTitle: String = "ttl_video_quality_menu_row"
+    static let hlsDownloadEngineTitle: String = "ttl_hls_download_method"
+    static let hlsBuiltInRetryTitle: String = "ttl_hls_builtin_retry"
 }
 
 enum CottonMenuItem {
@@ -38,4 +40,6 @@ enum CottonMenuItem {
     case observingApi
     case userAgent
     case videoQuality
+    case hlsDownloadEngine
+    case hlsBuiltInRetry
 }

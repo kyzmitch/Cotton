@@ -7,3 +7,4 @@
 
 /* === HLS failure hints (task 9.7) === */
 "hls.failure.referer_hint" = " The server may accept requests only from its own pages (Referer could not be sent).";
+"hls.failure.assembly_unsupported" = "This HLS video uses a format the built-in downloader cannot assemble.";

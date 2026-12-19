@@ -40,7 +40,8 @@ enum VideoDownloadDependencies {
   static let downloadUseCase: DownloadVideoSourceUseCase = DownloadVideoSourceUseCaseImpl(
     ensureFreeSpace: ensureFreeSpace,
     allowHLSInAppPlayback: { AllowHLSInAppPlayback.storedBoolValue() },
-    hlsPackagePersisting: hlsPackagePersisting
+    hlsPackagePersisting: hlsPackagePersisting,
+    hlsEngine: { HLSDownloadEngine.storedValue() }
   )
   static let downloadSession: DownloadSessioning = DefaultDownloadSession()
 

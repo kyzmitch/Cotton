@@ -106,6 +106,15 @@
 "txt_video_quality_highest" = "Наивысшее";
 "txt_video_quality_lowest" = "Наименьшее";
 "txt_video_quality_menu_footer" = "Когда выключено, используется качество по умолчанию. Нажмите и удерживайте «Скачать», чтобы выбрать другое качество.";
+"ttl_hls_download_method" = "Способ загрузки HLS";
+"txt_hls_engine_apple" = "Apple (системный загрузчик)";
+"txt_hls_engine_builtin" = "Встроенный (экспериментальный)";
+"txt_hls_download_method_footer" = "Встроенный — собственный HLS-загрузчик Cotton: он отправляет Referer страницы и сохраняет файл в Документах / приложении «Файлы». Системный загрузчик Apple воспроизводит HLS только внутри Cotton.";
+"ttl_hls_builtin_retry" = "Если загрузка HLS через Apple не удалась";
+"txt_hls_builtin_retry_automatic" = "Запускать встроенный загрузчик автоматически";
+"txt_hls_builtin_retry_ask" = "Спрашивать перед запуском встроенного загрузчика";
+"txt_hls_builtin_retry_footer" = "Встроенный загрузчик — собственный HLS-движок Cotton: он отправляет Referer страницы и сохраняет файл в Документах / приложении «Файлы».";
+"btn_try_builtin_hls" = "Попробовать встроенный загрузчик";
 "txt_hls_row_disabled_in_app_off" = "Включите «Разрешить загрузки только для воспроизведения в Cotton» в настройках, чтобы сохранять видео HLS.";
 "txt_plays_in_cotton_only" = "Только в Cotton";
 "txt_quality_menu_height" = "%dp";

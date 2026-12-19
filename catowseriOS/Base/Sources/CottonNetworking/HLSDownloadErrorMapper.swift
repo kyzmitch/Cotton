@@ -10,6 +10,11 @@ public enum HLSDiskUsePolicy {
   public static let peakFactor: Double = 1.0
 }
 
+public enum HLSBuiltInDiskUsePolicy {
+  /// Measured on Apple bipbop streams (task 3.2): TS 1.87×, fMP4 1.80×, separate-audio mux 2.00×.
+  public static let peakFactor: Double = 2.01
+}
+
 public enum HLSDownloadErrorMapper {
   public static func mapDownloadFailure(_ error: Error) -> DownloadError {
     if let downloadError = error as? DownloadError {

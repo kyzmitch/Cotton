@@ -19,6 +19,8 @@ extension String {
     static let observingApiKey = "ios.browser.observing_api"
     static let webUserAgentKey = "ios.browser.user_agent"
     static let videoQualityPreferenceKey = "ios.downloads.video_quality"
+    static let hlsDownloadEngineKey = "ios.downloads.hls_engine"
+    static let hlsBuiltInRetryPolicyKey = "ios.downloads.hls_builtin_retry"
 }
 
 /// Web auto-completion feature
@@ -35,6 +37,10 @@ public typealias ObservingApiFeature = GenericEnumFeature<ObservingApiType>
 public typealias WebUserAgentFeature = GenericEnumFeature<WebUserAgent>
 /// Default video quality when the per-download picker is off
 public typealias VideoQualityPreferenceFeature = GenericEnumFeature<VideoQualityPreference>
+/// HLS download engine (Apple system downloader or Cotton built-in)
+public typealias HLSDownloadEngineFeature = GenericEnumFeature<HLSDownloadEngine>
+/// Built-in retry after an Apple HLS download fails
+public typealias HLSBuiltInRetryPolicyFeature = GenericEnumFeature<HLSBuiltInRetryPolicy>
 
 /// Enum features holder.
 ///
@@ -47,6 +53,8 @@ public enum EnumFeaturesHolder {
     static let observingApiKey = ObservingApiFeature(.observingApiKey)
     static let webUserAgent = WebUserAgentFeature(.webUserAgentKey)
     static let videoQualityPreference = VideoQualityPreferenceFeature(.videoQualityPreferenceKey)
+    static let hlsDownloadEngine = HLSDownloadEngineFeature(.hlsDownloadEngineKey)
+    static let hlsBuiltInRetryPolicy = HLSBuiltInRetryPolicyFeature(.hlsBuiltInRetryPolicyKey)
 }
 
 extension GenericEnumFeature where E == AsyncApiType {
@@ -82,5 +90,17 @@ extension GenericEnumFeature where E == WebUserAgent {
 extension GenericEnumFeature where E == VideoQualityPreference {
     var defaultEnumValue: VideoQualityPreference {
         .highest
+    }
+}
+
+extension GenericEnumFeature where E == HLSDownloadEngine {
+    var defaultEnumValue: HLSDownloadEngine {
+        .apple
+    }
+}
+
+extension GenericEnumFeature where E == HLSBuiltInRetryPolicy {
+    var defaultEnumValue: HLSBuiltInRetryPolicy {
+        .automatic
     }
 }

@@ -106,6 +106,15 @@
 "txt_video_quality_highest" = "Highest";
 "txt_video_quality_lowest" = "Lowest";
 "txt_video_quality_menu_footer" = "When off, the default quality is used. Touch and hold Download to choose another quality.";
+"ttl_hls_download_method" = "HLS download method";
+"txt_hls_engine_apple" = "Apple (system downloader)";
+"txt_hls_engine_builtin" = "Built-in (experimental)";
+"txt_hls_download_method_footer" = "Built-in is Cotton's own HLS downloader: it sends the page Referer and saves a file in Documents / the Files app. Apple's system downloader plays HLS only inside Cotton.";
+"ttl_hls_builtin_retry" = "If Apple HLS download fails";
+"txt_hls_builtin_retry_automatic" = "Start the built-in downloader automatically";
+"txt_hls_builtin_retry_ask" = "Ask before starting the built-in downloader";
+"txt_hls_builtin_retry_footer" = "The built-in downloader is Cotton's own HLS engine: it sends the page Referer and saves a file in Documents / the Files app.";
+"btn_try_builtin_hls" = "Try built-in downloader";
 "txt_hls_row_disabled_in_app_off" = "Turn on “Allow downloads that play only in Cotton” in Settings to save HLS videos.";
 "txt_plays_in_cotton_only" = "Plays in Cotton only";
 "txt_quality_menu_height" = "%dp";

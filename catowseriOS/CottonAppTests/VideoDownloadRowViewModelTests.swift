@@ -22,6 +22,8 @@ struct VideoDownloadRowViewModelTests {
         func askVideoQualityEnabled() async -> Bool { askEnabled }
         func videoQualityPreference() async -> VideoQualityPreference { preference }
         func allowHLSInAppPlayback() async -> Bool { allowHLS }
+        func hlsDownloadEngine() async -> HLSDownloadEngine { .apple }
+        func hlsBuiltInRetryPolicy() async -> HLSBuiltInRetryPolicy { .automatic }
     }
 
     @MainActor

@@ -39,6 +39,8 @@ final class MenuViewModel: ObservableObject {
         let observingApiRowValue: ObservingApiType
         let userAgentRowValue: WebUserAgent
         let videoQualityPreferenceRowValue: VideoQualityPreference
+        let hlsDownloadEngineRowValue: HLSDownloadEngine
+        let hlsBuiltInRetryRowValue: HLSBuiltInRetryPolicy
     }
 
     // MARK: - global settings
@@ -63,6 +65,8 @@ final class MenuViewModel: ObservableObject {
     @Published var allowHLSInAppPlayback = true
     @Published var askVideoQuality = true
     @Published var videoQualityPreferenceRowValue: VideoQualityPreference = .highest
+    @Published var hlsDownloadEngineRowValue: HLSDownloadEngine = .apple
+    @Published var hlsBuiltInRetryRowValue: HLSBuiltInRetryPolicy = .automatic
 
     // MARK: - specific tab settings
 
@@ -246,6 +250,20 @@ final class MenuViewModel: ObservableObject {
         videoQualityPreferenceRowValue = selected
     }
 
+    func setHLSDownloadEngine(_ selected: HLSDownloadEngine) {
+        Task {
+            await FeatureManager.shared.setFeature(.hlsDownloadEngine, value: selected)
+        }
+        hlsDownloadEngineRowValue = selected
+    }
+
+    func setHLSBuiltInRetryPolicy(_ selected: HLSBuiltInRetryPolicy) {
+        Task {
+            await FeatureManager.shared.setFeature(.hlsBuiltInRetryPolicy, value: selected)
+        }
+        hlsBuiltInRetryRowValue = selected
+    }
+
     func load() async {
         async let tabValue = FeatureManager.shared.tabDefaultContentValue()
         async let webValue = FeatureManager.shared.webSearchAutoCompleteValue()
@@ -258,6 +276,8 @@ final class MenuViewModel: ObservableObject {
         async let hlsInAppValue = FeatureManager.shared.boolValue(of: .allowHLSInAppPlayback)
         async let askQualityValue = FeatureManager.shared.boolValue(of: .askVideoQuality)
         async let videoQualityValue = FeatureManager.shared.videoQualityPreferenceValue()
+        async let hlsEngineValue = FeatureManager.shared.hlsDownloadEngineValue()
+        async let hlsRetryValue = FeatureManager.shared.hlsBuiltInRetryPolicyValue()
 
         let state = await State(
             tabContentRowValue: tabValue,
@@ -267,7 +287,9 @@ final class MenuViewModel: ObservableObject {
             uiFrameworkRowValue: uiValue,
             observingApiRowValue: observingValue,
             userAgentRowValue: userAgentValue,
-            videoQualityPreferenceRowValue: videoQualityValue
+            videoQualityPreferenceRowValue: videoQualityValue,
+            hlsDownloadEngineRowValue: hlsEngineValue,
+            hlsBuiltInRetryRowValue: hlsRetryValue
         )
         tabContentRowValue = state.tabContentRowValue
         webAutocompleteRowValue = state.webAutocompleteRowValue
@@ -280,6 +302,8 @@ final class MenuViewModel: ObservableObject {
         allowHLSInAppPlayback = await hlsInAppValue
         askVideoQuality = await askQualityValue
         videoQualityPreferenceRowValue = state.videoQualityPreferenceRowValue
+        hlsDownloadEngineRowValue = state.hlsDownloadEngineRowValue
+        hlsBuiltInRetryRowValue = state.hlsBuiltInRetryRowValue
     }
 }
 

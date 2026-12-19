@@ -14,6 +14,8 @@ protocol DownloadPresentationSettingsReading: AnyObject {
     func askVideoQualityEnabled() async -> Bool
     func videoQualityPreference() async -> VideoQualityPreference
     func allowHLSInAppPlayback() async -> Bool
+    func hlsDownloadEngine() async -> HLSDownloadEngine
+    func hlsBuiltInRetryPolicy() async -> HLSBuiltInRetryPolicy
 }
 
 @MainActor
@@ -30,5 +32,13 @@ final class FeatureManagerDownloadSettings: DownloadPresentationSettingsReading 
 
     func allowHLSInAppPlayback() async -> Bool {
         await FeatureManager.shared.boolValue(of: .allowHLSInAppPlayback)
+    }
+
+    func hlsDownloadEngine() async -> HLSDownloadEngine {
+        await FeatureManager.shared.hlsDownloadEngineValue()
+    }
+
+    func hlsBuiltInRetryPolicy() async -> HLSBuiltInRetryPolicy {
+        await FeatureManager.shared.hlsBuiltInRetryPolicyValue()
     }
 }

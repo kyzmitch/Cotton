@@ -13,7 +13,7 @@ HLS strategy A (`AVAssetDownloadURLSession`) can keep a `.movpkg` for offline pl
 - After an Apple-engine HLS download fails, start the built-in downloader. Default is automatic (no prompt). A Downloads menu row lets the user choose "start automatically" or "ask first". The row and its footer explain that the built-in downloader is Cotton's own HLS engine: it sends the page `Referer` and saves a file in Documents / the Files app.
 - Reuse the same refusals as A: live playlists, `SAMPLE-AES`, `skd://`, and `protected` sources.
 - Vendor `mux.js` at a pinned Apache-2.0 version with its notice. Do not add GPL components.
-- Use a built-in HLS peak-disk factor of **2.0×** until implementation measures a real stream, then replace the constant with the measured ratio (task 3.2).
+- Use a built-in HLS peak-disk factor of **2.01×**, the ratio measured on Apple bipbop streams in task 3.2 (separate-audio mux was the highest at 2.00×).
 
 ## Capabilities
 
@@ -30,5 +30,5 @@ HLS strategy A (`AVAssetDownloadURLSession`) can keep a `.movpkg` for offline pl
 - **CottonNetworking**: new manual HLS strategy beside `AppleHLSDownloadStrategy`; playlist parser; segment `URLSession` downloader; AES-128; `JSContext` host for `mux.js`.
 - **Domain / app**: `HLSDownloadEngine` enum, `ApplicationEnumFeature` key `ios.downloads.hls_engine`, `HLSBuiltInRetryPolicy` enum, key `ios.downloads.hls_builtin_retry`, menu rows, automatic or asked built-in retry after an Apple failure, Documents file naming that reuses the existing quality suffix.
 - **Dependencies**: vendored `mux.js` (Apache-2.0). No `mux.js` in the current shipping change.
-- **Disk**: peak use is segments plus the assembled file (higher than strategy A's ~1.0× package-only factor); free-space check must use the built-in strategy's own `peakDiskUse` (start at 2.0×, then the measured factor).
+- **Disk**: peak use is segments plus the assembled file (higher than strategy A's ~1.0× package-only factor); free-space check must use the built-in strategy's own `peakDiskUse` (measured factor 2.01×).
 - **Out of scope**: MSE / `blob:` capture, DASH download, live HLS, DRM circumvention.

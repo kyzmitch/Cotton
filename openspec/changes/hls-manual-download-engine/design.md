@@ -50,7 +50,7 @@ Retry runs only after an Apple download attempt fails. It does not run when the 
 **Alternative:** retry only HTTP 403 — rejected for this change; Apple can also fail for other header or CDN reasons that the built-in engine can satisfy, and the menu already lets the user require a prompt.
 
 ### 6. Disk
-`peakDiskUse` for the built-in engine is estimated variant size × a factor covering temporary segments plus the assembled file. Implementation starts at **2.0×**. Task 3.2 downloads a known stream, records the maximum disk used, and replaces 2.0 with that measured ratio. Reuse `EnsureFreeSpaceUseCase`.
+`peakDiskUse` for the built-in engine is estimated variant size × a factor covering temporary segments plus the assembled file. Task 3.2 measured Apple bipbop streams and set the factor to **2.01×** (highest observed ratio 2.00× on a separate-audio mux, rounded up). Reuse `EnsureFreeSpaceUseCase`.
 
 ## Risks / Trade-offs
 
@@ -68,4 +68,4 @@ Retry runs only after an Apple download attempt fails. It does not run when the 
 
 ## Open Questions
 
-None. The built-in peak factor starts at 2.0× and is replaced by the task 3.2 measurement. Built-in retry after an Apple failure is automatic by default, with a menu choice to ask first.
+None. The built-in peak factor is the task 3.2 measured ratio **2.01×**. Built-in retry after an Apple failure is automatic by default, with a menu choice to ask first.
