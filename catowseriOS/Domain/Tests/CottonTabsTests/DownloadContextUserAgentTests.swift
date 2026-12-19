@@ -14,8 +14,14 @@ import WebKit
 @Suite(.serialized)
 struct DownloadContextUserAgentTests {
   private let fixtureOS = OperatingSystemVersion(majorVersion: 27, minorVersion: 0, patchVersion: 1)
-  private let mediaURL = URL(string: "https://cdn.example.com/video.mp4")!
-  private let pageURL = URL(string: "https://example.com/watch")!
+
+  private func mediaURL() throws -> URL {
+    try #require(URL(string: "https://cdn.example.com/video.mp4"))
+  }
+
+  private func pageURL() throws -> URL {
+    try #require(URL(string: "https://example.com/watch"))
+  }
 
   @Test(arguments: WebUserAgent.allCases)
   func navigatorUserAgentMatchesPreset(agent: WebUserAgent) async throws {
@@ -41,7 +47,7 @@ struct DownloadContextUserAgentTests {
     let navigatorUA = try await webView.stringFromJavaScript("navigator.userAgent")
     let provider = WebViewDownloadContextProvider()
     provider.attach(webView: webView)
-    let headers = await provider.requestHeaders(forMediaURL: mediaURL, pageURL: pageURL)
+    let headers = await provider.requestHeaders(forMediaURL: try mediaURL(), pageURL: try pageURL())
     #expect(headers["User-Agent"] == navigatorUA)
   }
 
@@ -53,7 +59,7 @@ struct DownloadContextUserAgentTests {
 
     let provider = WebViewDownloadContextProvider()
     provider.attach(webView: webView)
-    let headers = await provider.requestHeaders(forMediaURL: mediaURL, pageURL: pageURL)
+    let headers = await provider.requestHeaders(forMediaURL: try mediaURL(), pageURL: try pageURL())
     #expect(headers["User-Agent"] == "CottonDownloadTestAgent/1.0")
 
     let navigatorUA = try await webView.stringFromJavaScript("navigator.userAgent")
@@ -63,7 +69,7 @@ struct DownloadContextUserAgentTests {
 
 private extension WKWebView {
   func loadHTMLAndWaitForFinish() async throws {
-    let baseURL = URL(string: "https://example.com")!
+    let baseURL = try #require(URL(string: "https://example.com"))
     try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
       class NavigationDelegate: NSObject, WKNavigationDelegate {
         var continuation: CheckedContinuation<Void, Error>?

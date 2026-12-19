@@ -4,6 +4,25 @@ import Foundation
 import Testing
 @testable import CottonNetworking
 
+private func testURL(_ string: String) throws -> URL {
+  try #require(URL(string: string))
+}
+
+private func httpResponse(
+  url: URL,
+  statusCode: Int,
+  headerFields: [String: String]? = nil
+) throws -> HTTPURLResponse {
+  try #require(
+    HTTPURLResponse(
+      url: url,
+      statusCode: statusCode,
+      httpVersion: nil,
+      headerFields: headerFields
+    )
+  )
+}
+
 @Suite(.serialized)
 struct DownloadNetworkingTests {
   private func makeSession() -> Session {
@@ -12,39 +31,38 @@ struct DownloadNetworkingTests {
     return Session(configuration: configuration, redirectHandler: HTTPOnlyDownloadRedirectHandler())
   }
 
-  @Test func instagramNamingRegression() {
+  @Test func instagramNamingRegression() throws {
     struct InstagramSample: Downloadable {
-      let url = URL(string: "https://cdn.example/video.mp4")!
+      let url: URL
       var hostname: String { "instagram.com" }
       var fileDescription: String { "Sample reel" }
     }
-    let first = InstagramSample().fileName
-    let second = InstagramSample().fileName
+    let sample = InstagramSample(url: try testURL("https://cdn.example/video.mp4"))
+    let first = sample.fileName
+    let second = sample.fileName
     #expect(first == second)
-    #expect(InstagramSample().fileExtension == nil)
+    #expect(sample.fileExtension == nil)
   }
 
-  @Test func resolvedExtensionPrefersContentDisposition() {
-    let url = URL(string: "https://cdn.example/file")!
-    let response = HTTPURLResponse(
+  @Test func resolvedExtensionPrefersContentDisposition() throws {
+    let url = try testURL("https://cdn.example/file")
+    let response = try httpResponse(
       url: url,
       statusCode: 200,
-      httpVersion: nil,
       headerFields: ["Content-Disposition": "attachment; filename=\"clip.mp4\""]
-    )!
+    )
     #expect(response.resolvedDownloadFileExtension(requestURL: url, mimeType: nil) == "mp4")
   }
 
   @Test func headProbeReadsContentLength() async throws {
-    let url = URL(string: "https://cdn.example/a.mp4")!
+    let url = try testURL("https://cdn.example/a.mp4")
     StubURLProtocol.handler = { request in
       #expect(request.httpMethod == "HEAD")
-      let response = HTTPURLResponse(
+      let response = try httpResponse(
         url: url,
         statusCode: 200,
-        httpVersion: nil,
         headerFields: ["Content-Length": "1200"]
-      )!
+      )
       return (response, Data())
     }
     let session = makeSession()
@@ -54,21 +72,20 @@ struct DownloadNetworkingTests {
   }
 
   @Test func getRangeFallbackUsesContentRange() async throws {
-    let url = URL(string: "https://cdn.example/a.mp4")!
+    let url = try testURL("https://cdn.example/a.mp4")
     StubURLProtocol.handler = { request in
       if request.httpMethod == "HEAD" {
-        let response = HTTPURLResponse(url: url, statusCode: 405, httpVersion: nil, headerFields: [:])!
+        let response = try httpResponse(url: url, statusCode: 405, headerFields: [:])
         return (response, Data())
       }
       if request.httpMethod == "GET" {
         #expect(request.value(forHTTPHeaderField: "Range") == "bytes=0-0")
       }
-      let response = HTTPURLResponse(
+      let response = try httpResponse(
         url: url,
         statusCode: 206,
-        httpVersion: nil,
         headerFields: ["Content-Range": "bytes 0-0/2048"]
-      )!
+      )
       return (response, Data([0]))
     }
     let session = makeSession()
@@ -78,18 +95,17 @@ struct DownloadNetworkingTests {
   }
 
   @Test func downloadRequiresCookieHeader() async throws {
-    let url = URL(string: "https://cdn.example/secret.mp4")!
+    let url = try testURL("https://cdn.example/secret.mp4")
     StubURLProtocol.handler = { request in
       if request.value(forHTTPHeaderField: "Cookie") != "sid=abc" {
-        let response = HTTPURLResponse(url: url, statusCode: 403, httpVersion: nil, headerFields: [:])!
+        let response = try httpResponse(url: url, statusCode: 403, headerFields: [:])
         return (response, Data())
       }
-      let response = HTTPURLResponse(
+      let response = try httpResponse(
         url: url,
         statusCode: 200,
-        httpVersion: nil,
         headerFields: ["Content-Length": "4"]
-      )!
+      )
       return (response, Data([1, 2, 3, 4]))
     }
     struct CookieFile: Downloadable {
@@ -107,9 +123,9 @@ struct DownloadNetworkingTests {
   }
 
   @Test func http403LeavesNoFinalFile() async throws {
-    let url = URL(string: "https://cdn.example/missing.mp4")!
+    let url = try testURL("https://cdn.example/missing.mp4")
     StubURLProtocol.handler = { _ in
-      let response = HTTPURLResponse(url: url, statusCode: 404, httpVersion: nil, headerFields: [:])!
+      let response = try httpResponse(url: url, statusCode: 404, headerFields: [:])
       return (response, Data())
     }
     struct Plain: Downloadable {

@@ -22,7 +22,7 @@ final class CottonTestURLSchemeHandler: NSObject, WKURLSchemeHandler {
                 throw CottonTestSchemeError.missingURL
             }
             let (data, mimeType) = try loadResource(for: requestURL)
-            let response = HTTPURLResponse(
+            guard let response = HTTPURLResponse(
                 url: requestURL,
                 statusCode: 200,
                 httpVersion: "HTTP/1.1",
@@ -30,7 +30,9 @@ final class CottonTestURLSchemeHandler: NSObject, WKURLSchemeHandler {
                     "Content-Type": mimeType,
                     "Content-Length": "\(data.count)"
                 ]
-            )!
+            ) else {
+                throw CottonTestSchemeError.missingURL
+            }
             urlTask.didReceive(response)
             urlTask.didReceive(data)
             urlTask.didFinish()
@@ -65,7 +67,10 @@ final class CottonTestURLSchemeHandler: NSObject, WKURLSchemeHandler {
         let role: String
         let remainder: [String]
         if host == "pages" || host == "media" {
-            role = host!
+            guard let host else {
+                throw CottonTestSchemeError.unknownHost(url.absoluteString)
+            }
+            role = host
             remainder = pathComponents
         } else if let first = pathComponents.first?.lowercased(), first == "pages" || first == "media" {
             role = first
@@ -123,7 +128,10 @@ enum CottonTestURL {
     static let scheme = "cotton-test"
 
     static func page(_ name: String) -> URL {
-        URL(string: "\(scheme)://pages/\(name)")!
+        guard let url = URL(string: "\(scheme)://pages/\(name)") else {
+            preconditionFailure("Invalid cotton-test page URL: \(name)")
+        }
+        return url
     }
 
     static func media(_ path: String) -> String {

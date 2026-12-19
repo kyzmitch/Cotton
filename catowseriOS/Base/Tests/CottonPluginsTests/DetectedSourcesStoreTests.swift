@@ -9,9 +9,9 @@ struct DetectedSourcesStoreTests {
         via: [String] = ["dom"],
         title: String? = "Page",
         pageURL: URL? = URL(string: "https://example.com/watch")
-    ) -> DetectedVideoSource {
+    ) throws -> DetectedVideoSource {
         DetectedVideoSource(
-            url: URL(string: url)!,
+            url: try #require(URL(string: url)),
             kind: .progressive,
             title: title,
             pageURL: pageURL,
@@ -19,41 +19,41 @@ struct DetectedSourcesStoreTests {
         )
     }
 
-    @Test func mergeUnionsViaForSameURL() {
+    @Test func mergeUnionsViaForSameURL() throws {
         let store = DetectedSourcesStore()
-        _ = store.merge([source("https://cdn.example/a.mp4", via: ["dom"])])
-        let merged = store.merge([source("https://cdn.example/a.mp4", via: ["markup"])])
+        _ = store.merge([try source("https://cdn.example/a.mp4", via: ["dom"])])
+        let merged = store.merge([try source("https://cdn.example/a.mp4", via: ["markup"])])
 
         #expect(merged.count == 1)
         #expect(merged[0].via.sorted() == ["dom", "markup"])
     }
 
-    @Test func resetClearsSources() {
+    @Test func resetClearsSources() throws {
         let store = DetectedSourcesStore()
-        _ = store.merge([source("https://cdn.example/a.mp4")])
+        _ = store.merge([try source("https://cdn.example/a.mp4")])
         store.reset()
         #expect(store.isEmpty)
     }
 
-    @Test func capDropsAdditionalURLs() {
+    @Test func capDropsAdditionalURLs() throws {
         let store = DetectedSourcesStore()
         var batch: [DetectedVideoSource] = []
         for index in 0..<VideoBridgeLimits.maxSourcesPerDocument + 1 {
-            batch.append(source("https://cdn.example/\(index).mp4"))
+            batch.append(try source("https://cdn.example/\(index).mp4"))
         }
         let merged = store.merge(batch)
         #expect(merged.count == VideoBridgeLimits.maxSourcesPerDocument)
     }
 
-    @Test func ingestSeparatesDeniedAndAllowedSources() {
+    @Test func ingestSeparatesDeniedAndAllowedSources() throws {
         let store = DetectedSourcesStore()
-        let allowed = source(
+        let allowed = try source(
             "https://news.example/a.mp4",
             title: "Article",
             pageURL: URL(string: "https://news.example/article")
         )
         let denied = DetectedVideoSource(
-            url: URL(string: "https://rr1---sn-ab5szn7s.googlevideo.com/videoplayback")!,
+            url: try #require(URL(string: "https://rr1---sn-ab5szn7s.googlevideo.com/videoplayback")),
             kind: .progressive,
             pageURL: URL(string: "https://news.example/article"),
             via: ["dom"]
@@ -70,10 +70,10 @@ struct DetectedSourcesStoreTests {
         #expect(snapshot.deniedServiceNames == ["YouTube"])
     }
 
-    @Test func resetClearsDeniedServiceNames() {
+    @Test func resetClearsDeniedServiceNames() throws {
         let store = DetectedSourcesStore()
         let denied = DetectedVideoSource(
-            url: URL(string: "https://www.youtube.com/watch?v=abc")!,
+            url: try #require(URL(string: "https://www.youtube.com/watch?v=abc")),
             kind: .progressive,
             pageURL: URL(string: "https://www.youtube.com/watch?v=abc"),
             via: ["dom"]

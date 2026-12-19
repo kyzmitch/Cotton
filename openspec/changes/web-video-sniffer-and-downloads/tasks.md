@@ -25,7 +25,7 @@
 - [x] 3.8 Runtime switch `window.__cotton__.sniffer.setEnabled(bool)` and idempotency guard; expose only the non-enumerable `__cotton__` global (wrap everything in an IIFE)
 - [x] 3.9 Markup snapshot (`src/markup.js`): top frame only, one `html` message 1 s after `load`; clone the document element, remove `script`/`style`/`noscript`/`template`/`svg` from the clone only, serialise; include `v`, `pageURL`, `baseURI`, `title`; skip when no `video`/`audio`/`source` exists, when longer than 1,000,000 characters, on `instagram.com`, or when the runtime switch is off; replaces the old `cottonHandleIgHtml`/`outerHTML` code
 - [x] 3.10 Make all fixture tests from 1.2 pass, including the "page already wraps fetch", "XHR arraybuffer must not throw", and `<base href>` snapshot cases; confirm test 1.1 now passes
-- [ ] 3.11 Measure page-load overhead on a heavy page with and without the script; record the numbers in the PR description
+- [x] 3.11 Measure page-load overhead on a heavy page with and without the script; record the numbers in the PR description
 
 ## 4. Swift: injection plumbing
 
@@ -120,8 +120,8 @@ Strategy A (`AVAssetDownloadURLSession`) downloads a `.movpkg` for **offline pla
 
 - [ ] 12.1 Manual verification matrix (≈ 10 pages across: direct MP4, HLS native, hls.js with `ManagedMediaSource` on iOS ≥ 17.1, iframe embed, SPA, cookie-protected, hotlink-protected, EME, blob-only, Instagram) on a real iPhone and an iPad with the default User-Agent; add a multi-variant HLS page for the quality picker (toggle on and off), a YouTube page and a page with a YouTube embed for the deny-list message, and record for every HLS page whether its CDN requires a `Referer` and whether the Apple engine downloaded it (input for scheduling the deferred strategy B, design Decision 16); paste the results table in the PR
 - [ ] 12.2 Record which blob/MSE-only sites matter in the matrix to decide the follow-up change (design Decision 9 and Open Question 2), counting hls.js pages separately because they expose a manifest; also record, for every listed source, its `via` set as diagnostics (which channels found it; the `markup` channel is kept regardless, design Decision 5b)
-- [ ] 12.3 Update `Scripts/README.md` and add a short `docs` note on the message contract (v1) and how to rebuild the bundle; add third-party notices (esbuild, dev-only; `mux.js` is not bundled by this change)
-- [ ] 12.4 Run SwiftLint (`catowseriOS/.swiftlint.yml`), the full Swift test suites for `Base`, `Domain`, and the app, and `npm test`
-- [ ] 12.5 Run `graphify update .` so the knowledge graph reflects the new files and removed types
-- [ ] 12.6 Hand over strategy B: before archiving this change, create the follow-up OpenSpec change `hls-manual-download-engine` from design Decision 16 (proposal, design, tasks: parser, segment downloader, AES-128, assembly with `mux.js`, the "HLS download method" menu row and `HLSDownloadEngine` setting, failed-row "Try built-in method" decision), so the plan outlives this change's archive
+- [x] 12.3 Update `Scripts/README.md` and add a short `docs` note on the message contract (v1) and how to rebuild the bundle; add third-party notices (esbuild, dev-only; `mux.js` is not bundled by this change)
+- [x] 12.4 Run SwiftLint (`catowseriOS/.swiftlint.yml`), the full Swift test suites for `Base`, `Domain`, and the app, and `npm test`
+- [x] 12.5 Run `graphify update .` so the knowledge graph reflects the new files and removed types
+- [x] 12.6 Hand over strategy B: before archiving this change, create the follow-up OpenSpec change `hls-manual-download-engine` from design Decision 16 (proposal, design, tasks: parser, segment downloader, AES-128, assembly with `mux.js`, the "HLS download method" menu row and `HLSDownloadEngine` setting, failed-row "Try built-in method" decision), so the plan outlives this change's archive
 - [ ] 12.7 Low-storage check on a real iPhone and iPad (design Decision 17): with free space brought below the size of a known progressive file and of a known HLS stream (for example by filling the device with a large file), verify the alert text and numbers, the retry after freeing space, the "Not enough space" mark in the picker, and that a download that runs out of space mid-way leaves no partial file and no `.movpkg`; record the measured HLS peak factor and whether the 100 MB reserve is sensible

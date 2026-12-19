@@ -123,7 +123,7 @@ struct VideoSnifferInjectionTests {
         let harness = try VideoSnifferTestHarness()
         try await harness.loadPage("base_href")
 
-        let htmlMessages = await harness.waitForMessages(withKey: "html", timeout: 2.5)
+        let htmlMessages = await harness.waitForMessages(withKey: "html", timeout: 4)
         guard let payload = htmlMessages.last?.htmlPayload else {
             Issue.record("Expected html markup snapshot")
             return

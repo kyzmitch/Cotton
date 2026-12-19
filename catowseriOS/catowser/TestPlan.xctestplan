@@ -95,6 +95,30 @@
     {
       "parallelizable" : true,
       "target" : {
+        "containerPath" : "container:Base",
+        "identifier" : "CottonNetworkingTests",
+        "name" : "CottonNetworkingTests"
+      }
+    },
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:Base",
+        "identifier" : "CottonLoggerKitTests",
+        "name" : "CottonLoggerKitTests"
+      }
+    },
+    {
+      "parallelizable" : true,
+      "target" : {
+        "containerPath" : "container:Domain",
+        "identifier" : "CottonUseCasesTests",
+        "name" : "CottonUseCasesTests"
+      }
+    },
+    {
+      "parallelizable" : true,
+      "target" : {
         "containerPath" : "container:catowser.xcodeproj",
         "identifier" : "C0A7E7052F70000100UI0087",
         "name" : "CottonAppTests"
