@@ -36,8 +36,7 @@ github-workflow-ios: build-cotton-base-ios-release
 	-workspace catowser.xcworkspace \
 	-quiet \
 	-configuration "Release" \
-	-sdk iphonesimulator \
-	-arch x86_64 \
+	-destination '$(IOS_SIM_DESTINATION)' \
 	-clonedSourcePackagesDirPath SourcePackages; \
 	cd ..; \
 
@@ -58,8 +57,7 @@ build-ios-dev-release: build-cotton-base-ios-release ios-lint
 	 -workspace catowser.xcworkspace \
 	 -quiet \
 	 -configuration "Release" \
-	 -sdk iphonesimulator \
-	 -arch x86_64; \
+	 -destination '$(IOS_SIM_DESTINATION)'; \
 	 cd ..; \
 
 .PHONY: build-android-dev-release
