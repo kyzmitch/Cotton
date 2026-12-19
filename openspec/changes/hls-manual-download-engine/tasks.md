@@ -14,15 +14,17 @@
 ## 3. Strategy, disk, and registration
 
 - [ ] 3.1 Implement `ManualHLSDownloadStrategy` as a `VideoDownloadStrategy` (`qualityOptions`, `download`, `peakDiskUse`) and verify it never exposes Apple download types
-- [ ] 3.2 Measure peak disk use on a fixture and set the strategy B factor used by `EnsureFreeSpaceUseCase`; tests prove the check uses that factor
+- [ ] 3.2 Start the built-in peak factor at 2.0×; measure peak disk use on a known stream, replace 2.0 with the measured ratio used by `EnsureFreeSpaceUseCase`; tests prove the check uses that factor
 - [ ] 3.3 Register the manual strategy next to `AppleHLSDownloadStrategy` in `DownloadVideoSourceUseCase` and verify strategy selection tests for both engines
 
-## 4. Setting, menu, and failed-row action
+## 4. Setting, menu, and built-in retry
 
 - [ ] 4.1 Add `HLSDownloadEngine` (`apple`, `builtIn`) persisted as `ios.downloads.hls_engine` with default Apple; Swift Testing covers default and persistence
-- [ ] 4.2 Add the "HLS download method" menu row and footer (`en`, `ru`) and verify the row appears only with the video-download flag
+- [ ] 4.2 Add the "HLS download method" menu row and footer (`en`, `ru`) that explain Built-in is Cotton's own HLS downloader (sends `Referer`, saves a Files-app file); verify the row appears only with the video-download flag
 - [ ] 4.3 Read the setting at tap time so Built-in writes a Documents file and Apple still writes a `.movpkg`; tests cover both paths
-- [ ] 4.4 On Apple-engine failure, show "Try built-in method" and start B only when chosen; tests prove there is no automatic retry
+- [ ] 4.4 Add `HLSBuiltInRetryPolicy` (`automatic`, `ask`) persisted as `ios.downloads.hls_builtin_retry` with default `automatic`; Swift Testing covers default and persistence
+- [ ] 4.5 Add the Apple-failure retry menu row and footer (`en`, `ru`) with "Start the built-in downloader automatically" and "Ask before starting the built-in downloader"; the copy explains what the built-in downloader is
+- [ ] 4.6 On Apple-engine failure, start Built-in automatically when the policy is `automatic`, and show "Try built-in downloader" only when the policy is `ask`; tests cover automatic start, asked start, cancel, shared refusal, and no second retry after Built-in fails
 
 ## 5. Integration verification
 

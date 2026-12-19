@@ -4620,9 +4620,9 @@
     "semantic_hash": ""
   },
   "openspec/changes/web-video-sniffer-and-downloads/tasks.md": {
-    "mtime": 1797707614.5754268,
-    "seen": 1797709204.127847,
-    "ast_hash": "f71fc592a73e4bafd2a8fd242d1a0064",
+    "mtime": 1797709807.4808514,
+    "seen": 1797711196.191484,
+    "ast_hash": "26394fdf99eebf25d2a74be1eb7caafc",
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonPlugins/Scripts/html/media/poster.png": {
@@ -5274,27 +5274,27 @@
     "semantic_hash": ""
   },
   "openspec/changes/hls-manual-download-engine/design.md": {
-    "mtime": 1797707533.448542,
-    "seen": 1797709204.127828,
-    "ast_hash": "3a97c5ca4aec98e1352d56fc41578d2e",
+    "mtime": 1797711180.5632524,
+    "seen": 1797711196.191477,
+    "ast_hash": "b32c4fd46ce63e701f4df6bd5fa23251",
     "semantic_hash": ""
   },
   "openspec/changes/hls-manual-download-engine/proposal.md": {
-    "mtime": 1797707542.8667212,
-    "seen": 1797709204.12783,
-    "ast_hash": "9cef71e8c6c6364238f989cb5537b085",
+    "mtime": 1797711176.0150218,
+    "seen": 1797711196.191478,
+    "ast_hash": "2b5458a62ccad281d954a49386425336",
     "semantic_hash": ""
   },
   "openspec/changes/hls-manual-download-engine/specs/hls-manual-download/spec.md": {
-    "mtime": 1797707529.025403,
-    "seen": 1797709204.127831,
-    "ast_hash": "d6a3ba02c0d987a6df8c1e8831732adb",
+    "mtime": 1797711202.6486154,
+    "seen": 1797711212.282806,
+    "ast_hash": "c99d5a4a5cf892498d08f15094d914bd",
     "semantic_hash": ""
   },
   "openspec/changes/hls-manual-download-engine/tasks.md": {
-    "mtime": 1797707547.264734,
-    "seen": 1797709204.1278331,
-    "ast_hash": "b30e358a3832b14584298afc52633b1e",
+    "mtime": 1797711187.9560728,
+    "seen": 1797711196.191479,
+    "ast_hash": "9adbfa2aa160a995632a56540bf3f7b6",
     "semantic_hash": ""
   },
   "spikes/hls-download/README.md": {

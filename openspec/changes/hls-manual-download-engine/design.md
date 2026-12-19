@@ -10,13 +10,12 @@ Constraints: keep AVFoundation download types inside the Apple strategy; keep th
 
 **Goals:**
 - A second `VideoDownloadStrategy` that writes a Documents file using Decision 6 headers.
-- Menu setting and explicit failed-row retry without changing the quality picker contract.
+- Menu settings for the HLS engine and for built-in retry after an Apple failure, without changing the quality picker contract.
 - Same refusals as A.
 
 **Non-Goals:**
 - Replacing strategy A as the default.
 - MSE / `blob:` capture, DASH, live HLS, DRM.
-- Automatic fallback on 403.
 
 ## Decisions
 
@@ -35,11 +34,23 @@ fMP4: concatenate init + segments. MPEG-TS: transmux with vendored `mux.js` in `
 
 Separate audio renditions: download the audio playlist and mux with `AVMutableComposition` passthrough when both tracks are compatible; otherwise report unsupported.
 
-### 4. Setting and retry
-`HLSDownloadEngine` is an `Int` enum in `CoreBrowser/Models`, persisted as `ApplicationEnumFeature` key `ios.downloads.hls_engine`. Failed Apple rows show "Try built-in method"; no automatic retry (Decision 16 leaning).
+### 4. Engine setting
+`HLSDownloadEngine` is an `Int` enum in `CoreBrowser/Models`, persisted as `ApplicationEnumFeature` key `ios.downloads.hls_engine`. Default remains Apple.
 
-### 5. Disk
-`peakDiskUse` for B is estimated variant size × a factor covering segments + output (measure during implementation; start at 2.0× until measured). Reuse `EnsureFreeSpaceUseCase`.
+### 5. Built-in retry after an Apple failure
+When an Apple-engine HLS download fails, Cotton starts the built-in downloader for the same source and quality. The default policy is automatic: no prompt. A second Downloads menu row, `HLSBuiltInRetryPolicy`, persisted as `ios.downloads.hls_builtin_retry`, has two values:
+
+- `automatic` (default): start the built-in downloader without asking.
+- `ask`: show "Try built-in downloader" on the failed row and start B only when the user chooses it.
+
+The menu row title and footer name what the built-in downloader is: Cotton's own HLS engine, which sends the page `Referer` and saves a file in Documents / the Files app. The UI never labels it "strategy B".
+
+Retry runs only after an Apple download attempt fails. It does not run when the user cancels, when the pre-tap free-space check already refused the download, or when the source was refused as live, `SAMPLE-AES`, `skd://`, or `protected` (the built-in engine uses the same refusals). Before an automatic retry, run the free-space check again with the built-in `peakDiskUse`, because B needs more room than A. A failed built-in download does not start a third attempt.
+
+**Alternative:** retry only HTTP 403 — rejected for this change; Apple can also fail for other header or CDN reasons that the built-in engine can satisfy, and the menu already lets the user require a prompt.
+
+### 6. Disk
+`peakDiskUse` for the built-in engine is estimated variant size × a factor covering temporary segments plus the assembled file. Implementation starts at **2.0×**. Task 3.2 downloads a known stream, records the maximum disk used, and replaces 2.0 with that measured ratio. Reuse `EnsureFreeSpaceUseCase`.
 
 ## Risks / Trade-offs
 
@@ -47,14 +58,14 @@ Separate audio renditions: download the audio playlist and mux with `AVMutableCo
 - [Peak disk ~2×] → Pre-tap free-space check uses B's factor; delete temps on cancel.
 - [Separate audio mux fails on some streams] → Surface "unsupported" rather than a silent video-only file.
 - [Built-in engine is easier to fingerprint] → Default remains Apple; Built-in is labelled experimental.
+- [Automatic built-in retry sends a second burst of requests] → Default prefers finishing the download; the menu can require a prompt. Shared refusals and cancel skip retry.
 
 ## Migration Plan
 
 1. Land parser + downloader behind the setting, default Apple.
 2. Vendor `mux.js` with its notice.
-3. Rollback: hide the menu row and force Apple.
+3. Rollback: hide the menu rows and force Apple.
 
 ## Open Questions
 
-- Exact HLS peak factor for strategy B (measure on device).
-- Whether a later version should auto-retry 403 with B (not in v1).
+None. The built-in peak factor starts at 2.0× and is replaced by the task 3.2 measurement. Built-in retry after an Apple failure is automatic by default, with a menu choice to ask first.
