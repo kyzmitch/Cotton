@@ -163,7 +163,7 @@ public enum HLSParsedPlaylist: Equatable, Sendable {
   case media(HLSMediaPlaylist)
 }
 
-public enum HLSPlaylistParser {
+extension HLSParsedPlaylist {
   public static func parse(_ text: String, baseURL: URL) -> HLSParsedPlaylist {
     let lines = text
       .replacingOccurrences(of: "\r\n", with: "\n")
@@ -186,7 +186,7 @@ public enum HLSPlaylistParser {
 
     for line in lines {
       if line.hasPrefix("#EXT-X-MEDIA:") {
-        let attrs = HLSAttributeParser.parse(String(line.dropFirst("#EXT-X-MEDIA:".count)))
+        let attrs = String(line.dropFirst("#EXT-X-MEDIA:".count)).parsedHLSAttributes()
         if attrs["TYPE"]?.uppercased() == "AUDIO" {
           audio.append(
             HLSAudioRendition(
@@ -207,12 +207,12 @@ public enum HLSPlaylistParser {
         continue
       }
       if line.hasPrefix("#EXT-X-STREAM-INF:") {
-        pendingStream = HLSAttributeParser.parse(String(line.dropFirst("#EXT-X-STREAM-INF:".count)))
+        pendingStream = String(line.dropFirst("#EXT-X-STREAM-INF:".count)).parsedHLSAttributes()
         pendingIFrame = false
         continue
       }
       if line.hasPrefix("#EXT-X-I-FRAME-STREAM-INF:") {
-        let attrs = HLSAttributeParser.parse(String(line.dropFirst("#EXT-X-I-FRAME-STREAM-INF:".count)))
+        let attrs = String(line.dropFirst("#EXT-X-I-FRAME-STREAM-INF:".count)).parsedHLSAttributes()
         if let uri = resolvedURL(attrs["URI"], baseURL: baseURL) {
           variants.append(makeVariant(attrs: attrs, uri: uri, isIFrameOnly: true))
         }
@@ -251,7 +251,7 @@ public enum HLSPlaylistParser {
         continue
       }
       if line.hasPrefix("#EXT-X-MAP:") {
-        let attrs = HLSAttributeParser.parse(String(line.dropFirst("#EXT-X-MAP:".count)))
+        let attrs = String(line.dropFirst("#EXT-X-MAP:".count)).parsedHLSAttributes()
         if let uri = resolvedURL(attrs["URI"], baseURL: baseURL) {
           let range = parseByteRange(attrs["BYTERANGE"], implicitOffset: 0)
           map = HLSInitMap(uri: uri, byteRange: range)
@@ -332,7 +332,7 @@ public enum HLSPlaylistParser {
   }
 
   private static func parseKey(_ raw: String, baseURL: URL) -> HLSEncryptionKey? {
-    let attrs = HLSAttributeParser.parse(raw)
+    let attrs = raw.parsedHLSAttributes()
     let methodRaw = attrs["METHOD"]?.uppercased() ?? "NONE"
     let method: HLSKeyMethod
     switch methodRaw {
@@ -406,35 +406,35 @@ public enum HLSPlaylistParser {
   }
 }
 
-enum HLSAttributeParser {
-  static func parse(_ input: String) -> [String: String] {
+private extension String {
+  func parsedHLSAttributes() -> [String: String] {
     var result: [String: String] = [:]
-    var index = input.startIndex
-    while index < input.endIndex {
-      while index < input.endIndex, input[index] == "," || input[index] == " " {
-        index = input.index(after: index)
+    var index = startIndex
+    while index < endIndex {
+      while index < endIndex, self[index] == "," || self[index] == " " {
+        index = self.index(after: index)
       }
-      guard index < input.endIndex else { break }
-      guard let equals = input[index...].firstIndex(of: "=") else { break }
-      let key = String(input[index..<equals]).trimmingCharacters(in: .whitespaces)
-      index = input.index(after: equals)
+      guard index < endIndex else { break }
+      guard let equals = self[index...].firstIndex(of: "=") else { break }
+      let key = String(self[index..<equals]).trimmingCharacters(in: .whitespaces)
+      index = self.index(after: equals)
       let value: String
-      if index < input.endIndex, input[index] == "\"" {
-        index = input.index(after: index)
+      if index < endIndex, self[index] == "\"" {
+        index = self.index(after: index)
         let start = index
-        while index < input.endIndex, input[index] != "\"" {
-          index = input.index(after: index)
+        while index < endIndex, self[index] != "\"" {
+          index = self.index(after: index)
         }
-        value = String(input[start..<index])
-        if index < input.endIndex {
-          index = input.index(after: index)
+        value = String(self[start..<index])
+        if index < endIndex {
+          index = self.index(after: index)
         }
       } else {
         let start = index
-        while index < input.endIndex, input[index] != "," {
-          index = input.index(after: index)
+        while index < endIndex, self[index] != "," {
+          index = self.index(after: index)
         }
-        value = String(input[start..<index]).trimmingCharacters(in: .whitespaces)
+        value = String(self[start..<index]).trimmingCharacters(in: .whitespaces)
       }
       if !key.isEmpty {
         result[key] = value
@@ -444,9 +444,15 @@ enum HLSAttributeParser {
   }
 }
 
-public enum HLSCodecSupport {
-  public static func isAssemblable(codecs: String?) -> Bool {
-    guard let codecs, !codecs.trimmingCharacters(in: .whitespaces).isEmpty else {
+extension String {
+  public var isAssemblableHLSCodecList: Bool {
+    Optional(self).isAssemblableHLSCodecList
+  }
+}
+
+extension Optional where Wrapped == String {
+  public var isAssemblableHLSCodecList: Bool {
+    guard let codecs = self, !codecs.trimmingCharacters(in: .whitespaces).isEmpty else {
       return true
     }
     let tokens = codecs
@@ -455,16 +461,16 @@ public enum HLSCodecSupport {
     var sawVideo = false
     var sawAudio = false
     for token in tokens {
-      if isUnsupported(token) {
+      if token.isUnsupportedHLSCodec {
         return false
       }
-      if isAVC(token) {
+      if token.isAVCHLSCodec {
         sawVideo = true
-      } else if isAAC(token) {
+      } else if token.isAACHLSCodec {
         sawAudio = true
       } else if token.hasPrefix("avc") || token.hasPrefix("mp4a") {
         return false
-      } else if looksLikeVideo(token) || looksLikeAudio(token) {
+      } else if token.looksLikeHLSVideoCodec || token.looksLikeHLSAudioCodec {
         return false
       }
     }
@@ -472,27 +478,29 @@ public enum HLSCodecSupport {
     _ = sawAudio
     return true
   }
+}
 
-  private static func isAVC(_ token: String) -> Bool {
-    token.hasPrefix("avc1") || token.hasPrefix("avc3")
+private extension String {
+  var isAVCHLSCodec: Bool {
+    hasPrefix("avc1") || hasPrefix("avc3")
   }
 
-  private static func isAAC(_ token: String) -> Bool {
-    token.hasPrefix("mp4a")
+  var isAACHLSCodec: Bool {
+    hasPrefix("mp4a")
   }
 
-  private static func isUnsupported(_ token: String) -> Bool {
+  var isUnsupportedHLSCodec: Bool {
     let prefixes = ["hvc1", "hev1", "dvh1", "dvhe", "vp09", "vp08", "av01", "ac-3", "ec-3", "ac-4", "opus", "fLaC", "flac"]
-    return prefixes.contains { token.hasPrefix($0.lowercased()) }
+    return prefixes.contains { hasPrefix($0.lowercased()) }
   }
 
-  private static func looksLikeVideo(_ token: String) -> Bool {
-    token.hasPrefix("avc") || token.hasPrefix("hvc") || token.hasPrefix("hev") || token.hasPrefix("vp")
-      || token.hasPrefix("av01")
+  var looksLikeHLSVideoCodec: Bool {
+    hasPrefix("avc") || hasPrefix("hvc") || hasPrefix("hev") || hasPrefix("vp")
+      || hasPrefix("av01")
   }
 
-  private static func looksLikeAudio(_ token: String) -> Bool {
-    token.hasPrefix("mp4a") || token.hasPrefix("ac-") || token.hasPrefix("ec-") || token.hasPrefix("opus")
+  var looksLikeHLSAudioCodec: Bool {
+    hasPrefix("mp4a") || hasPrefix("ac-") || hasPrefix("ec-") || hasPrefix("opus")
   }
 }
 
@@ -500,12 +508,12 @@ extension HLSMasterPlaylist {
   public func videoQualityOptions(durationSeconds: Double?) -> [VideoQualityOption] {
     let descriptors = variants.enumerated().compactMap { index, variant -> HLSVariantDescriptor? in
       guard !variant.isIFrameOnly else { return nil }
-      guard HLSCodecSupport.isAssemblable(codecs: variant.codecs) else { return nil }
+      guard variant.codecs.isAssemblableHLSCodecList else { return nil }
       if let group = variant.audioGroup,
         let rendition = preferredAudioRendition(groupID: group),
         rendition.uri != nil,
         let audioCodecs = audioCodecHint(for: variant),
-        !HLSCodecSupport.isAssemblable(codecs: audioCodecs) {
+        !audioCodecs.isAssemblableHLSCodecList {
         return nil
       }
       let width = Double(variant.resolution?.width ?? 0)

@@ -6,30 +6,32 @@
 import AVFoundation
 import Foundation
 
-public enum OutOfSpaceErrorMapping {
-  public static func isOutOfSpace(_ error: Error) -> Bool {
-    if let downloadError = error as? DownloadError,
+extension Error {
+  public var isOutOfSpace: Bool {
+    if let downloadError = self as? DownloadError,
       case .insufficientSpace = downloadError {
       return true
     }
-    let nsError = error as NSError
-    if isOutOfSpaceNSError(nsError) {
+    let nsError = self as NSError
+    if nsError.isOutOfSpaceNSError {
       return true
     }
     if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? NSError {
-      return isOutOfSpaceNSError(underlying)
+      return underlying.isOutOfSpaceNSError
     }
     return false
   }
+}
 
-  private static func isOutOfSpaceNSError(_ error: NSError) -> Bool {
-    if error.domain == NSCocoaErrorDomain, error.code == NSFileWriteOutOfSpaceError {
+private extension NSError {
+  var isOutOfSpaceNSError: Bool {
+    if domain == NSCocoaErrorDomain, code == NSFileWriteOutOfSpaceError {
       return true
     }
-    if error.domain == NSPOSIXErrorDomain, error.code == ENOSPC {
+    if domain == NSPOSIXErrorDomain, code == ENOSPC {
       return true
     }
-    if error.domain == AVFoundationErrorDomain, error.code == AVError.diskFull.rawValue {
+    if domain == AVFoundationErrorDomain, code == AVError.diskFull.rawValue {
       return true
     }
     return false

@@ -104,7 +104,7 @@ private extension WKWebView {
       let delegate = NavigationDelegate()
       objc_setAssociatedObject(
         self,
-        &AssociatedKeys.navigationDelegateKey,
+        &navigationDelegateKey,
         delegate,
         .OBJC_ASSOCIATION_RETAIN_NONATOMIC
       )
@@ -131,6 +131,4 @@ private extension WKWebView {
   }
 }
 
-private enum AssociatedKeys {
-  nonisolated(unsafe) static var navigationDelegateKey: UInt8 = 0
-}
+nonisolated(unsafe) private var navigationDelegateKey: UInt8 = 0

@@ -42,21 +42,18 @@ public struct ConfiguredDownload: Downloadable, Sendable {
   }
 
   public func fileAtDestination() -> URL? {
-    if let exact = DownloadStorage.existingFinalLocation(for: self) {
+    if let exact = existingFinalDownloadLocation() {
       return exact
     }
-    return DownloadStorage.existingFinalLocationMatchingQualityVariants(
-      stem: base.fileName,
-      fileExtension: fileExtension
-    )
+    return base.fileName.existingFinalLocationMatchingQualityVariants(fileExtension: fileExtension)
   }
 }
 
-enum HLSQualityFileNaming {
-  static func matchesQualityVariantFileName(_ name: String, stem: String) -> Bool {
-    guard name == stem || name.hasPrefix(stem) else { return false }
-    if name == stem { return true }
-    let suffix = String(name.dropFirst(stem.count))
+extension String {
+  func matchesHLSQualityVariantFileName(stem: String) -> Bool {
+    guard self == stem || hasPrefix(stem) else { return false }
+    if self == stem { return true }
+    let suffix = String(dropFirst(stem.count))
     guard suffix.hasPrefix("_") else { return false }
     let rest = suffix.dropFirst()
     if rest.hasSuffix("p"), Int(rest.dropLast()) != nil { return true }

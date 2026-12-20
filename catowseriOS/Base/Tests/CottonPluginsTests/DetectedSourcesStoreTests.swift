@@ -38,11 +38,11 @@ struct DetectedSourcesStoreTests {
     @Test func capDropsAdditionalURLs() throws {
         let store = DetectedSourcesStore()
         var batch: [DetectedVideoSource] = []
-        for index in 0..<VideoBridgeLimits.maxSourcesPerDocument + 1 {
+        for index in 0..<DetectedSourcesStore.maxSourcesPerDocument + 1 {
             batch.append(try source("https://cdn.example/\(index).mp4"))
         }
         let merged = store.merge(batch)
-        #expect(merged.count == VideoBridgeLimits.maxSourcesPerDocument)
+        #expect(merged.count == DetectedSourcesStore.maxSourcesPerDocument)
     }
 
     @Test func ingestSeparatesDeniedAndAllowedSources() throws {

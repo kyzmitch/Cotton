@@ -56,7 +56,7 @@ struct OfflineHLSPackageUseCaseTests {
 
     func packageURL(name: String = "clip.movpkg") throws -> URL {
       let relative = "Library/com.apple.UserManagedAssets.TEST/\(name)"
-      let url = HLSOfflinePackagePathResolver.absoluteURL(relativePath: relative, homeDirectory: home.path)
+      let url = URL.offlinePackageAbsoluteURL(relativePath: relative, homeDirectory: home.path)
       try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
       let payload = url.appendingPathComponent("payload.bin")
       try Data(repeating: 0xAB, count: 4096).write(to: payload)
@@ -131,7 +131,7 @@ struct OfflineHLSPackageUseCaseTests {
       sizeBytes: 1
     )
     let knownRelativePath = try #require(
-      HLSOfflinePackagePathResolver.relativePath(from: knownPackage, homeDirectory: fixture.home.path)
+      knownPackage.offlinePackageRelativePath(homeDirectory: fixture.home.path)
     )
     let knownRecord = OfflineHLSPackageRecord(
       relativePath: knownRelativePath,
@@ -157,7 +157,7 @@ struct OfflineHLSPackageUseCaseTests {
     let fixture = try Fixture()
     let inFlight = try fixture.packageURL(name: "inflight.movpkg")
     let relative = try #require(
-      HLSOfflinePackagePathResolver.relativePath(from: inFlight, homeDirectory: fixture.home.path)
+      inFlight.offlinePackageRelativePath(homeDirectory: fixture.home.path)
     )
     let reconcile = ReconcileOfflineHLSPackagesUseCaseImpl(
       store: fixture.store,

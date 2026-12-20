@@ -58,7 +58,7 @@ final class HLSAssetDownloadTaskCompletionCoordinator: @unchecked Sendable {
     lock.lock()
     let locations = packageLocationsByTaskID.values
     lock.unlock()
-    return Set(locations.compactMap { HLSOfflinePackagePathResolver.relativePath(from: $0, homeDirectory: homeDirectory) })
+    return Set(locations.compactMap { $0.offlinePackageRelativePath(homeDirectory: homeDirectory) })
   }
 
   @discardableResult

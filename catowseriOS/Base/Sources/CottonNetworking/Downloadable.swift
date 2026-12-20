@@ -55,7 +55,7 @@ extension Downloadable {
   }
 
   public func fileAtDestination() -> URL? {
-    DownloadStorage.existingFinalLocation(for: self)
+    existingFinalDownloadLocation()
   }
 
   /// Finds a previously downloaded media file for this stem, trying each extension
@@ -68,35 +68,21 @@ extension Downloadable {
       guard !lowered.isEmpty, seen.insert(lowered).inserted else { continue }
       ordered.append(lowered)
     }
-    return DownloadStorage.existingFinalLocationMatchingMediaExtensions(
-      stem: fileName,
-      extensions: ordered
-    )
+    return fileName.existingFinalLocationMatchingMediaExtensions(extensions: ordered)
   }
 
-}
-
-enum DownloadStorage {
-  static func documentsDirectory() throws -> URL {
-    let urls = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)
-    guard let documentsURL = urls.first else {
-      throw DownloadError.noDocumentsDirectory
-    }
-    return documentsURL
-  }
-
-  static func finalLocation(for file: Downloadable) throws -> URL {
-    let documentsURL = try documentsDirectory()
-    let safeName = file.fileName.replacingOccurrences(of: " ", with: "_")
-    if let ext = file.fileExtension, !ext.isEmpty {
+  func finalDownloadLocation() throws -> URL {
+    let documentsURL = try FileManager.default.documentsDirectoryForDownloads()
+    let safeName = fileName.replacingOccurrences(of: " ", with: "_")
+    if let ext = fileExtension, !ext.isEmpty {
       return documentsURL.appendingPathComponent("\(safeName).\(ext)")
     }
     return documentsURL.appendingPathComponent(safeName, isDirectory: true)
   }
 
-  static func existingFinalLocation(for file: Downloadable) -> URL? {
-    guard let finalURL = try? finalLocation(for: file) else { return nil }
-    if file.fileExtension != nil {
+  func existingFinalDownloadLocation() -> URL? {
+    guard let finalURL = try? finalDownloadLocation() else { return nil }
+    if fileExtension != nil {
       return FileManager.default.fileExists(atPath: finalURL.path) ? finalURL : nil
     }
     var isDirectory: ObjCBool = false
@@ -106,37 +92,56 @@ enum DownloadStorage {
     }
     return finalURL
   }
+}
 
-  static func existingFinalLocationMatchingMediaExtensions(stem: String, extensions: [String]) -> URL? {
+extension FileManager {
+  func documentsDirectoryForDownloads() throws -> URL {
+    let urls = urls(for: .documentDirectory, in: .userDomainMask)
+    guard let documentsURL = urls.first else {
+      throw DownloadError.noDocumentsDirectory
+    }
+    return documentsURL
+  }
+
+  func temporaryDownloadFile() throws -> URL {
+    let base = temporaryDirectory
+      .appendingPathComponent("cotton-downloads", isDirectory: true)
+    try createDirectory(at: base, withIntermediateDirectories: true)
+    return base.appendingPathComponent(UUID().uuidString, isDirectory: false)
+  }
+}
+
+extension String {
+  func existingFinalLocationMatchingMediaExtensions(extensions: [String]) -> URL? {
     for ext in extensions {
-      if let match = existingFinalLocationMatchingQualityVariants(stem: stem, fileExtension: ext) {
+      if let match = existingFinalLocationMatchingQualityVariants(fileExtension: ext) {
         return match
       }
     }
     return nil
   }
 
-  static func existingFinalLocationMatchingQualityVariants(stem: String, fileExtension: String?) -> URL? {
-    let safeStem = stem.replacingOccurrences(of: " ", with: "_")
-    if let stemOnly = existingFinalLocationAtName(safeStem, fileExtension: fileExtension) {
+  func existingFinalLocationMatchingQualityVariants(fileExtension: String?) -> URL? {
+    let safeStem = replacingOccurrences(of: " ", with: "_")
+    if let stemOnly = safeStem.existingFinalLocationAtName(fileExtension: fileExtension) {
       return stemOnly
     }
     for height in [2160, 1440, 1080, 720, 480, 360, 240] {
-      if let match = existingFinalLocationAtName("\(safeStem)_\(height)p", fileExtension: fileExtension) {
+      if let match = "\(safeStem)_\(height)p".existingFinalLocationAtName(fileExtension: fileExtension) {
         return match
       }
     }
     for kbps in [512, 384, 256, 192, 128, 96, 64] {
-      if let match = existingFinalLocationAtName("\(safeStem)_\(kbps)k", fileExtension: fileExtension) {
+      if let match = "\(safeStem)_\(kbps)k".existingFinalLocationAtName(fileExtension: fileExtension) {
         return match
       }
     }
     return nil
   }
 
-  private static func existingFinalLocationAtName(_ name: String, fileExtension: String?) -> URL? {
-    guard let documentsURL = try? documentsDirectory() else { return nil }
-    let safeName = name.replacingOccurrences(of: " ", with: "_")
+  private func existingFinalLocationAtName(fileExtension: String?) -> URL? {
+    guard let documentsURL = try? FileManager.default.documentsDirectoryForDownloads() else { return nil }
+    let safeName = replacingOccurrences(of: " ", with: "_")
     if let ext = fileExtension, !ext.isEmpty {
       let fileURL = documentsURL.appendingPathComponent("\(safeName).\(ext)")
       return FileManager.default.fileExists(atPath: fileURL.path) ? fileURL : nil
@@ -148,13 +153,6 @@ enum DownloadStorage {
       return nil
     }
     return directoryURL
-  }
-
-  static func temporaryDownloadFile() throws -> URL {
-    let base = FileManager.default.temporaryDirectory
-      .appendingPathComponent("cotton-downloads", isDirectory: true)
-    try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
-    return base.appendingPathComponent(UUID().uuidString, isDirectory: false)
   }
 }
 
@@ -168,12 +166,12 @@ public typealias FileDownloadProducer = SignalProducer<ProgressResponse<URL>, Do
 
 public func download(
   file: Downloadable,
-  session: Session = DownloadSessionProvider.shared.session
+  session: Session = DefaultDownloadSession.sharedStorage.session
 ) -> FileDownloadProducer {
   FileDownloadProducer { observer, _ in
     let tempURL: URL
     do {
-      tempURL = try DownloadStorage.temporaryDownloadFile()
+      tempURL = try FileManager.default.temporaryDownloadFile()
     } catch {
       observer.send(error: .noDocumentsDirectory)
       return
@@ -196,7 +194,7 @@ public func download(
         }
         if let error = response.error {
           try? FileManager.default.removeItem(at: tempURL)
-          if OutOfSpaceErrorMapping.isOutOfSpace(error) {
+          if error.isOutOfSpace {
             observer.send(error: .outOfDiskSpace)
           } else {
             observer.send(error: DownloadError(networkError: error))
@@ -221,7 +219,7 @@ public func download(
           observer.send(error: error)
         } catch {
           try? FileManager.default.removeItem(at: tempURL)
-          if OutOfSpaceErrorMapping.isOutOfSpace(error) {
+          if error.isOutOfSpace {
             observer.send(error: .outOfDiskSpace)
           } else {
             observer.send(error: DownloadError(networkError: error))
@@ -232,7 +230,7 @@ public func download(
 }
 
 private func finalizeDownload(tempFile: URL, file: Downloadable) throws -> URL {
-  let finalURL = try DownloadStorage.finalLocation(for: file)
+  let finalURL = try file.finalDownloadLocation()
   let parent = finalURL.deletingLastPathComponent()
   try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
 
@@ -257,7 +255,7 @@ private func finalizeDownload(tempFile: URL, file: Downloadable) throws -> URL {
 public func fetchRemoteResourceInfo(
   url: URL,
   headers: [String: String] = [:],
-  session: Session = DownloadSessionProvider.shared.session
+  session: Session = DefaultDownloadSession.sharedStorage.session
 ) -> RemoteFileInfoProducer {
   RemoteFileInfoProducer { observer, _ in
     probeResource(

@@ -10,7 +10,7 @@ import FeatureFlags
 import Foundation
 
 @MainActor
-enum VideoDownloadDependencies {
+struct VideoDownloadDependencies {
   private static let offlinePackageStore: OfflineHLSPackageStoring = {
     let fileURL = (try? JSONOfflineHLSPackageStore.defaultFileURL()) ?? URL(
       fileURLWithPath: NSTemporaryDirectory()

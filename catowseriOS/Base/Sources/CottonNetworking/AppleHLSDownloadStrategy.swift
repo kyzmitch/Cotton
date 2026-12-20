@@ -9,6 +9,9 @@ import Foundation
 /// AVFoundation HLS offline download (Decision 8). Only CottonNetworking code that imports AVFoundation download types.
 @available(macOS 13, iOS 16, *)
 public final class AppleHLSDownloadStrategy: VideoDownloadStrategy, @unchecked Sendable {
+  /// Spike criterion 6: peak ≈ `.movpkg` size only (no export copy).
+  public static let peakDiskUseFactor: Double = 1.0
+
   private let gating: any HLSInAppPlaybackGating
   private let downloadSession: any HLSAssetDownloadSessioning
   private let variantLister: any HLSVariantListing
@@ -121,10 +124,10 @@ public final class AppleHLSDownloadStrategy: VideoDownloadStrategy, @unchecked S
                 } catch let error as DownloadError {
                   events.send(error: error)
                 } catch {
-                  events.send(error: HLSDownloadErrorMapper.mapDownloadFailure(error))
+                  events.send(error: DownloadError.mappingDownloadFailure(error))
                 }
               case .failure(let error):
-                events.send(error: HLSDownloadErrorMapper.mapDownloadFailure(error))
+                events.send(error: DownloadError.mappingDownloadFailure(error))
               }
             }
           )
@@ -132,7 +135,7 @@ public final class AppleHLSDownloadStrategy: VideoDownloadStrategy, @unchecked S
         } catch let error as DownloadError {
           events.send(error: error)
         } catch {
-          events.send(error: HLSDownloadErrorMapper.mapDownloadFailure(error))
+          events.send(error: DownloadError.mappingDownloadFailure(error))
         }
       }
     }
@@ -146,7 +149,7 @@ public final class AppleHLSDownloadStrategy: VideoDownloadStrategy, @unchecked S
     _ = file
     _ = probedSizeBytes
     guard let chosenQuality, let estimatedBytes = chosenQuality.estimatedBytes else { return nil }
-    return Int64((Double(estimatedBytes) * HLSDiskUsePolicy.peakFactor).rounded())
+    return Int64((Double(estimatedBytes) * Self.peakDiskUseFactor).rounded())
   }
 
   private func throwIfPreflightRefuses(file: Downloadable, headers: [String: String]) async throws {

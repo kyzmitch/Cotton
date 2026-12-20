@@ -11,8 +11,8 @@ struct HLSOfflinePackagePathResolverTests {
 
   @Test func relativePathRoundTripsFromHomePrefixedAbsolutePath() {
     let relative = "Library/com.apple.UserManagedAssets/ABC/clip.movpkg"
-    let absolute = HLSOfflinePackagePathResolver.absoluteURL(relativePath: relative, homeDirectory: home)
-    #expect(HLSOfflinePackagePathResolver.relativePath(from: absolute, homeDirectory: home) == relative)
+    let absolute = URL.offlinePackageAbsoluteURL(relativePath: relative, homeDirectory: home)
+    #expect(absolute.offlinePackageRelativePath(homeDirectory: home) == relative)
   }
 
   @Test func relativePathHandlesNofollowAndPrivatePrefixes() {
@@ -21,9 +21,9 @@ struct HLSOfflinePackagePathResolverTests {
     """.trimmingCharacters(in: .whitespacesAndNewlines)
     let expected = "Library/com.apple.UserManagedAssets.A/HLSSpike smoke.movpkg"
     #expect(
-      HLSOfflinePackagePathResolver.relativePath(fromAbsolutePath: sample, homeDirectory: home) == expected
+      sample.offlinePackageRelativePath(homeDirectory: home) == expected
     )
-    let resolved = HLSOfflinePackagePathResolver.absoluteURL(relativePath: expected, homeDirectory: home)
+    let resolved = URL.offlinePackageAbsoluteURL(relativePath: expected, homeDirectory: home)
     #expect(resolved.path == "\(home)/\(expected)")
   }
 
@@ -34,7 +34,7 @@ struct HLSOfflinePackagePathResolverTests {
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: directory.deletingLastPathComponent()) }
 
-    try HLSOfflinePackageFileOperations.setExcludedFromBackup(at: directory)
+    try directory.setExcludedFromBackup()
     let values = try directory.resourceValues(forKeys: [.isExcludedFromBackupKey])
     #expect(values.isExcludedFromBackup == true)
   }

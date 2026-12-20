@@ -52,13 +52,12 @@ public final class SaveOfflineHLSPackageUseCaseImpl: SaveOfflineHLSPackageUseCas
   }
 
   public func execute(packageURL: URL, assetTitle: String) throws -> OfflineHLSPackageRecord {
-    guard let relativePath = HLSOfflinePackagePathResolver.relativePath(
-      from: packageURL,
+    guard let relativePath = packageURL.offlinePackageRelativePath(
       homeDirectory: configuration.homeDirectory
     ) else {
       throw DownloadError.noCorrectDownloadDestination
     }
-    let resolvedURL = HLSOfflinePackagePathResolver.absoluteURL(
+    let resolvedURL = URL.offlinePackageAbsoluteURL(
       relativePath: relativePath,
       homeDirectory: configuration.homeDirectory
     )
@@ -66,13 +65,10 @@ public final class SaveOfflineHLSPackageUseCaseImpl: SaveOfflineHLSPackageUseCas
       throw DownloadError.noCorrectDownloadDestination
     }
 
-    let sizeBytes = HLSOfflinePackageFileOperations.directoryByteSize(
-      at: resolvedURL,
-      fileManager: configuration.fileManager
-    )
+    let sizeBytes = resolvedURL.directoryByteSize(fileManager: configuration.fileManager)
 
     do {
-      try HLSOfflinePackageFileOperations.setExcludedFromBackup(at: resolvedURL)
+      try resolvedURL.setExcludedFromBackup()
       let record = OfflineHLSPackageRecord(
         relativePath: relativePath,
         assetTitle: assetTitle,
@@ -81,7 +77,7 @@ public final class SaveOfflineHLSPackageUseCaseImpl: SaveOfflineHLSPackageUseCas
       try store.save(record)
       return record
     } catch {
-      HLSOfflinePackageFileOperations.removePackage(at: resolvedURL, fileManager: configuration.fileManager)
+      resolvedURL.removeOfflinePackage(fileManager: configuration.fileManager)
       throw error
     }
   }
@@ -127,11 +123,10 @@ public final class DeleteOfflineHLSPackageUseCaseImpl: DeleteOfflineHLSPackageUs
   }
 
   public func execute(packageURL: URL) throws {
-    guard let relativePath = HLSOfflinePackagePathResolver.relativePath(
-      from: packageURL,
+    guard let relativePath = packageURL.offlinePackageRelativePath(
       homeDirectory: configuration.homeDirectory
     ) else {
-      HLSOfflinePackageFileOperations.removePackage(at: packageURL, fileManager: configuration.fileManager)
+      packageURL.removeOfflinePackage(fileManager: configuration.fileManager)
       return
     }
     let records = try store.allRecords()
@@ -139,16 +134,16 @@ public final class DeleteOfflineHLSPackageUseCaseImpl: DeleteOfflineHLSPackageUs
       removePackageAndRecord(record)
       return
     }
-    let resolvedURL = HLSOfflinePackagePathResolver.absoluteURL(
+    let resolvedURL = URL.offlinePackageAbsoluteURL(
       relativePath: relativePath,
       homeDirectory: configuration.homeDirectory
     )
-    HLSOfflinePackageFileOperations.removePackage(at: resolvedURL, fileManager: configuration.fileManager)
+    resolvedURL.removeOfflinePackage(fileManager: configuration.fileManager)
   }
 
   private func removePackageAndRecord(_ record: OfflineHLSPackageRecord) {
     let resolvedURL = record.resolvedURL(homeDirectory: configuration.homeDirectory)
-    HLSOfflinePackageFileOperations.removePackage(at: resolvedURL, fileManager: configuration.fileManager)
+    resolvedURL.removeOfflinePackage(fileManager: configuration.fileManager)
     try? store.delete(recordID: record.id)
   }
 }
@@ -174,12 +169,11 @@ public final class ReconcileOfflineHLSPackagesUseCaseImpl: ReconcileOfflineHLSPa
     let knownRelativePaths = Set(surviving.map(\.relativePath))
 
     var deletedOrphanPackages = 0
-    let discovered = HLSOfflinePackagePathResolver.discoverManagedAssetPackages(
+    let discovered = URL.discoverManagedAssetPackages(
       homeDirectory: configuration.homeDirectory
     )
     for packageURL in discovered {
-      guard let relativePath = HLSOfflinePackagePathResolver.relativePath(
-        from: packageURL,
+      guard let relativePath = packageURL.offlinePackageRelativePath(
         homeDirectory: configuration.homeDirectory
       ) else {
         continue
@@ -187,7 +181,7 @@ public final class ReconcileOfflineHLSPackagesUseCaseImpl: ReconcileOfflineHLSPa
       if knownRelativePaths.contains(relativePath) || protectedRelativePaths.contains(relativePath) {
         continue
       }
-      HLSOfflinePackageFileOperations.removePackage(at: packageURL, fileManager: configuration.fileManager)
+      packageURL.removeOfflinePackage(fileManager: configuration.fileManager)
       deletedOrphanPackages += 1
     }
 

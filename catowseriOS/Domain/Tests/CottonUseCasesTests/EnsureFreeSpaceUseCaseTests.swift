@@ -17,7 +17,7 @@ struct EnsureFreeSpaceUseCaseTests {
   }
 
   @Test func shortByOneByteFails() {
-    let reserve = DiskSpacePolicy.reserveBytes
+    let reserve = InsufficientSpaceError.reserveBytes
     let useCase = EnsureFreeSpaceUseCaseImpl(
       diskSpace: FixedDiskSpace(capacity: .known(reserve + 100 - 1))
     )
@@ -27,7 +27,7 @@ struct EnsureFreeSpaceUseCaseTests {
   }
 
   @Test func exactlyEnoughPasses() throws {
-    let reserve = DiskSpacePolicy.reserveBytes
+    let reserve = InsufficientSpaceError.reserveBytes
     let required: Int64 = 512
     let useCase = EnsureFreeSpaceUseCaseImpl(
       diskSpace: FixedDiskSpace(capacity: .known(required + reserve))
@@ -36,7 +36,7 @@ struct EnsureFreeSpaceUseCaseTests {
   }
 
   @Test func unknownRequirementChecksReserveOnly() throws {
-    let reserve = DiskSpacePolicy.reserveBytes
+    let reserve = InsufficientSpaceError.reserveBytes
     let useCase = EnsureFreeSpaceUseCaseImpl(
       diskSpace: FixedDiskSpace(capacity: .known(reserve))
     )

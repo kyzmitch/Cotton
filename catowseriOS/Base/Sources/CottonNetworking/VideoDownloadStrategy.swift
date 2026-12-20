@@ -47,16 +47,16 @@ public struct DefaultDownloadSession: DownloadSessioning {
   public init() {}
 
   public func download(_ file: Downloadable) -> FileDownloadProducer {
-    CottonNetworking.download(file: file, session: DownloadSessionProvider.shared.session)
+    CottonNetworking.download(file: file, session: DefaultDownloadSession.sharedStorage.session)
   }
 
   public func probeResource(at url: URL, headers: [String: String]) -> RemoteFileInfoProducer {
-    fetchRemoteResourceInfo(url: url, headers: headers, session: DownloadSessionProvider.shared.session)
+    fetchRemoteResourceInfo(url: url, headers: headers, session: DefaultDownloadSession.sharedStorage.session)
   }
 }
 
-public enum DownloadSessionProvider {
-  public static let shared = DownloadSessionProviderStorage()
+extension DefaultDownloadSession {
+  public static let sharedStorage = DownloadSessionProviderStorage()
 }
 
 public final class DownloadSessionProviderStorage: @unchecked Sendable {

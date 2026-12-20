@@ -79,7 +79,7 @@ private extension BaseJSHandler {
             CottonLogger.plugins.warning("mediaSources value is not a string")
             return
         }
-        guard byteCount <= VideoBridgeLimits.mediaSourcesPayloadMaxBytes else {
+        guard byteCount <= DetectedSourcesStore.mediaSourcesPayloadMaxBytes else {
             CottonLogger.plugins.warning("mediaSources payload exceeds size limit (\(byteCount) bytes)")
             return
         }
@@ -112,7 +112,7 @@ private extension BaseJSHandler {
         guard let byteCount = payloadByteCount(value) else {
             return
         }
-        guard byteCount <= VideoBridgeLimits.htmlPayloadMaxBytes else {
+        guard byteCount <= DetectedSourcesStore.htmlPayloadMaxBytes else {
             CottonLogger.plugins.warning("html payload exceeds size limit (\(byteCount) bytes)")
             return
         }

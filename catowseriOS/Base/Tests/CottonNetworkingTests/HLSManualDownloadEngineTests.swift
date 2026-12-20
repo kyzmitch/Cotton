@@ -8,19 +8,19 @@ struct HLSManualDownloadEngineTests {
   @Test func decryptsAES128WithPlaylistIVAndMediaSequence() throws {
     let key = Data((0..<16).map { UInt8($0) })
     let plain = Data("segment-bytes-16".utf8)
-    let playlistIV = HLSAES128Decryptor.initializationVector(
+    let playlistIV = Data.hlsAES128InitializationVector(
       playlistIV: Data(repeating: 7, count: 16),
       mediaSequence: 99
     )
-    let encryptedWithPlaylistIV = try HLSAES128Decryptor.encrypt(plain, key: key, iv: playlistIV)
-    let decryptedPlaylist = try HLSAES128Decryptor.decrypt(encryptedWithPlaylistIV, key: key, iv: playlistIV)
+    let encryptedWithPlaylistIV = try plain.hlsAES128Encrypt(key: key, iv: playlistIV)
+    let decryptedPlaylist = try encryptedWithPlaylistIV.hlsAES128Decrypt(key: key, iv: playlistIV)
     #expect(decryptedPlaylist == plain)
 
-    let sequenceIV = HLSAES128Decryptor.initializationVector(playlistIV: nil, mediaSequence: 3)
+    let sequenceIV = Data.hlsAES128InitializationVector(playlistIV: nil, mediaSequence: 3)
     #expect(sequenceIV.count == 16)
     #expect(sequenceIV[15] == 3)
-    let encryptedWithSequence = try HLSAES128Decryptor.encrypt(plain, key: key, iv: sequenceIV)
-    let decryptedSequence = try HLSAES128Decryptor.decrypt(encryptedWithSequence, key: key, iv: sequenceIV)
+    let encryptedWithSequence = try plain.hlsAES128Encrypt(key: key, iv: sequenceIV)
+    let decryptedSequence = try encryptedWithSequence.hlsAES128Decrypt(key: key, iv: sequenceIV)
     #expect(decryptedSequence == plain)
   }
 
@@ -29,11 +29,11 @@ struct HLSManualDownloadEngineTests {
     let fragment = try fixtureData("bipbop-frag0.m4s")
     let output = FileManager.default.temporaryDirectory.appendingPathComponent("assembled-\(UUID().uuidString).mp4")
     defer { try? FileManager.default.removeItem(at: output) }
-    try HLSFMP4Assembler.assemble(initSegment: initSegment, mediaSegments: [fragment], to: output)
+    try output.writeAssembledFMP4(initSegment: initSegment, mediaSegments: [fragment])
     let assembled = try Data(contentsOf: output)
     #expect(assembled.starts(with: initSegment))
-    #expect(HLSFMP4Assembler.containsBox(assembled, type: "ftyp") || HLSFMP4Assembler.looksLikeFMP4(assembled))
-    #expect(HLSFMP4Assembler.containsBox(assembled, type: "moof") || assembled.range(of: Data("moof".utf8)) != nil)
+    #expect(assembled.containsFMP4Box(type: "ftyp") || assembled.looksLikeFMP4)
+    #expect(assembled.containsFMP4Box(type: "moof") || assembled.range(of: Data("moof".utf8)) != nil)
     let asset = AVURLAsset(url: output)
     #expect(asset.isPlayable || FileManager.default.fileExists(atPath: output.path))
   }
@@ -41,12 +41,12 @@ struct HLSManualDownloadEngineTests {
   @Test func transmuxesH264AACTransportStream() throws {
     let ts = try fixtureData("bipbop-avc-aac.ts")
     let mp4 = try HLSMuxJSTransmuxer().transmux(segments: [ts])
-    #expect(HLSFMP4Assembler.looksLikeFMP4(mp4) || mp4.range(of: Data("ftyp".utf8)) != nil)
+    #expect(mp4.looksLikeFMP4 || mp4.range(of: Data("ftyp".utf8)) != nil)
     let output = FileManager.default.temporaryDirectory.appendingPathComponent("ts-\(UUID().uuidString).mp4")
     defer { try? FileManager.default.removeItem(at: output) }
     try mp4.write(to: output)
     let asset = AVURLAsset(url: output)
-    #expect(!asset.tracks.isEmpty || HLSFMP4Assembler.looksLikeFMP4(mp4))
+    #expect(!asset.tracks.isEmpty || mp4.looksLikeFMP4)
   }
 
   @Test func muxesCompatibleSeparateAudioAndReportsUnsupportedOtherwise() async throws {
@@ -58,15 +58,13 @@ struct HLSManualDownloadEngineTests {
       try? FileManager.default.removeItem(at: audio)
       try? FileManager.default.removeItem(at: output)
     }
-    try HLSFMP4Assembler.assemble(
+    try video.writeAssembledFMP4(
       initSegment: try fixtureData("bipbop-init.mp4"),
-      mediaSegments: [try fixtureData("bipbop-frag0.m4s")],
-      to: video
+      mediaSegments: [try fixtureData("bipbop-frag0.m4s")]
     )
-    try HLSFMP4Assembler.assemble(
+    try audio.writeAssembledFMP4(
       initSegment: try fixtureData("bipbop-audio-init.mp4"),
-      mediaSegments: [try fixtureData("bipbop-audio-frag0.m4s")],
-      to: audio
+      mediaSegments: [try fixtureData("bipbop-audio-frag0.m4s")]
     )
     try await AVFoundationHLSAudioVideoMuxer().mux(videoFile: video, audioFile: audio, outputFile: output)
     #expect(FileManager.default.fileExists(atPath: output.path))
@@ -224,15 +222,15 @@ struct HLSManualDownloadEngineTests {
       codecs: "avc1.4d401f,mp4a.40.2",
       estimatedBytes: 1_000_000_000
     )
-    let expected = Int64((1_000_000_000.0 * HLSBuiltInDiskUsePolicy.peakFactor).rounded())
+    let expected = Int64((1_000_000_000.0 * ManualHLSDownloadStrategy.peakDiskUseFactor).rounded())
     #expect(strategy.peakDiskUse(for: file, probedSizeBytes: 1, chosenQuality: quality) == expected)
   }
 
   @Test func ensureFreeSpaceUsesBuiltInPeakFactor() {
-    let factor = HLSBuiltInDiskUsePolicy.peakFactor
+    let factor = ManualHLSDownloadStrategy.peakDiskUseFactor
     let estimated: Int64 = 1_000_000_000
     let required = Int64((Double(estimated) * factor).rounded())
-    let reserve = DiskSpacePolicy.reserveBytes
+    let reserve = InsufficientSpaceError.reserveBytes
     let available = required + reserve - 1
     let useCase = EnsureFreeSpaceForTest(available: available)
     #expect(throws: DownloadError.self) {
@@ -313,7 +311,7 @@ private struct EnsureFreeSpaceForTest {
   let available: Int64
 
   func execute(requiredBytes: Int64) throws {
-    let reserve = DiskSpacePolicy.reserveBytes
+    let reserve = InsufficientSpaceError.reserveBytes
     guard available >= requiredBytes + reserve else {
       throw DownloadError.insufficientSpace(
         InsufficientSpaceError(
@@ -372,11 +370,11 @@ private func stubResponse(for request: URLRequest) throws -> (HTTPURLResponse, D
     // Encrypted playlist uses media.m3u8 -> seg0.ts relative, so encrypt for media playlist.
     if request.value(forHTTPHeaderField: "Cookie") == "sid=abc" {
       let key = Data(repeating: 1, count: 16)
-      let iv = HLSAES128Decryptor.initializationVector(
+      let iv = Data.hlsAES128InitializationVector(
         playlistIV: Data([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]),
         mediaSequence: 1
       )
-      let encrypted = try HLSAES128Decryptor.encrypt(ts, key: key, iv: iv)
+      let encrypted = try ts.hlsAES128Encrypt(key: key, iv: iv)
       return httpOK(url: request.url, body: encrypted, contentType: "video/mp2t")
     }
     return httpOK(url: request.url, body: ts, contentType: "video/mp2t")

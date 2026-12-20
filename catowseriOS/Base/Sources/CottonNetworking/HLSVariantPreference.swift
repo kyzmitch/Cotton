@@ -55,13 +55,10 @@ public struct HLSVariantDescriptor: Sendable, Equatable {
   }
 }
 
-public enum HLSVariantPicker {
-  public static func chosenIndex(
-    in variants: [HLSVariantDescriptor],
-    preference: HLSVariantPreference
-  ) -> Int? {
+extension HLSVariantPreference {
+  public func chosenIndex(in variants: [HLSVariantDescriptor]) -> Int? {
     guard !variants.isEmpty else { return nil }
-    switch preference {
+    switch self {
     case .highest:
       return variants.enumerated().max { $0.element.sortScore < $1.element.sortScore }?.offset
     case .lowest:

@@ -5,8 +5,8 @@ import Testing
 @Suite(.serialized)
 @MainActor
 struct VideoSnifferInjectionTests {
-    private let sampleMP4 = CottonTestURL.media("sample.mp4")
-    private let sampleM3U8 = CottonTestURL.media("sample.m3u8")
+    private let sampleMP4 = URL.cottonTestMedia("sample.mp4")
+    private let sampleM3U8 = URL.cottonTestMedia("sample.m3u8")
 
     @Test("Nested video inside a dynamically added div is reported to native")
     func nestedDynamicallyAddedVideoIsReported() async throws {

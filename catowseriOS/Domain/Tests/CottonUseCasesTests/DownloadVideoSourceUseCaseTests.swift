@@ -101,7 +101,7 @@ struct DownloadVideoSourceUseCaseTests {
       estimatedBytes: 187_500_000
     )
     let configured = ConfiguredDownload(base: hlsSource, chosenVideoQuality: quality)
-    let expected = Int64((187_500_000.0 * HLSBuiltInDiskUsePolicy.peakFactor).rounded())
+    let expected = Int64((187_500_000.0 * ManualHLSDownloadStrategy.peakDiskUseFactor).rounded())
     #expect(
       useCase.peakDiskUse(
         for: hlsSource,
@@ -149,8 +149,8 @@ struct DownloadVideoSourceUseCaseTests {
 
   @Test func builtInFreeSpaceCheckUsesPeakFactor() {
     let estimated: Int64 = 1_000_000_000
-    let required = Int64((Double(estimated) * HLSBuiltInDiskUsePolicy.peakFactor).rounded())
-    let reserve = DiskSpacePolicy.reserveBytes
+    let required = Int64((Double(estimated) * ManualHLSDownloadStrategy.peakDiskUseFactor).rounded())
+    let reserve = InsufficientSpaceError.reserveBytes
     let available = required + reserve - 1
     let useCase = DownloadVideoSourceUseCaseImpl(
       ensureFreeSpace: EnsureFreeSpaceUseCaseImpl(

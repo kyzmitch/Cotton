@@ -143,9 +143,7 @@ struct AppleHLSDownloadStrategyTests {
 
   @Test func avURLAssetOptionsIncludeCookieAndUserAgent() {
     let url = testURL("https://cdn.example/vod.m3u8")
-    let options = HLSAssetURLRequestContext.avURLAssetOptions(
-      url: url,
-      requestHeaders: [
+    let options = url.avURLAssetOptions(requestHeaders: [
         "Cookie": "sid=abc",
         "User-Agent": "CottonTest/1.0"
       ]
@@ -162,7 +160,7 @@ struct AppleHLSDownloadStrategyTests {
       HLSVariantDescriptor(sourceVariantIndex: 0, presentationWidth: 640, presentationHeight: 360, peakBitRate: 800_000),
       HLSVariantDescriptor(sourceVariantIndex: 1, presentationWidth: 1920, presentationHeight: 1080, peakBitRate: 5_000_000)
     ]
-    let index = HLSVariantPicker.chosenIndex(in: variants, preference: .highest)
+    let index = HLSVariantPreference.highest.chosenIndex(in: variants)
     #expect(index == 1)
   }
 
@@ -409,7 +407,7 @@ struct AppleHLSDownloadStrategyTests {
       Issue.record("expected enriched network error, got \(error)")
       return
     }
-    #expect(message.contains(HLSDownloadMessages.failureRefererHint))
+    #expect(message.contains(HLSDownloadRefusal.failureRefererHint))
     #expect(fakeSession.startCount == 1)
   }
 

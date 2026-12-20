@@ -16,8 +16,7 @@ struct InsufficientSpacePresentationTests {
     )
 
     @Test func alertIncludesStoragePathOnPhone() {
-        let copy = InsufficientSpacePresentation.alertCopy(
-            for: error,
+        let copy = error.alertCopy(
             idiom: .phone,
             askQualityEnabled: true,
             lowerQualityWouldFit: false
@@ -28,8 +27,7 @@ struct InsufficientSpacePresentationTests {
     }
 
     @Test func lowerQualityHintWhenAskQualityOffAndLowerFits() {
-        let copy = InsufficientSpacePresentation.alertCopy(
-            for: error,
+        let copy = error.alertCopy(
             idiom: .phone,
             askQualityEnabled: false,
             lowerQualityWouldFit: true
@@ -38,7 +36,7 @@ struct InsufficientSpacePresentationTests {
     }
 
     @Test func rowSummaryMatchesNeedsAndFreePattern() {
-        let summary = InsufficientSpacePresentation.rowSummary(for: error)
+        let summary = error.rowSummary()
         #expect(summary.contains("·"))
     }
 }

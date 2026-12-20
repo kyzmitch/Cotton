@@ -56,7 +56,7 @@ extension DetectedVideoSource {
     /// Returns `nil` when the wire object fails validation (scheme, length, required fields).
     init?(wireDictionary: [String: Any], pageTitle: String?, pageURL: URL?) {
         guard let urlString = wireDictionary["url"] as? String,
-              urlString.count <= VideoBridgeLimits.maxURLLength,
+              urlString.count <= DetectedSourcesStore.maxURLLength,
               let url = URL(string: urlString),
               let scheme = url.scheme?.lowercased() else {
             return nil
@@ -114,7 +114,7 @@ extension DetectedVideoSource {
     }
 
     private static func optionalHTTPURL(_ raw: String?) -> URL? {
-        guard let raw, !raw.isEmpty, raw.count <= VideoBridgeLimits.maxURLLength else {
+        guard let raw, !raw.isEmpty, raw.count <= DetectedSourcesStore.maxURLLength else {
             return nil
         }
         guard let url = URL(string: raw), let scheme = url.scheme?.lowercased() else {

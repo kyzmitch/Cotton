@@ -6,23 +6,22 @@
 import CottonNetworking
 import UIKit
 
-enum InsufficientSpacePresentation {
+extension InsufficientSpaceError {
     struct AlertCopy: Equatable {
         let title: String
         let message: String
     }
 
-    static func alertCopy(
-        for error: InsufficientSpaceError,
+    func alertCopy(
         idiom: UIUserInterfaceIdiom,
         askQualityEnabled: Bool,
         lowerQualityWouldFit: Bool
     ) -> AlertCopy {
         let formatter = ByteCountFormatter()
         formatter.countStyle = .file
-        let needed = formatter.string(fromByteCount: error.requiredBytes)
-        let available = formatter.string(fromByteCount: error.availableBytes)
-        let toFree = formatter.string(fromByteCount: error.bytesToFree)
+        let needed = formatter.string(fromByteCount: requiredBytes)
+        let available = formatter.string(fromByteCount: availableBytes)
+        let toFree = formatter.string(fromByteCount: bytesToFree)
         let storagePath = idiom == .pad
             ? NSLocalizedString("txt_ipad_storage_path", comment: "iPad storage settings path")
             : NSLocalizedString("txt_iphone_storage_path", comment: "iPhone storage settings path")
@@ -42,11 +41,11 @@ enum InsufficientSpacePresentation {
         return AlertCopy(title: title, message: message)
     }
 
-    static func rowSummary(for error: InsufficientSpaceError) -> String {
+    func rowSummary() -> String {
         let formatter = ByteCountFormatter()
         formatter.countStyle = .file
-        let needed = formatter.string(fromByteCount: error.requiredBytes)
-        let available = formatter.string(fromByteCount: error.availableBytes)
+        let needed = formatter.string(fromByteCount: requiredBytes)
+        let available = formatter.string(fromByteCount: availableBytes)
         let format = NSLocalizedString("txt_insufficient_space_row", comment: "Insufficient space row summary")
         return String(format: format, needed, available)
     }

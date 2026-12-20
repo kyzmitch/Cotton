@@ -5,17 +5,17 @@
 
 import Foundation
 
-public enum HLSPlaylistTextScanner {
-  public static func scan(_ playlistText: String) -> HLSDownloadRefusal? {
-    let upper = playlistText.uppercased()
+extension String {
+  public var hlsDownloadRefusal: HLSDownloadRefusal? {
+    let upper = uppercased()
     if upper.contains("METHOD=SAMPLE-AES") {
       return .sampleAES
     }
-    if playlistText.lowercased().contains("skd://") {
+    if lowercased().contains("skd://") {
       return .fairPlayKey
     }
     // `#EXT-X-ENDLIST` is a media-playlist tag. Master playlists never carry it.
-    if playlistText.containsHLSMasterPlaylistTags {
+    if containsHLSMasterPlaylistTags {
       return nil
     }
     if !upper.contains("#EXT-X-ENDLIST") {
@@ -23,10 +23,8 @@ public enum HLSPlaylistTextScanner {
     }
     return nil
   }
-}
 
-private extension String {
-  var containsHLSMasterPlaylistTags: Bool {
+  fileprivate var containsHLSMasterPlaylistTags: Bool {
     let upper = uppercased()
     return upper.contains("#EXT-X-STREAM-INF:") || upper.contains("#EXT-X-I-FRAME-STREAM-INF:")
   }

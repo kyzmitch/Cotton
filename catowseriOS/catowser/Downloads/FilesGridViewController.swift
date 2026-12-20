@@ -259,8 +259,7 @@ extension FilesGridViewController: FileDownloadViewDelegate {
     private func presentInsufficientSpaceAlert(_ error: InsufficientSpaceError, lowerQualityWouldFit: Bool) {
         Task {
             let askQualityEnabled = await FeatureManager.shared.boolValue(of: .askVideoQuality)
-            let copy = InsufficientSpacePresentation.alertCopy(
-                for: error,
+            let copy = error.alertCopy(
                 idiom: UIDevice.current.userInterfaceIdiom,
                 askQualityEnabled: askQualityEnabled,
                 lowerQualityWouldFit: lowerQualityWouldFit

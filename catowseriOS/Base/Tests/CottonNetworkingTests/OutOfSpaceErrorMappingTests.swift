@@ -7,16 +7,16 @@ import Testing
 struct OutOfSpaceErrorMappingTests {
   @Test func mapsCocoaOutOfSpace() {
     let error = NSError(domain: NSCocoaErrorDomain, code: NSFileWriteOutOfSpaceError)
-    #expect(OutOfSpaceErrorMapping.isOutOfSpace(error))
+    #expect(error.isOutOfSpace)
   }
 
   @Test func mapsPOSIXNoSpace() {
     let error = NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC))
-    #expect(OutOfSpaceErrorMapping.isOutOfSpace(error))
+    #expect(error.isOutOfSpace)
   }
 
   @Test func mapsAVDiskFull() {
     let error = NSError(domain: AVFoundationErrorDomain, code: AVError.diskFull.rawValue)
-    #expect(OutOfSpaceErrorMapping.isOutOfSpace(error))
+    #expect(error.isOutOfSpace)
   }
 }

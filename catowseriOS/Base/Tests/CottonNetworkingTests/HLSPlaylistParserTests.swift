@@ -8,7 +8,7 @@ struct HLSPlaylistParserTests {
 
   @Test func parsesMasterPlaylistIntoQualityOptions() throws {
     let text = try fixtureText("bipbop-fmp4-master.m3u8")
-    let parsed = HLSPlaylistParser.parse(text, baseURL: URL(string: "https://cdn.example/master.m3u8") ?? URL(fileURLWithPath: "/"))
+    let parsed = HLSParsedPlaylist.parse(text, baseURL: URL(string: "https://cdn.example/master.m3u8") ?? URL(fileURLWithPath: "/"))
     guard case .master(let master) = parsed else {
       Issue.record("expected master playlist")
       return
@@ -18,7 +18,7 @@ struct HLSPlaylistParserTests {
     let options = master.videoQualityOptions(durationSeconds: 600)
     #expect(!options.isEmpty)
     #expect(options.contains { $0.resolution?.height == 720 })
-    #expect(options.allSatisfy { HLSCodecSupport.isAssemblable(codecs: $0.codecs) })
+    #expect(options.allSatisfy { $0.codecs.isAssemblableHLSCodecList })
     #expect(!options.contains { ($0.codecs ?? "").lowercased().contains("ac-3") })
   }
 
@@ -33,7 +33,7 @@ struct HLSPlaylistParserTests {
       seg1.ts
       #EXT-X-ENDLIST
       """
-    let parsed = HLSPlaylistParser.parse(text, baseURL: base)
+    let parsed = HLSParsedPlaylist.parse(text, baseURL: base)
     guard case .media(let media) = parsed else {
       Issue.record("expected media playlist")
       return
@@ -48,7 +48,7 @@ struct HLSPlaylistParserTests {
 
   @Test func parsesByteRangeAndMap() throws {
     let text = try fixtureText("bipbop-fmp4-v2.m3u8")
-    let parsed = HLSPlaylistParser.parse(
+    let parsed = HLSParsedPlaylist.parse(
       text,
       baseURL: URL(string: "https://cdn.example/v2/prog_index.m3u8") ?? URL(fileURLWithPath: "/")
     )
@@ -70,7 +70,7 @@ struct HLSPlaylistParserTests {
       seg0.ts
       #EXT-X-ENDLIST
       """
-    let parsed = HLSPlaylistParser.parse(text, baseURL: base)
+    let parsed = HLSParsedPlaylist.parse(text, baseURL: base)
     guard case .media(let media) = parsed else {
       Issue.record("expected media playlist")
       return
@@ -90,7 +90,7 @@ struct HLSPlaylistParserTests {
       #EXT-X-STREAM-INF:BANDWIDTH=900000,RESOLUTION=1920x1080,CODECS="hvc1.1.6.L93.B0,mp4a.40.2"
       hevc.m3u8
       """
-    let parsed = HLSPlaylistParser.parse(text, baseURL: base)
+    let parsed = HLSParsedPlaylist.parse(text, baseURL: base)
     guard case .master(let master) = parsed else {
       Issue.record("expected master playlist")
       return
@@ -109,9 +109,12 @@ struct HLSManualRefusalTests {
       #EXTINF:4.0,
       seg0.ts
       """
-    let parsed = HLSPlaylistParser.parse(text, baseURL: URL(string: "https://cdn.example/live.m3u8") ?? URL(fileURLWithPath: "/"))
+    let parsed = HLSParsedPlaylist.parse(text, baseURL: URL(string: "https://cdn.example/live.m3u8") ?? URL(fileURLWithPath: "/"))
     #expect(
-      HLSManualRefusal.evaluate(playlistText: text, parsed: parsed, sourceMarkedProtected: false)
+      parsed.manualDownloadRefusal(
+        playlistText: text,
+        sourceMarkedProtected: false
+      )
         == .livePlaylist
     )
   }
@@ -122,37 +125,46 @@ struct HLSManualRefusalTests {
       #EXT-X-STREAM-INF:BANDWIDTH=1000,CODECS="avc1.4d401f,mp4a.40.2"
       v.m3u8
       """
-    let parsed = HLSPlaylistParser.parse(text, baseURL: URL(string: "https://cdn.example/master.m3u8") ?? URL(fileURLWithPath: "/"))
+    let parsed = HLSParsedPlaylist.parse(text, baseURL: URL(string: "https://cdn.example/master.m3u8") ?? URL(fileURLWithPath: "/"))
     #expect(
-      HLSManualRefusal.evaluate(playlistText: text, parsed: parsed, sourceMarkedProtected: false) == nil
+      parsed.manualDownloadRefusal(
+        playlistText: text,
+        sourceMarkedProtected: false
+      ) == nil
     )
   }
 
   @Test func refusesSampleAESFairPlayAndProtectedFlag() {
     let sample = "#EXTM3U\n#EXT-X-KEY:METHOD=SAMPLE-AES,URI=\"https://k\"\n#EXT-X-ENDLIST\n"
-    let parsedSample = HLSPlaylistParser.parse(sample, baseURL: URL(string: "https://cdn.example/a.m3u8") ?? URL(fileURLWithPath: "/"))
+    let parsedSample = HLSParsedPlaylist.parse(sample, baseURL: URL(string: "https://cdn.example/a.m3u8") ?? URL(fileURLWithPath: "/"))
     #expect(
-      HLSManualRefusal.evaluate(playlistText: sample, parsed: parsedSample, sourceMarkedProtected: false)
+      parsedSample.manualDownloadRefusal(
+        playlistText: sample,
+        sourceMarkedProtected: false
+      )
         == .sampleAES
     )
 
     let fairPlay = "#EXTM3U\n#EXT-X-KEY:URI=\"skd://fairplay\"\n#EXT-X-ENDLIST\n"
-    let parsedFairPlay = HLSPlaylistParser.parse(
+    let parsedFairPlay = HLSParsedPlaylist.parse(
       fairPlay,
       baseURL: URL(string: "https://cdn.example/a.m3u8") ?? URL(fileURLWithPath: "/")
     )
     #expect(
-      HLSManualRefusal.evaluate(
+      parsedFairPlay.manualDownloadRefusal(
         playlistText: fairPlay,
-        parsed: parsedFairPlay,
         sourceMarkedProtected: false
+      
       ) == .fairPlayKey
     )
 
     let vod = "#EXTM3U\n#EXT-X-ENDLIST\n"
-    let parsedVOD = HLSPlaylistParser.parse(vod, baseURL: URL(string: "https://cdn.example/a.m3u8") ?? URL(fileURLWithPath: "/"))
+    let parsedVOD = HLSParsedPlaylist.parse(vod, baseURL: URL(string: "https://cdn.example/a.m3u8") ?? URL(fileURLWithPath: "/"))
     #expect(
-      HLSManualRefusal.evaluate(playlistText: vod, parsed: parsedVOD, sourceMarkedProtected: true)
+      parsedVOD.manualDownloadRefusal(
+        playlistText: vod,
+        sourceMarkedProtected: true
+      )
         == .sourceMarkedProtected
     )
   }

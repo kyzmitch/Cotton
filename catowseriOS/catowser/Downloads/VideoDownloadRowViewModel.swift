@@ -256,7 +256,7 @@ final class VideoDownloadRowViewModel {
         ) else {
             return true
         }
-        let reserve = DiskSpacePolicy.reserveBytes
+        let reserve = InsufficientSpaceError.reserveBytes
         switch diskSpace.availableCapacityBytes() {
         case .unknown:
             return true

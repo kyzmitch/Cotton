@@ -6,11 +6,6 @@
 import Foundation
 import CottonLogs
 
-public enum DiskSpacePolicy {
-  /// Headroom kept on disk for every download check (100 MB initial).
-  public static let reserveBytes: Int64 = 100 * 1024 * 1024
-}
-
 public enum AvailableDiskSpace: Equatable, Sendable {
   case known(Int64)
   case unknown

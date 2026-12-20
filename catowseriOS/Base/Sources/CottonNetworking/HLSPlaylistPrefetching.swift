@@ -41,7 +41,7 @@ public struct AVFoundationHLSAssetDRMReader: HLSAssetDRMReading {
   public init() {}
 
   public func hasProtectedContent(playlistURL: URL, requestHeaders: [String: String]) async throws -> Bool {
-    let options = HLSAssetURLRequestContext.avURLAssetOptions(url: playlistURL, requestHeaders: requestHeaders)
+    let options = playlistURL.avURLAssetOptions(requestHeaders: requestHeaders)
     let asset = AVURLAsset(url: playlistURL, options: options)
     return try await asset.load(.hasProtectedContent)
   }
@@ -72,7 +72,7 @@ public struct HLSPlaylistPreflightChecker: Sendable {
       url: playlistURL,
       requestHeaders: requestHeaders
     )
-    if let textRefusal = HLSPlaylistTextScanner.scan(playlistText) {
+    if let textRefusal = playlistText.hlsDownloadRefusal {
       return textRefusal
     }
     if let mediaRefusal = try await refusalFromMasterVariantMediaPlaylist(
@@ -96,7 +96,7 @@ public struct HLSPlaylistPreflightChecker: Sendable {
     masterURL: URL,
     requestHeaders: [String: String]
   ) async throws -> HLSDownloadRefusal? {
-    guard case .master(let master) = HLSPlaylistParser.parse(masterText, baseURL: masterURL) else {
+    guard case .master(let master) = HLSParsedPlaylist.parse(masterText, baseURL: masterURL) else {
       return nil
     }
     guard let variant = master.variants.first(where: { !$0.isIFrameOnly }) ?? master.variants.first else {
@@ -106,6 +106,6 @@ public struct HLSPlaylistPreflightChecker: Sendable {
       url: variant.uri,
       requestHeaders: requestHeaders
     )
-    return HLSPlaylistTextScanner.scan(mediaText)
+    return mediaText.hlsDownloadRefusal
   }
 }

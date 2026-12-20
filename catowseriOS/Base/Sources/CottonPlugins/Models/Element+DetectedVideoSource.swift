@@ -38,7 +38,7 @@ extension Element {
             return nil
         }
 
-        guard absoluteURL.count <= VideoBridgeLimits.maxURLLength,
+        guard absoluteURL.count <= DetectedSourcesStore.maxURLLength,
               let url = URL(string: absoluteURL),
               let scheme = url.scheme?.lowercased() else {
             return nil
@@ -104,7 +104,7 @@ extension Element {
               !rawPoster.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               let absolute = try? absUrl("poster"),
               !absolute.isEmpty,
-              absolute.count <= VideoBridgeLimits.maxURLLength,
+              absolute.count <= DetectedSourcesStore.maxURLLength,
               let url = URL(string: absolute),
               let scheme = url.scheme?.lowercased(),
               ["http", "https"].contains(scheme) else {

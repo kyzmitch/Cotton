@@ -141,17 +141,17 @@ private actor HLSCompletedCounter {
   }
 }
 
-enum HLSTemporaryStore {
-  static func makeDirectory() throws -> URL {
-    let url = FileManager.default.temporaryDirectory
+extension FileManager {
+  func makeHLSTemporaryDirectory() throws -> URL {
+    let url = temporaryDirectory
       .appendingPathComponent("cotton-hls-manual", isDirectory: true)
       .appendingPathComponent(UUID().uuidString, isDirectory: true)
-    try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+    try createDirectory(at: url, withIntermediateDirectories: true)
     return url
   }
 
-  static func remove(_ url: URL?) {
+  func removeHLSTemporaryDirectory(_ url: URL?) {
     guard let url else { return }
-    try? FileManager.default.removeItem(at: url)
+    try? removeItem(at: url)
   }
 }

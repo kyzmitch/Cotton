@@ -61,16 +61,16 @@ struct ConfiguredDownloadFileNamingTests {
       estimatedBytes: nil
     )
     let downloaded = ConfiguredDownload(base: base, chosenVideoQuality: downloaded720)
-    let onDiskURL = try DownloadStorage.finalLocation(for: downloaded)
+    let onDiskURL = try downloaded.finalDownloadLocation()
     try? FileManager.default.removeItem(at: onDiskURL)
     try FileManager.default.createDirectory(at: onDiskURL, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: onDiskURL) }
     var isDirectory: ObjCBool = false
     #expect(FileManager.default.fileExists(atPath: onDiskURL.path, isDirectory: &isDirectory))
     #expect(isDirectory.boolValue)
-    #expect(DownloadStorage.existingFinalLocation(for: downloaded)?.lastPathComponent == "clip_stem_720p")
+    #expect(downloaded.existingFinalDownloadLocation()?.lastPathComponent == "clip_stem_720p")
     #expect(
-      DownloadStorage.existingFinalLocationMatchingQualityVariants(stem: base.fileName, fileExtension: nil)?
+      base.fileName.existingFinalLocationMatchingQualityVariants(fileExtension: nil)?
         .lastPathComponent == "clip_stem_720p"
     )
 
@@ -96,7 +96,7 @@ struct ConfiguredDownloadFileNamingTests {
       var fileDescription: String { "Clip" }
     }
     let file = StemDownload(url: testURL("https://cdn.example/video"))
-    let documents = try DownloadStorage.documentsDirectory()
+    let documents = try FileManager.default.documentsDirectoryForDownloads()
     let safeName = file.fileName.replacingOccurrences(of: " ", with: "_")
     let mp4 = documents.appendingPathComponent("\(safeName).mp4")
     try? FileManager.default.removeItem(at: mp4)
@@ -108,8 +108,8 @@ struct ConfiguredDownloadFileNamingTests {
   }
 
   @Test func qualityFileNameMatcherAcceptsHeightAndKbpsSuffixes() {
-    #expect(HLSQualityFileNaming.matchesQualityVariantFileName("clip_stem_720p", stem: "clip_stem"))
-    #expect(HLSQualityFileNaming.matchesQualityVariantFileName("clip_stem_128k", stem: "clip_stem"))
-    #expect(!HLSQualityFileNaming.matchesQualityVariantFileName("clip_stem_extra", stem: "clip_stem"))
+    #expect("clip_stem_720p".matchesHLSQualityVariantFileName(stem: "clip_stem"))
+    #expect("clip_stem_128k".matchesHLSQualityVariantFileName(stem: "clip_stem"))
+    #expect(!"clip_stem_extra".matchesHLSQualityVariantFileName(stem: "clip_stem"))
   }
 }

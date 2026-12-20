@@ -6,37 +6,15 @@
 import Foundation
 
 /// Resolves `.movpkg` paths relative to the app home directory (`NSHomeDirectory`).
-public enum HLSOfflinePackagePathResolver {
-  public static func relativePath(from absoluteURL: URL, homeDirectory: String = NSHomeDirectory()) -> String? {
-    relativePath(fromAbsolutePath: absoluteURL.path, homeDirectory: homeDirectory)
+extension URL {
+  public func offlinePackageRelativePath(homeDirectory: String = NSHomeDirectory()) -> String? {
+    path.offlinePackageRelativePath(homeDirectory: homeDirectory)
   }
 
-  public static func relativePath(fromAbsolutePath absolutePath: String, homeDirectory: String) -> String? {
-    let normalizedAbsolute = normalizePath(absolutePath, resolveSymlinks: false)
-    let normalizedHome = normalizePath(homeDirectory, resolveSymlinks: false)
-
-    if normalizedAbsolute == normalizedHome {
-      return nil
-    }
-
-    let homePrefix = normalizedHome.hasSuffix("/") ? normalizedHome : normalizedHome + "/"
-    if normalizedAbsolute.hasPrefix(homePrefix) {
-      let relative = String(normalizedAbsolute.dropFirst(homePrefix.count))
-      return relative.isEmpty ? nil : relative
-    }
-
-    let containerID = (normalizedHome as NSString).lastPathComponent
-    guard !containerID.isEmpty else { return nil }
-    let anchor = "/Application/\(containerID)/"
-    if let range = normalizedAbsolute.range(of: anchor) {
-      let relative = String(normalizedAbsolute[range.upperBound...])
-      return relative.isEmpty ? nil : relative
-    }
-
-    return nil
-  }
-
-  public static func absoluteURL(relativePath: String, homeDirectory: String = NSHomeDirectory()) -> URL {
+  public static func offlinePackageAbsoluteURL(
+    relativePath: String,
+    homeDirectory: String = NSHomeDirectory()
+  ) -> URL {
     URL(fileURLWithPath: homeDirectory, isDirectory: true).appendingPathComponent(relativePath)
   }
 
@@ -67,9 +45,36 @@ public enum HLSOfflinePackagePathResolver {
     }
     return packages
   }
+}
 
-  public static func normalizePath(_ path: String, resolveSymlinks: Bool) -> String {
-    var normalized = (path as NSString).standardizingPath
+extension String {
+  public func offlinePackageRelativePath(homeDirectory: String) -> String? {
+    let normalizedAbsolute = normalizedOfflinePackagePath(resolveSymlinks: false)
+    let normalizedHome = homeDirectory.normalizedOfflinePackagePath(resolveSymlinks: false)
+
+    if normalizedAbsolute == normalizedHome {
+      return nil
+    }
+
+    let homePrefix = normalizedHome.hasSuffix("/") ? normalizedHome : normalizedHome + "/"
+    if normalizedAbsolute.hasPrefix(homePrefix) {
+      let relative = String(normalizedAbsolute.dropFirst(homePrefix.count))
+      return relative.isEmpty ? nil : relative
+    }
+
+    let containerID = (normalizedHome as NSString).lastPathComponent
+    guard !containerID.isEmpty else { return nil }
+    let anchor = "/Application/\(containerID)/"
+    if let range = normalizedAbsolute.range(of: anchor) {
+      let relative = String(normalizedAbsolute[range.upperBound...])
+      return relative.isEmpty ? nil : relative
+    }
+
+    return nil
+  }
+
+  public func normalizedOfflinePackagePath(resolveSymlinks: Bool) -> String {
+    var normalized = (self as NSString).standardizingPath
     if normalized.hasPrefix("/.nofollow") {
       normalized = String(normalized.dropFirst("/.nofollow".count))
     }
@@ -78,8 +83,8 @@ public enum HLSOfflinePackagePathResolver {
     } else if normalized == "/private/var" {
       normalized = "/var"
     }
-    if resolveSymlinks, FileManager.default.fileExists(atPath: path) {
-      normalized = normalizePath((path as NSString).resolvingSymlinksInPath, resolveSymlinks: false)
+    if resolveSymlinks, FileManager.default.fileExists(atPath: self) {
+      normalized = (self as NSString).resolvingSymlinksInPath.normalizedOfflinePackagePath(resolveSymlinks: false)
     }
     return normalized
   }
