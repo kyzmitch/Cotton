@@ -267,10 +267,11 @@ public func fetchRemoteResourceInfo(
       session: session
     ) { result in
       switch result {
-      case .success(let info):
+      case .success(let info) where info.contentLength != nil:
         observer.send(value: info)
         observer.sendCompleted()
-      case .failure:
+      case .success, .failure:
+        // Spec: HEAD failure or a HEAD response without Content-Length falls back to Range GET.
         probeWithRangeGET(url: url, headers: headers, session: session, observer: observer)
       }
     }
@@ -333,13 +334,14 @@ private func probeResource(
 }
 
 private func parseContentLength(from response: HTTPURLResponse) -> Int? {
+  // A Range GET reports the slice length in Content-Length (often 1 for bytes=0-0).
+  // The resource size is the total after "/" in Content-Range.
+  if let range = response.value(forHTTPHeaderField: "Content-Range") {
+    return parseTotalBytesFromContentRange(range)
+  }
   if let contentLength = response.value(forHTTPHeaderField: "Content-Length"),
     let parsed = Int(contentLength, radix: 10) {
     return parsed
-  }
-  if let range = response.value(forHTTPHeaderField: "Content-Range"),
-    let total = parseTotalBytesFromContentRange(range) {
-    return total
   }
   return nil
 }

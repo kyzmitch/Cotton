@@ -84,7 +84,10 @@ struct DownloadNetworkingTests {
       let response = try httpResponse(
         url: url,
         statusCode: 206,
-        headerFields: ["Content-Range": "bytes 0-0/2048"]
+        headerFields: [
+          "Content-Length": "1",
+          "Content-Range": "bytes 0-0/2048"
+        ]
       )
       return (response, Data([0]))
     }
@@ -92,6 +95,66 @@ struct DownloadNetworkingTests {
     let info = try await fetchRemoteResourceInfo(url: url, session: session)
       .singleValue()
     #expect(info.contentLength == 2048)
+  }
+
+  @Test func rangeGetWithStandardContentLengthReturnsTotalNotOneByte() async throws {
+    let url = try testURL("https://cdn.example/a.mp4")
+    StubURLProtocol.handler = { request in
+      if request.httpMethod == "HEAD" {
+        let response = try httpResponse(url: url, statusCode: 405, headerFields: [:])
+        return (response, Data())
+      }
+      if request.httpMethod == "GET" {
+        #expect(request.value(forHTTPHeaderField: "Range") == "bytes=0-0")
+      }
+      let response = try httpResponse(
+        url: url,
+        statusCode: 206,
+        headerFields: [
+          "Content-Length": "1",
+          "Content-Range": "bytes 0-0/1048576"
+        ]
+      )
+      return (response, Data([0]))
+    }
+    let session = makeSession()
+    let info = try await fetchRemoteResourceInfo(url: url, session: session)
+      .singleValue()
+    #expect(info.contentLength == 1_048_576)
+  }
+
+  @Test func headWithoutContentLengthFallsBackToRangeGet() async throws {
+    let url = try testURL("https://cdn.example/a.mp4")
+    var methods: [String] = []
+    StubURLProtocol.handler = { request in
+      if let method = request.httpMethod {
+        methods.append(method)
+      }
+      if request.httpMethod == "HEAD" {
+        let response = try httpResponse(
+          url: url,
+          statusCode: 200,
+          headerFields: ["Content-Type": "video/mp4"]
+        )
+        return (response, Data())
+      }
+      #expect(request.httpMethod == "GET")
+      #expect(request.value(forHTTPHeaderField: "Range") == "bytes=0-0")
+      let response = try httpResponse(
+        url: url,
+        statusCode: 206,
+        headerFields: [
+          "Content-Length": "1",
+          "Content-Range": "bytes 0-0/1048576"
+        ]
+      )
+      return (response, Data([0]))
+    }
+    let session = makeSession()
+    let info = try await fetchRemoteResourceInfo(url: url, session: session)
+      .singleValue()
+    #expect(methods.contains("GET"))
+    #expect(info.contentLength == 1_048_576)
   }
 
   @Test func downloadRequiresCookieHeader() async throws {
