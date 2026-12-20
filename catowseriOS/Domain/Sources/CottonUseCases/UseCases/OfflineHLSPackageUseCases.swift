@@ -29,6 +29,10 @@ public protocol ReconcileOfflineHLSPackagesUseCase: Sendable {
   func execute(protectedRelativePaths: Set<String>) throws -> OfflineHLSPackageReconcileResult
 }
 
+public protocol ListOfflineHLSPackagesUseCase: Sendable {
+  func execute() throws -> [OfflineHLSPackageRecord]
+}
+
 public struct OfflineHLSPackagePersistenceConfiguration {
   public let homeDirectory: String
   public let fileManager: FileManager
@@ -196,5 +200,28 @@ public final class ReconcileOfflineHLSPackagesUseCaseImpl: ReconcileOfflineHLSPa
       removedStaleRecords: removedStaleRecords,
       deletedOrphanPackages: deletedOrphanPackages
     )
+  }
+}
+
+public final class ListOfflineHLSPackagesUseCaseImpl: ListOfflineHLSPackagesUseCase, @unchecked Sendable {
+  private let store: OfflineHLSPackageStoring
+  private let configuration: OfflineHLSPackagePersistenceConfiguration
+
+  public init(
+    store: OfflineHLSPackageStoring,
+    configuration: OfflineHLSPackagePersistenceConfiguration = OfflineHLSPackagePersistenceConfiguration()
+  ) {
+    self.store = store
+    self.configuration = configuration
+  }
+
+  public func execute() throws -> [OfflineHLSPackageRecord] {
+    try store.allRecords()
+      .filter {
+        configuration.fileManager.fileExists(
+          atPath: $0.resolvedURL(homeDirectory: configuration.homeDirectory).path
+        )
+      }
+      .sorted { $0.downloadedAt > $1.downloadedAt }
   }
 }

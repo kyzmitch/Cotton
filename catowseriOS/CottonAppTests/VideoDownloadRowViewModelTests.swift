@@ -37,6 +37,36 @@ struct VideoDownloadRowViewModelTests {
         func availableCapacityBytes() -> AvailableDiskSpace { .known(available) }
     }
 
+    private final class FailingUseCase: DownloadVideoSourceUseCase, @unchecked Sendable {
+        var qualityCalls = 0
+
+        func qualityOptions(
+            for source: DetectedVideoSource,
+            configured: ConfiguredDownload,
+            durationSeconds: Double?
+        ) async throws -> [VideoQualityOption] {
+            qualityCalls += 1
+            throw DownloadError.networkError("offline")
+        }
+
+        func peakDiskUse(for source: DetectedVideoSource, probedSizeBytes: Int?) -> Int64? { nil }
+
+        func peakDiskUse(
+            for source: DetectedVideoSource,
+            configured: ConfiguredDownload,
+            probedSizeBytes: Int?
+        ) -> Int64? { nil }
+
+        func startDownload(
+            source: DetectedVideoSource,
+            configured: ConfiguredDownload,
+            probedSizeBytes: Int?,
+            session: DownloadSessioning
+        ) throws -> FileDownloadProducer {
+            throw DownloadError.unsupportedVideoKind
+        }
+    }
+
     private final class StubUseCase: DownloadVideoSourceUseCase, @unchecked Sendable {
         var optionsToReturn: [VideoQualityOption] = []
         var qualityCalls = 0
@@ -127,7 +157,8 @@ struct VideoDownloadRowViewModelTests {
             downloadUseCase: useCase,
             contextProvider: StubContext(),
             settings: StubSettings(),
-            diskSpace: StubDiskSpace(available: 10_000_000_000)
+            diskSpace: StubDiskSpace(available: 10_000_000_000),
+            completedOfflinePackageURL: { _ in nil }
         )
         rowVM.beginQualityProbeIfNeeded()
         rowVM.beginQualityProbeIfNeeded()
@@ -144,7 +175,8 @@ struct VideoDownloadRowViewModelTests {
             downloadUseCase: useCase,
             contextProvider: StubContext(),
             settings: StubSettings(),
-            diskSpace: StubDiskSpace(available: 10_000_000_000)
+            diskSpace: StubDiskSpace(available: 10_000_000_000),
+            completedOfflinePackageURL: { _ in nil }
         )
         rowVM.beginQualityProbeIfNeeded()
         try await waitUntil { rowVM.qualityOptions != nil }
@@ -161,7 +193,8 @@ struct VideoDownloadRowViewModelTests {
             downloadUseCase: useCase,
             contextProvider: StubContext(),
             settings: StubSettings(),
-            diskSpace: StubDiskSpace(available: 250_000_000)
+            diskSpace: StubDiskSpace(available: 250_000_000),
+            completedOfflinePackageURL: { _ in nil }
         )
         guard let defaultOption = options.first else {
             Issue.record("missing default option")
@@ -189,7 +222,8 @@ struct VideoDownloadRowViewModelTests {
             downloadUseCase: useCase,
             contextProvider: StubContext(),
             settings: StubSettings(),
-            diskSpace: StubDiskSpace(available: 10_000_000_000)
+            diskSpace: StubDiskSpace(available: 10_000_000_000),
+            completedOfflinePackageURL: { _ in nil }
         )
         rowVM.beginQualityProbeIfNeeded()
         #expect(useCase.qualityCalls == 0)
@@ -208,47 +242,42 @@ struct VideoDownloadRowViewModelTests {
     }
 
     @Test func secondProbeFailureSurfacesRowError() async throws {
-        let useCase = StubUseCase()
-        useCase.optionsToReturn = []
-        final class FailingUseCase: DownloadVideoSourceUseCase, @unchecked Sendable {
-            func qualityOptions(
-                for source: DetectedVideoSource,
-                configured: ConfiguredDownload,
-                durationSeconds: Double?
-            ) async throws -> [VideoQualityOption] {
-                throw DownloadError.networkError("offline")
-            }
-            func peakDiskUse(for source: DetectedVideoSource, probedSizeBytes: Int?) -> Int64? { nil }
-            func peakDiskUse(
-                for source: DetectedVideoSource,
-                configured: ConfiguredDownload,
-                probedSizeBytes: Int?
-            ) -> Int64? { nil }
-            func startDownload(
-                source: DetectedVideoSource,
-                configured: ConfiguredDownload,
-                probedSizeBytes: Int?,
-                session: DownloadSessioning
-            ) throws -> FileDownloadProducer {
-                throw DownloadError.unsupportedVideoKind
-            }
-        }
+        let useCase = FailingUseCase()
         let rowVM = VideoDownloadRowViewModel(
             source: hlsSource(),
             presentationTitle: "Clip-1",
-            downloadUseCase: FailingUseCase(),
+            downloadUseCase: useCase,
             contextProvider: StubContext(),
             settings: StubSettings(),
-            diskSpace: StubDiskSpace(available: 10_000_000_000)
+            diskSpace: StubDiskSpace(available: 10_000_000_000),
+            completedOfflinePackageURL: { _ in nil }
         )
         rowVM.beginQualityProbeIfNeeded()
-        try await Task.sleep(for: .milliseconds(100))
+        try await waitUntil { rowVM.probeFailureCount == 1 }
+        #expect(useCase.qualityCalls == 1)
+        if case .error = rowVM.fileDownloadViewModel.downloadState {
+            Issue.record("first probe failure should keep the row enabled")
+        }
         rowVM.handlePrimaryDownloadTap()
-        try await Task.sleep(for: .milliseconds(100))
-        rowVM.handlePrimaryDownloadTap()
+        try await waitUntil { useCase.qualityCalls == 2 }
         try await waitUntil {
             if case .error = rowVM.fileDownloadViewModel.downloadState { return true }
             return false
         }
+        #expect(rowVM.probeFailureCount == 2)
+    }
+
+    @Test func completedOfflinePackageRestoresPlayableRow() {
+        let packageURL = URL(fileURLWithPath: "/tmp/clip.movpkg", isDirectory: true)
+        let rowVM = VideoDownloadRowViewModel(
+            source: hlsSource(),
+            presentationTitle: "Clip-1",
+            downloadUseCase: StubUseCase(),
+            contextProvider: StubContext(),
+            settings: StubSettings(),
+            diskSpace: StubDiskSpace(available: 10_000_000_000),
+            completedOfflinePackageURL: { _ in packageURL }
+        )
+        #expect(rowVM.fileDownloadViewModel.downloadState == .finished(packageURL))
     }
 }

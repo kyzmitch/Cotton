@@ -6,6 +6,7 @@
 import CoreBrowser
 import CottonNetworking
 import CottonUseCases
+import CottonPlugins
 import FeatureFlags
 import Foundation
 
@@ -31,6 +32,23 @@ enum VideoDownloadDependencies {
   )
   static let reconcileOfflineHLSPackages: ReconcileOfflineHLSPackagesUseCase =
     ReconcileOfflineHLSPackagesUseCaseImpl(store: offlinePackageStore)
+  static let listOfflineHLSPackages: ListOfflineHLSPackagesUseCase =
+    ListOfflineHLSPackagesUseCaseImpl(store: offlinePackageStore)
+
+  static func completedOfflineHLSPackages() -> [OfflineHLSPackageRecord] {
+    (try? listOfflineHLSPackages.execute()) ?? []
+  }
+
+  static func completedOfflinePackageURL(for source: DetectedVideoSource) -> URL? {
+    completedOfflineHLSPackages()
+      .first { $0.matchesSourceFileName(source.fileName) }?
+      .resolvedURL()
+  }
+
+  static func hasCompletedOfflineHLSLibrary() -> Bool {
+    guard VideoDownloadSnifferEnabled.storedBoolValue() else { return false }
+    return !completedOfflineHLSPackages().isEmpty
+  }
 
   private static let hlsPackagePersisting: HLSDownloadPackagePersisting = HLSDownloadPackagePersistingAdapter(
     save: saveOfflineHLSPackage,

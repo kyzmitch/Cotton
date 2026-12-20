@@ -306,9 +306,9 @@
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonNetworking/Downloadable.swift": {
-    "mtime": 1797741946.2015917,
-    "seen": 1797742003.5609028,
-    "ast_hash": "d8edaf2b9a005a834df5c845b38707fb",
+    "mtime": 1797748808.754569,
+    "seen": 1797748849.775035,
+    "ast_hash": "ffef868f45ac2a34cd0c381502bd2a9d",
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonNetworking/Endpoints/DNSoverHTTPS/GoogleDNSEndpointError.swift": {
@@ -2544,9 +2544,9 @@
     "semantic_hash": ""
   },
   "catowseriOS/catowser/Coordinators/AppCoordinator.swift": {
-    "mtime": 1797704026.734726,
-    "seen": 1797709204.127368,
-    "ast_hash": "0a8456ff2addbbf852e2dbc4af03039e",
+    "mtime": 1797749354.6973999,
+    "seen": 1797749374.8932102,
+    "ast_hash": "4b5e688e57bba0f8ce2d72d0c32202e8",
     "semantic_hash": ""
   },
   "catowseriOS/catowser/Coordinators/BlankContentCoordinator.swift": {
@@ -2586,9 +2586,9 @@
     "semantic_hash": "5e36f8227091c0322e78f4dca2ef3428"
   },
   "catowseriOS/catowser/Coordinators/LinkTagsCoordinator.swift": {
-    "mtime": 1797704026.7358334,
-    "seen": 1797709204.1273768,
-    "ast_hash": "e474da704fca4e6249e27bf0a81d383c",
+    "mtime": 1797749193.0486407,
+    "seen": 1797749374.893215,
+    "ast_hash": "63228d4c6193b159dfdc897888d52ba9",
     "semantic_hash": ""
   },
   "catowseriOS/catowser/Coordinators/LoadingProgressCoordinator.swift": {
@@ -2664,15 +2664,15 @@
     "semantic_hash": "0492a1760c3c57494a54cd2b60155246"
   },
   "catowseriOS/catowser/Downloads/FileDownloadViewModel.swift": {
-    "mtime": 1797712672.8479993,
-    "seen": 1797714460.823918,
-    "ast_hash": "1cc159a1ee98cc5b0bbb939dccf1d40b",
+    "mtime": 1797749171.4748142,
+    "seen": 1797749374.893227,
+    "ast_hash": "2a38d9ea87ec81e8a2ac501f0f790586",
     "semantic_hash": ""
   },
   "catowseriOS/catowser/Downloads/FilesGridViewController.swift": {
-    "mtime": 1797704026.7383661,
-    "seen": 1797709204.127399,
-    "ast_hash": "f92046e139e2e0bcb9e6973fd3bb8d94",
+    "mtime": 1797749357.690768,
+    "seen": 1797749374.893228,
+    "ast_hash": "3b31a32060a178c11d2f12d59829d0c5",
     "semantic_hash": ""
   },
   "catowseriOS/catowser/Downloads/LinkTagsViewController.swift": {
@@ -2682,9 +2682,9 @@
     "semantic_hash": "4f61ab8954b7a8c1ac520c1e99aeb877"
   },
   "catowseriOS/catowser/Downloads/Views/DownloadButtonCellView.swift": {
-    "mtime": 1797712649.3248754,
-    "seen": 1797714460.823924,
-    "ast_hash": "7a32f3b3c740fc52ab127dce2162b8d0",
+    "mtime": 1797749180.7603679,
+    "seen": 1797749374.893234,
+    "ast_hash": "c5ffd199464da0b15621b3dd2cbbc89c",
     "semantic_hash": ""
   },
   "catowseriOS/catowser/Downloads/Views/LinksBadgeView.swift": {
@@ -4656,9 +4656,9 @@
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonNetworking/ConfiguredDownload.swift": {
-    "mtime": 1797704026.6294746,
-    "seen": 1797709204.1268091,
-    "ast_hash": "b81dd5b20b7d1e80671983149f03827f",
+    "mtime": 1797749166.7861683,
+    "seen": 1797749374.892788,
+    "ast_hash": "d4118253906c4fc3325e93b5a67654a0",
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonNetworking/DiskSpaceProviding.swift": {
@@ -4770,9 +4770,9 @@
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonNetworking/OfflineHLSPackageRecord.swift": {
-    "mtime": 1797704026.6339858,
-    "seen": 1797709204.126843,
-    "ast_hash": "ff22955a2217942b3da216f6b52a0037",
+    "mtime": 1797749357.6901267,
+    "seen": 1797749374.892831,
+    "ast_hash": "3b7976a3799a2ef44f882919b04d6b0a",
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonNetworking/OfflineHLSPackageStoring.swift": {
@@ -4920,9 +4920,9 @@
     "semantic_hash": ""
   },
   "catowseriOS/Base/Tests/CottonNetworkingTests/DownloadNetworkingTests.swift": {
-    "mtime": 1797707439.6904018,
-    "seen": 1797709204.126933,
-    "ast_hash": "48dd191ef1cc298469d49b8f895bea53",
+    "mtime": 1797748811.001683,
+    "seen": 1797748849.7751648,
+    "ast_hash": "cfd75620aaf7039de87928c02470c4d4",
     "semantic_hash": ""
   },
   "catowseriOS/Base/Tests/CottonNetworkingTests/HLSAssetDownloadTaskCompletionCoordinatorTests.swift": {
@@ -5010,9 +5010,9 @@
     "semantic_hash": ""
   },
   "catowseriOS/CottonAppTests/FileDownloadViewModelTests.swift": {
-    "mtime": 1797741950.1655085,
-    "seen": 1797742003.560998,
-    "ast_hash": "f65af77b358b0fb3aca429e24a411211",
+    "mtime": 1797749212.2720199,
+    "seen": 1797749374.892948,
+    "ast_hash": "a693bf445cdc8079c3cd22c66830b4c5",
     "semantic_hash": ""
   },
   "catowseriOS/CottonAppTests/InsufficientSpacePresentationTests.swift": {
@@ -5022,9 +5022,9 @@
     "semantic_hash": ""
   },
   "catowseriOS/CottonAppTests/VideoDownloadRowViewModelTests.swift": {
-    "mtime": 1797711952.5786724,
-    "seen": 1797714460.823642,
-    "ast_hash": "903eccbe2d58a622446e6f60f5566e9a",
+    "mtime": 1797749357.6910524,
+    "seen": 1797749374.892951,
+    "ast_hash": "de4de93dbb022bd3c47fb1273d45afa3",
     "semantic_hash": ""
   },
   "catowseriOS/Domain/Sources/CoreBrowser/Downloads/WebViewDownloadContextProvider.swift": {
@@ -5082,9 +5082,9 @@
     "semantic_hash": ""
   },
   "catowseriOS/Domain/Sources/CottonUseCases/UseCases/OfflineHLSPackageUseCases.swift": {
-    "mtime": 1797704026.6952586,
-    "seen": 1797709204.12704,
-    "ast_hash": "fafea8f34785bd7dc1dfff15d14b0945",
+    "mtime": 1797749168.629841,
+    "seen": 1797749374.893009,
+    "ast_hash": "4cfd964e00982003183655f971e62077",
     "semantic_hash": ""
   },
   "catowseriOS/Domain/Sources/FeatureFlagsKit/BasicFeature+StoredValue.swift": {
@@ -5124,9 +5124,9 @@
     "semantic_hash": ""
   },
   "catowseriOS/Domain/Tests/CottonUseCasesTests/OfflineHLSPackageUseCaseTests.swift": {
-    "mtime": 1797704026.7104812,
-    "seen": 1797709204.1272058,
-    "ast_hash": "38c16994d2e9b9fb3348cc06e768341c",
+    "mtime": 1797749206.804023,
+    "seen": 1797749374.89312,
+    "ast_hash": "4858a54f2f2b6b30f656481cebf0d7d2",
     "semantic_hash": ""
   },
   "catowseriOS/Domain/Tests/CottonUseCasesTests/VideoQualityOptionsUseCaseTests.swift": {
@@ -5154,15 +5154,15 @@
     "semantic_hash": ""
   },
   "catowseriOS/catowser/Downloads/VideoDownloadDependencies.swift": {
-    "mtime": 1797711908.7650373,
-    "seen": 1797714460.823922,
-    "ast_hash": "dce35541e1dfc6c50149a61f2ece76a5",
+    "mtime": 1797749169.7637346,
+    "seen": 1797749374.8932312,
+    "ast_hash": "ff7a3372bddbd799af1819bed73b369b",
     "semantic_hash": ""
   },
   "catowseriOS/catowser/Downloads/VideoDownloadRowViewModel.swift": {
-    "mtime": 1797704026.7390306,
-    "seen": 1797709204.1274061,
-    "ast_hash": "531e577cda7cf1545b559097fcae23a4",
+    "mtime": 1797749357.6905234,
+    "seen": 1797749374.893232,
+    "ast_hash": "92f874e6d3c25f9dd2318e257c547d9a",
     "semantic_hash": ""
   },
   "catowseriOS/catowser/Downloads/VideoQualityOption+MenuPresentation.swift": {
@@ -5481,6 +5481,18 @@
     "mtime": 1797740915.1340876,
     "seen": 1797741577.930322,
     "ast_hash": "bddc7385380ef3ac563304593b0412a3",
+    "semantic_hash": ""
+  },
+  "scratch/SwiftProbe/Package.swift": {
+    "mtime": 1797748728.072914,
+    "seen": 1797748849.775578,
+    "ast_hash": "dfbf2858939abc757855475ec7f1e31f",
+    "semantic_hash": ""
+  },
+  "scratch/SwiftProbe/Tests/SwiftProbeTests/SizeProbeFindingsTests.swift": {
+    "mtime": 1797748731.6042845,
+    "seen": 1797748849.775579,
+    "ast_hash": "2a7c7d786a99a0094f6b36bc45a17709",
     "semantic_hash": ""
   }
 }

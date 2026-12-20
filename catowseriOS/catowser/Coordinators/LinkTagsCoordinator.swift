@@ -217,6 +217,8 @@ private extension LinkTagsCoordinator {
             updateDownloadsViews()
         } else if snapshot.isDeniedOnly {
             linkTagsPresenter?.clearLinks()
+        } else {
+            linkTagsPresenter?.clearLinks()
         }
     }
 

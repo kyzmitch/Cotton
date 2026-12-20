@@ -33,7 +33,10 @@ final class VideoDownloadRowViewModel {
         settings: DownloadPresentationSettingsReading = FeatureManagerDownloadSettings.shared,
         diskSpace: DiskSpaceProviding = VideoDownloadDependencies.diskSpaceProvider,
         ensureFreeSpace: EnsureFreeSpaceUseCase = VideoDownloadDependencies.ensureFreeSpace,
-        downloadSession: DownloadSessioning = VideoDownloadDependencies.downloadSession
+        downloadSession: DownloadSessioning = VideoDownloadDependencies.downloadSession,
+        completedOfflinePackageURL: (DetectedVideoSource) -> URL? = {
+            VideoDownloadDependencies.completedOfflinePackageURL(for: $0)
+        }
     ) {
         self.source = source
         self.downloadUseCase = downloadUseCase
@@ -49,6 +52,9 @@ final class VideoDownloadRowViewModel {
             ensureFreeSpace: ensureFreeSpace,
             downloadSession: downloadSession
         )
+        if source.kind == .hls, let packageURL = completedOfflinePackageURL(source) {
+            fileDownloadViewModel.restoreFinishedState(packageURL)
+        }
     }
 
     func beginQualityProbeIfNeeded() {
@@ -118,7 +124,7 @@ final class VideoDownloadRowViewModel {
         }
     }
 
-    private func ensureProbeResult() async -> Result<[VideoQualityOption], Error> {
+    private func ensureProbeResult(retryIfFailed: Bool) async -> Result<[VideoQualityOption], Error> {
         if let qualityOptions {
             return .success(qualityOptions)
         }
@@ -127,7 +133,10 @@ final class VideoDownloadRowViewModel {
             if let qualityOptions {
                 return .success(qualityOptions)
             }
-            return .failure(DownloadError.networkError("quality probe failed"))
+            guard retryIfFailed else {
+                return .failure(DownloadError.networkError("quality probe failed"))
+            }
+            self.probeTask = nil
         }
         beginQualityProbeIfNeeded()
         if let probeTask {
@@ -142,7 +151,7 @@ final class VideoDownloadRowViewModel {
 
     private func handlePrimaryDownloadTapAsync() async {
         let askEnabled = await settings.askVideoQualityEnabled()
-        let probeResult = await ensureProbeResult()
+        let probeResult = await ensureProbeResult(retryIfFailed: true)
         switch probeResult {
         case .success(let options):
             guard options.count >= 2, !askEnabled else {
@@ -157,7 +166,6 @@ final class VideoDownloadRowViewModel {
             guard let defaultOption = options.defaultOption(for: preference) else { return }
             await startDownload(chosenQuality: defaultOption, options: options)
         case .failure(let error):
-            probeFailureCount += 1
             if probeFailureCount >= 2 {
                 let mapped = (error as? DownloadError) ?? .networkError(String(describing: error))
                 fileDownloadViewModel.reportFailure(mapped)
@@ -180,7 +188,7 @@ final class VideoDownloadRowViewModel {
     }
 
     private func buildMenuElements() async -> [UIMenuElement] {
-        let probeResult = await ensureProbeResult()
+        let probeResult = await ensureProbeResult(retryIfFailed: true)
         guard case .success(let options) = probeResult, options.count >= 2 else {
             return []
         }
@@ -210,7 +218,7 @@ final class VideoDownloadRowViewModel {
         let options: [VideoQualityOption]
         if let qualityOptions {
             options = qualityOptions
-        } else if case .success(let probed) = await ensureProbeResult() {
+        } else if case .success(let probed) = await ensureProbeResult(retryIfFailed: false) {
             options = probed
         } else {
             options = []

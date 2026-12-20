@@ -223,6 +223,17 @@ struct FileDownloadViewModelTests {
         }
     }
 
+    @Test func httpFailureRowMessageMentionsStatus() {
+        #expect(DownloadFailurePresentation.rowMessage(for: .httpStatus(404)).contains("404"))
+        #expect(DownloadFailurePresentation.rowMessage(for: .httpStatus(403)).contains("403"))
+    }
+
+    @Test func refererFailureRowMessageIncludesHint() {
+        let mapped = HLSDownloadErrorMapper.mapHTTPStatus(403, message: "forbidden")
+        let message = DownloadFailurePresentation.rowMessage(for: mapped)
+        #expect(message.contains(HLSDownloadMessages.failureRefererHint))
+    }
+
     @Test func sessionFailureMapsToErrorState() async throws {
         let vm = FileDownloadViewModel(
             with: SimpleDownloadable(url: requiredURL("https://cdn.example/a.mp4")),

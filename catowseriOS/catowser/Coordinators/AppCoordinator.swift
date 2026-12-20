@@ -408,7 +408,8 @@ private extension AppCoordinator {
     }
 
     func publishSnapshotToUI(_ snapshot: VideoDownloadsSnapshot) {
-        guard snapshot.showsDownloadsAffordance else {
+        let hasOfflineLibrary = VideoDownloadDependencies.hasCompletedOfflineHLSLibrary()
+        guard snapshot.showsDownloadsAffordance || hasOfflineLibrary else {
             linkTagsCoordinator?.showNext(.closeTags)
             reloadNavigationElements(true, downloadsAvailable: false)
             return
@@ -420,8 +421,12 @@ private extension AppCoordinator {
     func refreshVideoDownloadsUIForSelectedTab() {
         guard let webView = selectedTabWebView() else {
             VideoDownloadDependencies.contextProvider.attach(webView: nil)
-            linkTagsCoordinator?.showNext(.closeTags)
-            reloadNavigationElements(false, downloadsAvailable: false)
+            if VideoDownloadDependencies.hasCompletedOfflineHLSLibrary() {
+                publishSnapshotToUI(VideoDownloadsSnapshot(allowedSources: [], deniedServiceNames: []))
+            } else {
+                linkTagsCoordinator?.showNext(.closeTags)
+                reloadNavigationElements(false, downloadsAvailable: false)
+            }
             return
         }
         VideoDownloadDependencies.contextProvider.attach(webView: webView)

@@ -52,11 +52,18 @@ public struct ConfiguredDownload: Downloadable, Sendable {
   }
 }
 
-enum HLSQualityFileNaming {
-  static func matchesQualityVariantFileName(_ name: String, stem: String) -> Bool {
-    guard name == stem || name.hasPrefix(stem) else { return false }
-    if name == stem { return true }
-    let suffix = String(name.dropFirst(stem.count))
+/// A downloaded HLS file name: the source stem, optionally followed by `_720p` or `_128k`.
+public struct HLSQualityVariantFileName: Equatable, Sendable {
+  public let value: String
+
+  public init(_ value: String) {
+    self.value = value
+  }
+
+  public func matches(stem: String) -> Bool {
+    guard value == stem || value.hasPrefix(stem) else { return false }
+    if value == stem { return true }
+    let suffix = String(value.dropFirst(stem.count))
     guard suffix.hasPrefix("_") else { return false }
     let rest = suffix.dropFirst()
     if rest.hasSuffix("p"), Int(rest.dropLast()) != nil { return true }

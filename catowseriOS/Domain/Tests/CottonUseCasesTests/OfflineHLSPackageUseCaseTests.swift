@@ -153,6 +153,46 @@ struct OfflineHLSPackageUseCaseTests {
     #expect(try fixture.store.allRecords() == [knownRecord])
   }
 
+  @Test func listReturnsExistingPackagesNewestFirst() throws {
+    let fixture = try Fixture()
+    let olderPackage = try fixture.packageURL(name: "older.movpkg")
+    let newerPackage = try fixture.packageURL(name: "newer.movpkg")
+    let olderRelative = try #require(
+      HLSOfflinePackagePathResolver.relativePath(from: olderPackage, homeDirectory: fixture.home.path)
+    )
+    let newerRelative = try #require(
+      HLSOfflinePackagePathResolver.relativePath(from: newerPackage, homeDirectory: fixture.home.path)
+    )
+    let older = OfflineHLSPackageRecord(
+      relativePath: olderRelative,
+      assetTitle: "older",
+      sizeBytes: 1,
+      downloadedAt: Date(timeIntervalSince1970: 10)
+    )
+    let newer = OfflineHLSPackageRecord(
+      relativePath: newerRelative,
+      assetTitle: "newer_720p",
+      sizeBytes: 2,
+      downloadedAt: Date(timeIntervalSince1970: 20)
+    )
+    let missing = OfflineHLSPackageRecord(
+      relativePath: "Library/missing.movpkg",
+      assetTitle: "missing",
+      sizeBytes: 3
+    )
+    try fixture.store.save(older)
+    try fixture.store.save(newer)
+    try fixture.store.save(missing)
+
+    let list = ListOfflineHLSPackagesUseCaseImpl(
+      store: fixture.store,
+      configuration: fixture.configuration
+    )
+    #expect(try list.execute() == [newer, older])
+    #expect(newer.matchesSourceFileName("newer"))
+    #expect(!older.matchesSourceFileName("newer"))
+  }
+
   @Test func reconcileSkipsProtectedInFlightPackage() throws {
     let fixture = try Fixture()
     let inFlight = try fixture.packageURL(name: "inflight.movpkg")

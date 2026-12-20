@@ -11,6 +11,7 @@ import CoreBrowser
 // needed for `Downloadable`
 import CottonNetworking
 import CottonPlugins
+import CottonUseCases
 import FeatureFlags
 import FeatureFlagsKit
 
@@ -33,6 +34,7 @@ final class FilesGridViewController: UITableViewController, CollectionViewInterf
 
     fileprivate var filesDataSource: TagsSiteDataSource?
     private var allowHLSInAppPlayback = true
+    private var offlineHLSPackages: [OfflineHLSPackageRecord] = []
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -47,6 +49,8 @@ final class FilesGridViewController: UITableViewController, CollectionViewInterf
         super.viewWillAppear(animated)
         navigationController?.setNavigationBarHidden(false, animated: false)
         Task { await refreshDownloadPresentationSettings() }
+        reloadOfflineHLSPackages()
+        tableView.reloadData()
     }
 
     override func viewDidLayoutSubviews() {
@@ -70,6 +74,7 @@ fileprivate extension FilesGridViewController {
     enum VideoRow {
         case deniedInfo(serviceName: String)
         case allowedSource(DetectedVideoSource, listIndex: Int)
+        case completedOfflinePackage(OfflineHLSPackageRecord)
     }
 
     func videoRows(from snapshot: VideoDownloadsSnapshot) -> [VideoRow] {
@@ -77,7 +82,17 @@ fileprivate extension FilesGridViewController {
         for (index, source) in snapshot.allowedSources.enumerated() {
             rows.append(.allowedSource(source, listIndex: index))
         }
+        let unmatchedPackages = offlineHLSPackages.filter { record in
+            !snapshot.allowedSources.contains { record.matchesSourceFileName($0.fileName) }
+        }
+        for record in unmatchedPackages {
+            rows.append(.completedOfflinePackage(record))
+        }
         return rows
+    }
+
+    func reloadOfflineHLSPackages() {
+        offlineHLSPackages = VideoDownloadDependencies.completedOfflineHLSPackages()
     }
 
     func videoRow(at indexPath: IndexPath, in snapshot: VideoDownloadsSnapshot) -> VideoRow {
@@ -93,7 +108,13 @@ extension FilesGridViewController {
     }
 
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        return filesDataSource?.itemsCount ?? 0
+        guard let source = filesDataSource else {
+            return 0
+        }
+        if case .videoDownloads(let snapshot) = source {
+            return videoRows(from: snapshot).count
+        }
+        return source.itemsCount
     }
 
     override func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
@@ -104,7 +125,7 @@ extension FilesGridViewController {
         switch videoRow(at: indexPath, in: snapshot) {
         case .deniedInfo:
             return Sizes.infoRowHeight
-        case .allowedSource:
+        case .allowedSource, .completedOfflinePackage:
             return Sizes.rowHeight
         }
     }
@@ -128,6 +149,10 @@ extension FilesGridViewController {
             case .allowedSource(let videoSource, let listIndex):
                 let cell = tableView.dequeueCell(for: indexPath, type: DownloadButtonCellView.self)
                 configureVideoCell(cell, source: videoSource, listIndex: listIndex, tableView: tableView)
+                return cell
+            case .completedOfflinePackage(let record):
+                let cell = tableView.dequeueCell(for: indexPath, type: DownloadButtonCellView.self)
+                configureOfflinePackageCell(cell, record: record, tableView: tableView)
                 return cell
             }
         }
@@ -167,8 +192,24 @@ extension FilesGridViewController {
         )
     }
 
+    private func configureOfflinePackageCell(
+        _ cell: DownloadButtonCellView,
+        record: OfflineHLSPackageRecord,
+        tableView: UITableView
+    ) {
+        cell.selectionStyle = .none
+        configureDownloadCellLayout(cell, tableView: tableView)
+        cell.delegate = self
+        cell.configureCompletedOfflineHLSPackage(
+            title: record.assetTitle,
+            packageURL: record.resolvedURL(),
+            sizeBytes: record.sizeBytes
+        )
+    }
+
     private func refreshDownloadPresentationSettings() async {
         allowHLSInAppPlayback = await FeatureManager.shared.boolValue(of: .allowHLSInAppPlayback)
+        reloadOfflineHLSPackages()
         tableView.reloadData()
     }
 
@@ -189,12 +230,8 @@ extension FilesGridViewController: FilesGridPresenter {
     }
 
     func reloadWith(source: TagsSiteDataSource, completion: (() -> Void)? = nil) {
-        guard filesDataSource != source else {
-            completion?()
-            return
-        }
-
         filesDataSource = source
+        reloadOfflineHLSPackages()
 
         if let afterReloadClosure = completion {
             tableView.reloadData(afterReloadClosure)
@@ -239,6 +276,8 @@ extension FilesGridViewController: FileDownloadViewDelegate {
             do {
                 try VideoDownloadDependencies.deleteOfflineHLSPackage.execute(packageURL: packageURL)
                 sourceView.rowViewModel?.fileDownloadViewModel.resetToInitialState()
+                self?.reloadOfflineHLSPackages()
+                self?.tableView.reloadData()
             } catch {
                 let errorAlert = UIAlertController(
                     title: NSLocalizedString("ttl_delete_offline_hls_failed", comment: "Delete failed"),

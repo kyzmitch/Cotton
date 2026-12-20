@@ -183,9 +183,31 @@ final class DownloadButtonCellView: UITableViewCell {
         applyRowPresentationUpdate()
     }
 
+    func configureCompletedOfflineHLSPackage(title: String, packageURL: URL, sizeBytes: Int64) {
+        trackedVideoKind = .hls
+        rowViewModel = nil
+        viewModel = nil
+        titleLabel.text = title
+        let badge = NSLocalizedString("txt_kind_hls", comment: "Video kind badge")
+        let inAppLabel = NSLocalizedString("txt_plays_in_cotton_only", comment: "HLS plays only in Cotton")
+        fileNameLabel.text = "\(badge) · \(inAppLabel)"
+        let formatter = ByteCountFormatter()
+        formatter.countStyle = .file
+        resourceSizeLabel.text = formatter.string(fromByteCount: sizeBytes)
+        mediaFilePreviewURL = nil
+        completedOfflineHLSPackageURL = packageURL
+        applyOfflineHLSFinishedState(packageURL)
+    }
+
     private func applyRowPresentationUpdate() {
         guard let rowViewModel, trackedVideoKind == .hls else { return }
         if completedOfflineHLSPackageURL != nil {
+            return
+        }
+        if case .error = rowViewModel.fileDownloadViewModel.downloadState {
+            return
+        }
+        if case .errorOfferingBuiltInRetry = rowViewModel.fileDownloadViewModel.downloadState {
             return
         }
         let badge = NSLocalizedString("txt_kind_hls", comment: "Video kind badge")
@@ -220,14 +242,21 @@ final class DownloadButtonCellView: UITableViewCell {
             buttonState = .canDownload
             progressView.isHidden = false
             rowViewModel?.configureDownloadButton(downloadButton)
-        case .error:
+        case .error(let error):
             buttonState = .canDownload
+            applyDownloadFailure(error)
             rowViewModel?.configureDownloadButton(downloadButton)
-        case .errorOfferingBuiltInRetry:
+        case .errorOfferingBuiltInRetry(let error):
             buttonState = .tryBuiltIn
+            applyDownloadFailure(error)
             downloadButton.menu = nil
             downloadButton.showsMenuAsPrimaryAction = false
         }
+    }
+
+    private func applyDownloadFailure(_ error: DownloadError) {
+        progressView.isHidden = false
+        resourceSizeLabel.text = DownloadFailurePresentation.rowMessage(for: error)
     }
 
     private func applyOfflineHLSFinishedState(_ url: URL) {
@@ -353,4 +382,10 @@ private extension DownloadButtonCellView {
 fileprivate extension Selector {
     static let downloadPressed = #selector(DownloadButtonCellView.downloadButtonPressed)
     static let deleteOfflineHLSPressed = #selector(DownloadButtonCellView.deleteOfflineHLSPressed)
+}
+
+enum DownloadFailurePresentation {
+    static func rowMessage(for error: DownloadError) -> String {
+        error.localizedDescription
+    }
 }

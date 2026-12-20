@@ -108,8 +108,8 @@ struct ConfiguredDownloadFileNamingTests {
   }
 
   @Test func qualityFileNameMatcherAcceptsHeightAndKbpsSuffixes() {
-    #expect(HLSQualityFileNaming.matchesQualityVariantFileName("clip_stem_720p", stem: "clip_stem"))
-    #expect(HLSQualityFileNaming.matchesQualityVariantFileName("clip_stem_128k", stem: "clip_stem"))
-    #expect(!HLSQualityFileNaming.matchesQualityVariantFileName("clip_stem_extra", stem: "clip_stem"))
+    #expect(HLSQualityVariantFileName("clip_stem_720p").matches(stem: "clip_stem"))
+    #expect(HLSQualityVariantFileName("clip_stem_128k").matches(stem: "clip_stem"))
+    #expect(!HLSQualityVariantFileName("clip_stem_extra").matches(stem: "clip_stem"))
   }
 }

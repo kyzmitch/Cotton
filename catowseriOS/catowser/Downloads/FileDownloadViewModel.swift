@@ -97,6 +97,10 @@ final class FileDownloadViewModel {
     downloadOutput.value = .initial
   }
 
+  func restoreFinishedState(_ url: URL) {
+    downloadOutput.value = .finished(url)
+  }
+
   private func probeRemoteResource() {
     Task {
       let headers: [String: String]
