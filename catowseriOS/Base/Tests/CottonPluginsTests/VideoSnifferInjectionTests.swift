@@ -133,6 +133,46 @@ struct VideoSnifferInjectionTests {
         #expect((payload["htmlString"] as? String)?.contains("/media/c.mp4") == true)
     }
 
+    @Test func videoInsideOpenShadowRootIsReported() async throws {
+        let harness = try VideoSnifferTestHarness()
+        try await harness.loadPage("shadow_initial")
+
+        let reported = await harness.waitForSourceURL(sampleMP4)
+        #expect(reported, "Media already inside an open shadow root must be discovered")
+    }
+
+    @Test func dynamicallyAddedShadowHostVideoIsReported() async throws {
+        let harness = try VideoSnifferTestHarness()
+        try await harness.loadPage("shadow_dynamic")
+
+        let reported = await harness.waitForSourceURL(sampleMP4)
+        #expect(reported, "A shadow host added later must have its open shadow media discovered")
+    }
+
+    @Test func nestedOpenShadowRootVideoIsReported() async throws {
+        let harness = try VideoSnifferTestHarness()
+        try await harness.loadPage("shadow_nested")
+
+        let reported = await harness.waitForSourceURL(sampleMP4)
+        #expect(reported, "Media inside a nested open shadow root must be discovered")
+    }
+
+    @Test func lateMutationInsideObservedShadowRootIsReported() async throws {
+        let harness = try VideoSnifferTestHarness()
+        try await harness.loadPage("shadow_late")
+
+        _ = try await harness.webView.evaluateJavaScript(
+            """
+            const video = document.createElement('video');
+            video.src = '\(sampleMP4)';
+            window.__cottonShadow.appendChild(video);
+            true;
+            """
+        )
+        let reported = await harness.waitForSourceURL(sampleMP4)
+        #expect(reported, "A video added later inside an open shadow root must be discovered")
+    }
+
     @Test func iframePlayerReportsFromChildFrame() async throws {
         let harness = try VideoSnifferTestHarness()
         try await harness.loadPage("iframe_player")

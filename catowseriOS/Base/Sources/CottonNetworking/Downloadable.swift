@@ -33,6 +33,9 @@ public protocol Downloadable {
   var requestHeaders: [String: String] { get }
   /// Resolved media extension (`mp4`, …). Default `nil` keeps legacy directory destinations.
   var fileExtension: String? { get }
+  /// Local file if this downloadable is already stored. Must be a protocol requirement
+  /// so overrides (detected sources, configured downloads) dispatch through `Downloadable`.
+  func fileAtDestination() -> URL?
 }
 
 /// Protocol extension adds default implementation
@@ -53,6 +56,22 @@ extension Downloadable {
 
   public func fileAtDestination() -> URL? {
     DownloadStorage.existingFinalLocation(for: self)
+  }
+
+  /// Finds a previously downloaded media file for this stem, trying each extension
+  /// and HLS quality-variant suffixes. Instagram nodes keep using `fileAtDestination()`.
+  public func existingDownloadedMediaFile(matchingExtensions extensions: [String]) -> URL? {
+    var seen = Set<String>()
+    var ordered: [String] = []
+    for ext in extensions {
+      let lowered = ext.lowercased()
+      guard !lowered.isEmpty, seen.insert(lowered).inserted else { continue }
+      ordered.append(lowered)
+    }
+    return DownloadStorage.existingFinalLocationMatchingMediaExtensions(
+      stem: fileName,
+      extensions: ordered
+    )
   }
 
 }
@@ -86,6 +105,15 @@ enum DownloadStorage {
       return nil
     }
     return finalURL
+  }
+
+  static func existingFinalLocationMatchingMediaExtensions(stem: String, extensions: [String]) -> URL? {
+    for ext in extensions {
+      if let match = existingFinalLocationMatchingQualityVariants(stem: stem, fileExtension: ext) {
+        return match
+      }
+    }
+    return nil
   }
 
   static func existingFinalLocationMatchingQualityVariants(stem: String, fileExtension: String?) -> URL? {

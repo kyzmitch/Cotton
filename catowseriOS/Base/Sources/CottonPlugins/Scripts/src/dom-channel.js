@@ -1,6 +1,6 @@
 'use strict';
 
-import { collectMediaElements, mediaElementUrls } from './media-element.js';
+import { collectMediaElements, forEachOpenShadowRoot, mediaElementUrls } from './media-element.js';
 
 export function installDomChannel({ reportMediaElement }) {
   const observedRoots = new WeakSet();
@@ -15,9 +15,9 @@ export function installDomChannel({ reportMediaElement }) {
 
   function scanRoot(root) {
     collectMediaElements(root).forEach(reportElement);
-    if (root instanceof Element && root.shadowRoot) {
-      observeRoot(root.shadowRoot);
-    }
+    forEachOpenShadowRoot(root, (shadowRoot) => {
+      observeRoot(shadowRoot);
+    });
   }
 
   function handleMutations(records) {
@@ -43,6 +43,7 @@ export function installDomChannel({ reportMediaElement }) {
       return;
     }
     if (observedRoots.has(root)) {
+      scanRoot(root);
       return;
     }
     observedRoots.add(root);
@@ -58,14 +59,34 @@ export function installDomChannel({ reportMediaElement }) {
     scanRoot(root);
   }
 
+  function installAttachShadowHook() {
+    const originalAttachShadow = Element.prototype.attachShadow;
+    if (typeof originalAttachShadow !== 'function') {
+      return;
+    }
+    Element.prototype.attachShadow = function attachShadow(init) {
+      const shadowRoot = originalAttachShadow.call(this, init);
+      try {
+        if (!init || init.mode === 'open') {
+          observeRoot(shadowRoot);
+        }
+      } catch (_error) {
+        // Observational only.
+      }
+      return shadowRoot;
+    };
+  }
+
+  installAttachShadowHook();
   observeRoot(document.documentElement);
 
-  const runDeferredScan = () => observeRoot(document.documentElement);
+  const runDeferredScan = () => scanRoot(document.documentElement);
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', runDeferredScan, { once: true });
   } else {
     runDeferredScan();
   }
+  window.addEventListener('load', runDeferredScan, { once: true });
 
   const mediaEvents = ['loadstart', 'loadedmetadata', 'play'];
   for (const eventName of mediaEvents) {

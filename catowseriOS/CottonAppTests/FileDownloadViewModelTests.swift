@@ -121,6 +121,37 @@ struct FileDownloadViewModelTests {
     Issue.record("Timed out waiting for view-model state")
   }
 
+    @Test func downloadedDetectedSourceIsRediscoveredOnRowInit() throws {
+        let source = DetectedVideoSource(
+            url: requiredURL("https://cdn.example/video"),
+            kind: .progressive,
+            title: "Clip",
+            pageURL: requiredURL("https://example.com/watch"),
+            via: ["dom"]
+        )
+        let documents = try #require(
+            FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+        )
+        let safeName = source.fileName.replacingOccurrences(of: " ", with: "_")
+        let mp4 = documents.appendingPathComponent("\(safeName).mp4")
+        try? FileManager.default.removeItem(at: mp4)
+        try Data("fake-mp4".utf8).write(to: mp4)
+        defer { try? FileManager.default.removeItem(at: mp4) }
+
+        #expect(source.fileAtDestination()?.lastPathComponent == mp4.lastPathComponent)
+        let batch: Downloadable = source
+        #expect(batch.fileAtDestination()?.lastPathComponent == mp4.lastPathComponent)
+
+        let vm = FileDownloadViewModel(
+            with: source,
+            name: "Clip-1",
+            videoSource: source,
+            ensureFreeSpace: ThrowingEnsureFreeSpace(error: .unsupportedVideoKind),
+            downloadSession: ScriptedSession(results: [])
+        )
+        #expect(vm.downloadState == .finished(mp4))
+    }
+
     @Test func beginsInInitialStateWhenNoLocalFile() {
         let vm = FileDownloadViewModel(
             with: SimpleDownloadable(url: requiredURL("https://cdn.example/a.mp4")),

@@ -89,6 +89,34 @@ struct VideoBridgeDecodingTests {
         #expect(source?.kind == .blob)
     }
 
+    @Test func blobURLWithProgressiveKindBecomesNonDownloadableMarker() throws {
+        let source = DetectedVideoSource(
+            wireDictionary: [
+                "url": "blob:https://example.com/uuid",
+                "kind": "progressive",
+                "via": "dom"
+            ],
+            pageTitle: "Forged",
+            pageURL: URL(string: "https://example.com")
+        )
+        #expect(source?.kind == .blob)
+        #expect(source?.rowPresentation(listIndex: 0).isDownloadable == false)
+    }
+
+    @Test func blobURLWithHLSKindBecomesNonDownloadableMarker() throws {
+        let source = DetectedVideoSource(
+            wireDictionary: [
+                "url": "blob:https://example.com/uuid",
+                "kind": "hls",
+                "via": "network"
+            ],
+            pageTitle: nil,
+            pageURL: nil
+        )
+        #expect(source?.kind == .blob)
+        #expect(source?.rowPresentation(listIndex: 0).isDownloadable == false)
+    }
+
     @Test func viaSplitsOnPlus() throws {
         let source = DetectedVideoSource(
             wireDictionary: [

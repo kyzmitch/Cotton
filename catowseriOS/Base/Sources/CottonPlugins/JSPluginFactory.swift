@@ -32,6 +32,17 @@ final class JSPluginFactory {
 
 fileprivate extension JSPluginFactory {
     static func loadScriptSource(_ resourceName: String) throws -> String {
+        let pluginSource = try loadRawScriptSource(resourceName)
+        // Instagram still depends on window.__cotton__.ig. When the sniffer flag
+        // skips __cotton__.js, prepend a tiny runtime that installs that contract.
+        guard resourceName == "ig" else {
+            return pluginSource
+        }
+        let runtimeSource = try loadRawScriptSource("cotton_ig_runtime")
+        return runtimeSource + "\n" + pluginSource
+    }
+
+    static func loadRawScriptSource(_ resourceName: String) throws -> String {
         guard let filepath = scriptFilePath(for: resourceName) else {
             throw CottonPluginError.jsFileNotFound(fileName: resourceName)
         }

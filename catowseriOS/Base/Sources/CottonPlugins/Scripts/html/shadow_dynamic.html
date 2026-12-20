@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Shadow dynamic host</title>
+</head>
+<body>
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const host = document.createElement('div');
+      const root = host.attachShadow({ mode: 'open' });
+      root.innerHTML = '<video src="cotton-test://media/sample.mp4"></video>';
+      document.body.appendChild(host);
+    });
+  </script>
+</body>
+</html>

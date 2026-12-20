@@ -42,6 +42,17 @@ struct VideoSourceRowPresentationTests {
         #expect(!blob.isDownloadable)
         #expect(blob.disabledReasonKey == "txt_video_not_downloadable_blob")
 
+        let forgedBlobURL = DetectedVideoSource(
+            url: try #require(URL(string: "blob:https://example.com/uuid")),
+            kind: .progressive,
+            title: "Clip",
+            pageURL: URL(string: "https://example.com/watch"),
+            via: ["dom"]
+        )
+        let forged = forgedBlobURL.rowPresentation(listIndex: 0)
+        #expect(!forged.isDownloadable)
+        #expect(forged.disabledReasonKey == "txt_video_not_downloadable_blob")
+
         let dash = try source(kind: .dash).rowPresentation(listIndex: 0)
         #expect(!dash.isDownloadable)
         #expect(dash.disabledReasonKey == "txt_video_not_downloadable_dash")

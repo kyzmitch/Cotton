@@ -63,7 +63,7 @@ extension DetectedVideoSource {
         }
 
         guard let kindRaw = wireDictionary["kind"] as? String,
-              let kind = Kind(rawValue: kindRaw) else {
+              let reportedKind = Kind(rawValue: kindRaw) else {
             return nil
         }
 
@@ -71,9 +71,8 @@ extension DetectedVideoSource {
         guard allowedSchemes.contains(scheme) else {
             return nil
         }
-        if kind != .blob, scheme == "blob" {
-            // blob URLs are kept only as non-downloadable blob markers.
-        } else if kind != .blob, !["http", "https"].contains(scheme) {
+
+        guard let kind = Self.resolvedKind(reportedKind, scheme: scheme) else {
             return nil
         }
 
@@ -103,6 +102,15 @@ extension DetectedVideoSource {
             isProtected: isProtected,
             durationSeconds: durationSeconds
         )
+    }
+
+    /// blob: URLs are retained only as non-downloadable markers, even if the
+    /// page labels them as a downloadable kind.
+    private static func resolvedKind(_ reportedKind: Kind, scheme: String) -> Kind? {
+        if scheme == "blob" || reportedKind == .blob {
+            return .blob
+        }
+        return ["http", "https"].contains(scheme) ? reportedKind : nil
     }
 
     private static func optionalHTTPURL(_ raw: String?) -> URL? {

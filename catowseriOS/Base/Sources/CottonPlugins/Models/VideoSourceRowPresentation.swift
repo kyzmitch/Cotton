@@ -39,24 +39,12 @@ extension DetectedVideoSource {
         let badge = kind.localizedBadgeKey
         let durationText = durationSeconds.map(DetectedVideoSource.formatDuration)
 
-        if isProtected {
-            return VideoSourceRowPresentation(
-                title: titleText,
-                kindBadge: badge,
-                durationText: durationText,
-                isDownloadable: false,
-                disabledReasonKey: "txt_video_not_downloadable_protected"
-            )
+        if let blocked = blockedRowPresentation(title: titleText, badge: badge, durationText: durationText) {
+            return blocked
         }
         switch kind {
         case .blob:
-            return VideoSourceRowPresentation(
-                title: titleText,
-                kindBadge: badge,
-                durationText: durationText,
-                isDownloadable: false,
-                disabledReasonKey: "txt_video_not_downloadable_blob"
-            )
+            return blobRowPresentation(title: titleText, durationText: durationText)
         case .dash:
             return VideoSourceRowPresentation(
                 title: titleText,
@@ -90,6 +78,36 @@ extension DetectedVideoSource {
                 inAppOnlyLabelKey: "txt_plays_in_cotton_only"
             )
         }
+    }
+
+    private func blockedRowPresentation(
+        title: String,
+        badge: String,
+        durationText: String?
+    ) -> VideoSourceRowPresentation? {
+        if isProtected {
+            return VideoSourceRowPresentation(
+                title: title,
+                kindBadge: badge,
+                durationText: durationText,
+                isDownloadable: false,
+                disabledReasonKey: "txt_video_not_downloadable_protected"
+            )
+        }
+        if kind == .blob || url.scheme?.lowercased() == "blob" {
+            return blobRowPresentation(title: title, durationText: durationText)
+        }
+        return nil
+    }
+
+    private func blobRowPresentation(title: String, durationText: String?) -> VideoSourceRowPresentation {
+        VideoSourceRowPresentation(
+            title: title,
+            kindBadge: DetectedVideoSource.Kind.blob.localizedBadgeKey,
+            durationText: durationText,
+            isDownloadable: false,
+            disabledReasonKey: "txt_video_not_downloadable_blob"
+        )
     }
 
     private static func formatDuration(_ seconds: Double) -> String {

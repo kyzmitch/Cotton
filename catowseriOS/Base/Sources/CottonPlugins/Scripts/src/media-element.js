@@ -8,16 +8,56 @@ export function isMediaTagName(tagName) {
   return MEDIA_TAGS.has(String(tagName || '').toLowerCase());
 }
 
+function queryScope(root) {
+  if (root instanceof Element || root instanceof Document || root instanceof DocumentFragment) {
+    return root;
+  }
+  return null;
+}
+
+/**
+ * Visit every open shadow root under `root`, including nested hosts.
+ * @param {ParentNode} root
+ * @param {(shadowRoot: ShadowRoot) => void} callback
+ */
+export function forEachOpenShadowRoot(root, callback) {
+  const scope = queryScope(root);
+  if (!scope) {
+    return;
+  }
+  if (root instanceof Element && root.shadowRoot) {
+    callback(root.shadowRoot);
+    forEachOpenShadowRoot(root.shadowRoot, callback);
+  }
+  if (typeof scope.querySelectorAll !== 'function') {
+    return;
+  }
+  scope.querySelectorAll('*').forEach((element) => {
+    if (element.shadowRoot) {
+      callback(element.shadowRoot);
+      forEachOpenShadowRoot(element.shadowRoot, callback);
+    }
+  });
+}
+
 export function collectMediaElements(root) {
   const elements = [];
-  if (!(root instanceof Element)) {
+  const scope = queryScope(root);
+  if (!scope) {
     return elements;
   }
-  if (isMediaTagName(root.tagName)) {
+  if (root instanceof Element && isMediaTagName(root.tagName)) {
     elements.push(root);
   }
-  root.querySelectorAll('video, audio, source').forEach((element) => {
-    elements.push(element);
+  if (typeof scope.querySelectorAll === 'function') {
+    scope.querySelectorAll('video, audio, source').forEach((element) => {
+      elements.push(element);
+    });
+  }
+  forEachOpenShadowRoot(root, (shadowRoot) => {
+    collectMediaElements(shadowRoot).forEach((element) => {
+      elements.push(element);
+    });
   });
   return elements;
 }

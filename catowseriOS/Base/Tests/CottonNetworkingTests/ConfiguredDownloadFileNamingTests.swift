@@ -89,6 +89,24 @@ struct ConfiguredDownloadFileNamingTests {
     #expect(lookup.fileAtDestination()?.lastPathComponent == "clip_stem_720p")
   }
 
+  @Test func existingDownloadedMediaFileFindsExtensionedStem() throws {
+    struct StemDownload: Downloadable {
+      let url: URL
+      var hostname: String { "example.com" }
+      var fileDescription: String { "Clip" }
+    }
+    let file = StemDownload(url: testURL("https://cdn.example/video"))
+    let documents = try DownloadStorage.documentsDirectory()
+    let safeName = file.fileName.replacingOccurrences(of: " ", with: "_")
+    let mp4 = documents.appendingPathComponent("\(safeName).mp4")
+    try? FileManager.default.removeItem(at: mp4)
+    try Data("fake".utf8).write(to: mp4)
+    defer { try? FileManager.default.removeItem(at: mp4) }
+
+    #expect(file.fileAtDestination() == nil)
+    #expect(file.existingDownloadedMediaFile(matchingExtensions: ["webm", "mp4"])?.lastPathComponent == mp4.lastPathComponent)
+  }
+
   @Test func qualityFileNameMatcherAcceptsHeightAndKbpsSuffixes() {
     #expect(HLSQualityFileNaming.matchesQualityVariantFileName("clip_stem_720p", stem: "clip_stem"))
     #expect(HLSQualityFileNaming.matchesQualityVariantFileName("clip_stem_128k", stem: "clip_stem"))

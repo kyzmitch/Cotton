@@ -57,16 +57,49 @@
   function isMediaTagName(tagName) {
     return MEDIA_TAGS.has(String(tagName || "").toLowerCase());
   }
+  function queryScope(root) {
+    if (root instanceof Element || root instanceof Document || root instanceof DocumentFragment) {
+      return root;
+    }
+    return null;
+  }
+  function forEachOpenShadowRoot(root, callback) {
+    const scope = queryScope(root);
+    if (!scope) {
+      return;
+    }
+    if (root instanceof Element && root.shadowRoot) {
+      callback(root.shadowRoot);
+      forEachOpenShadowRoot(root.shadowRoot, callback);
+    }
+    if (typeof scope.querySelectorAll !== "function") {
+      return;
+    }
+    scope.querySelectorAll("*").forEach((element) => {
+      if (element.shadowRoot) {
+        callback(element.shadowRoot);
+        forEachOpenShadowRoot(element.shadowRoot, callback);
+      }
+    });
+  }
   function collectMediaElements(root) {
     const elements = [];
-    if (!(root instanceof Element)) {
+    const scope = queryScope(root);
+    if (!scope) {
       return elements;
     }
-    if (isMediaTagName(root.tagName)) {
+    if (root instanceof Element && isMediaTagName(root.tagName)) {
       elements.push(root);
     }
-    root.querySelectorAll("video, audio, source").forEach((element) => {
-      elements.push(element);
+    if (typeof scope.querySelectorAll === "function") {
+      scope.querySelectorAll("video, audio, source").forEach((element) => {
+        elements.push(element);
+      });
+    }
+    forEachOpenShadowRoot(root, (shadowRoot) => {
+      collectMediaElements(shadowRoot).forEach((element) => {
+        elements.push(element);
+      });
     });
     return elements;
   }
@@ -112,9 +145,9 @@
     }
     function scanRoot(root) {
       collectMediaElements(root).forEach(reportElement);
-      if (root instanceof Element && root.shadowRoot) {
-        observeRoot(root.shadowRoot);
-      }
+      forEachOpenShadowRoot(root, (shadowRoot) => {
+        observeRoot(shadowRoot);
+      });
     }
     function handleMutations(records) {
       try {
@@ -137,6 +170,7 @@
         return;
       }
       if (observedRoots.has(root)) {
+        scanRoot(root);
         return;
       }
       observedRoots.add(root);
@@ -149,13 +183,31 @@
       });
       scanRoot(root);
     }
+    function installAttachShadowHook() {
+      const originalAttachShadow = Element.prototype.attachShadow;
+      if (typeof originalAttachShadow !== "function") {
+        return;
+      }
+      Element.prototype.attachShadow = function attachShadow(init) {
+        const shadowRoot = originalAttachShadow.call(this, init);
+        try {
+          if (!init || init.mode === "open") {
+            observeRoot(shadowRoot);
+          }
+        } catch (_error) {
+        }
+        return shadowRoot;
+      };
+    }
+    installAttachShadowHook();
     observeRoot(document.documentElement);
-    const runDeferredScan = () => observeRoot(document.documentElement);
+    const runDeferredScan = () => scanRoot(document.documentElement);
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", runDeferredScan, { once: true });
     } else {
       runDeferredScan();
     }
+    window.addEventListener("load", runDeferredScan, { once: true });
     const mediaEvents = ["loadstart", "loadedmetadata", "play"];
     for (const eventName of mediaEvents) {
       document.addEventListener(eventName, (event) => {

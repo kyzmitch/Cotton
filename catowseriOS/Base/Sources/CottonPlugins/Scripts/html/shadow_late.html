@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Shadow late mutation</title>
+</head>
+<body>
+  <div id="host"></div>
+  <script>
+    const host = document.getElementById('host');
+    window.__cottonShadow = host.attachShadow({ mode: 'open' });
+  </script>
+</body>
+</html>
