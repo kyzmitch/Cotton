@@ -4734,15 +4734,15 @@
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonNetworking/HLSPlaylistPrefetching.swift": {
-    "mtime": 1797704026.6328592,
-    "seen": 1797709204.1268349,
-    "ast_hash": "2bd9bddd2f5cd212848d7304405cf2de",
+    "mtime": 1797740149.5546606,
+    "seen": 1797740179.4386392,
+    "ast_hash": "4d61c550198de1ace20f7c78eb96f645",
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonNetworking/HLSPlaylistTextScanner.swift": {
-    "mtime": 1797704026.632977,
-    "seen": 1797709204.126836,
-    "ast_hash": "0d191e2cde1f14d452e6171f36c6b946",
+    "mtime": 1797740159.9975605,
+    "seen": 1797740179.4386392,
+    "ast_hash": "9a1b7caa4cd1b4194ce8bedbbbf63d25",
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonNetworking/HLSVariantPreference.swift": {
@@ -4908,9 +4908,9 @@
     "semantic_hash": ""
   },
   "catowseriOS/Base/Tests/CottonNetworkingTests/AppleHLSDownloadStrategyTests.swift": {
-    "mtime": 1797704026.6499934,
-    "seen": 1797709204.126931,
-    "ast_hash": "088e501e6f19167553f950c1ddb6730f",
+    "mtime": 1797740154.7955856,
+    "seen": 1797740179.4386969,
+    "ast_hash": "83e14359e6fae963dd37c1c9cc217f47",
     "semantic_hash": ""
   },
   "catowseriOS/Base/Tests/CottonNetworkingTests/ConfiguredDownloadFileNamingTests.swift": {
@@ -4944,9 +4944,9 @@
     "semantic_hash": ""
   },
   "catowseriOS/Base/Tests/CottonNetworkingTests/HLSPlaylistTextScannerTests.swift": {
-    "mtime": 1797704026.6516464,
-    "seen": 1797709204.126936,
-    "ast_hash": "ccf0f58053c32d34bf76da94c80713b1",
+    "mtime": 1797740150.5014608,
+    "seen": 1797740179.438703,
+    "ast_hash": "14094231d5911c633ae308fed3e1b19f",
     "semantic_hash": ""
   },
   "catowseriOS/Base/Tests/CottonNetworkingTests/JSONOfflineHLSPackageStoreTests.swift": {

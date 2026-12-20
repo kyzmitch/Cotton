@@ -49,9 +49,7 @@ public final class WebViewDownloadContextProvider: DownloadContextProviding {
 
   private func cookieHeader(for mediaURL: URL, webView: WKWebView) async -> String? {
     let cookies = await webView.configuration.websiteDataStore.httpCookieStore.allCookies()
-    let matching = cookies.filter { cookie in
-      cookie.matches(mediaURL) || mediaURL.host?.hasSuffix(cookie.domain.trimmingCharacters(in: CharacterSet(charactersIn: "."))) == true
-    }
+    let matching = cookies.filter { $0.matches(mediaURL) }
     guard !matching.isEmpty else { return nil }
     return matching.map { "\($0.name)=\($0.value)" }.joined(separator: "; ")
   }

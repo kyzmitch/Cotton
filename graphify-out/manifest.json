@@ -5028,9 +5028,9 @@
     "semantic_hash": ""
   },
   "catowseriOS/Domain/Sources/CoreBrowser/Downloads/WebViewDownloadContextProvider.swift": {
-    "mtime": 1797704026.6872337,
-    "seen": 1797709204.126969,
-    "ast_hash": "9b642162c0ceb4a4e5ff5a69af3a8359",
+    "mtime": 1797740407.289395,
+    "seen": 1797740504.1047418,
+    "ast_hash": "d193f3027b4bbd94d0d8a8cfc0d37e91",
     "semantic_hash": ""
   },
   "catowseriOS/Domain/Sources/CoreBrowser/Extensions/WKWebView+DownloadUserAgent.swift": {
@@ -5439,6 +5439,12 @@
     "mtime": 1797711719.3524604,
     "seen": 1797714460.824223,
     "ast_hash": "8fe503f2c8e936d220e3c841cefdce2f",
+    "semantic_hash": ""
+  },
+  "catowseriOS/Domain/Tests/CottonTabsTests/DownloadContextCookieTests.swift": {
+    "mtime": 1797740405.3856244,
+    "seen": 1797740504.104834,
+    "ast_hash": "a26822f23b7797f8da45df63c9be80fa",
     "semantic_hash": ""
   }
 }

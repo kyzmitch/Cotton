@@ -1,16 +1,16 @@
 # Graph Report - downloads_using_jsplugins  (2026-12-20)
 
 ## Corpus Check
-- 796 files · ~371,843 words
+- 796 files · ~372,217 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 7782 nodes · 15818 edges · 540 communities (390 shown, 102 thin omitted)
-- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 960 edges (avg confidence: 0.83)
+- 7790 nodes · 15851 edges · 544 communities (395 shown, 101 thin omitted)
+- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 964 edges (avg confidence: 0.83)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `136db4f9`
+- Built from commit: `b870776e`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -19,16 +19,16 @@
 - TabsDBClient
 - AppCoordinator
 - AnyViewController
-- CottonBase
+- Combine
 - LinkTagsCoordinator
 - CoreBrowser
 - Foundation
-- TabsPreviewsError
-- ServerDescription
+- ObservingApiType
+- OfflineHLSPackageRecord
 - BaseViewModel
-- Int
+- Equatable
 - .makeAuthorizedRequestProducer
-- WebAutoCompletionSource
+- AsyncApiType
 - FakeTabsRepository
 - WebViewModelImpl
 - TabViewModelImpl
@@ -38,16 +38,16 @@
 - NetworkReachabilityStatus
 - TabsViewController
 - Token
-- BottomViewCoordinator
+- CoordinatorOwner
 - BaseListViewModel
 - SearchBarCoordinator
-- MenuViewModel
+- FeatureManager
 - TabsPreviewsViewController
 - HLSAssetDownloadTaskCompletionCoordinator
 - Trie
-- TabsObserver
-- FakeHLSSession
 - Tab
+- FakeHLSSession
+- ContentType
 - ResponseHandlingApi
 - SearchBarLegacyView
 - WebViewStateContextProxy
@@ -55,7 +55,7 @@
 - Image
 - HttpError
 - ADDED Requirements
-- UIServiceRegistry
+- TabletViewControllerFactory
 - Web View State
 - ResponseVoidHandlingApi
 - ADDED Requirements
@@ -85,9 +85,9 @@
 - CapturedScriptMessage
 - TabContentType
 - URLInfo
-- .registerTabsUseCases
+- .configure
 - TabletSearchBarViewController
-- ConfiguredDownload
+- DownloadVideoSourceUseCaseImpl
 - ApplicationFeature
 - AddTabUseCase
 - GenericConcurrentDataService
@@ -96,22 +96,22 @@
 - View
 - MockedNavAction
 - ApplicationEnumFeature
-- CottonActivity
+- MainActivity.kt
 - Requirements
 - HTMLContentMessage
 - ComponentValue
 - LogCategory
 - ADDED Requirements
-- TopSitesViewModel
+- TopSitesViewV2
 - SearchDataService
 - WebUserAgent
 - DummyRxType
-- SearchAutocompleteStrategy
+- Identifiable
 - HLSVariantDescriptor
 - WebContentCoordinator
 - RecordingUseCase
 - VideoDownloadRowViewModel
-- WebViewLegacyView
+- SwiftUIMode
 - Requirements
 - Sendable
 - SearchSuggestionsViewController
@@ -126,21 +126,21 @@
 - ViewModelStateMachineTests.swift
 - OpenSpec Workflow Commands
 - DownloadError
-- ResponseType
+- DDGoSuggestionsResponse
 - Google Suggestions Client
 - Requirements
-- .evaluateWithRecovery
+- AuthChallenge.swift
 - DownloadButtonCellView
-- CoreUseCase
+- .makeTask
 - SearchServiceData
 - ImageSource
-- MenuStatefullLabel
+- SearchBarViewV2
 - .source
 - Double
 - AlamofireHTTPAdaptee
-- ClosureVoidWrapper
-- ResignKeyboardOnDragGesture
-- TopSitesViewModelImpl
+- Hashable
+- AppDelegate
+- ReplaceSelectedTabUseCase
 - Host Domain Logic
 - ADDED Requirements
 - GenericEnumFeature
@@ -152,18 +152,18 @@
 - Character Scanner Utilities
 - MainBrowserViewController
 - .containsBox
-- SuggestionRowView
+- HLSAssetDownloadCleanupGate
 - Data Service Locator
 - UIFrameworkType
 - SearchServiceError
-- AnyDownloadable
-- TabsPreviewState
+- ConfiguredDownload
+- .execute
 - WebViewVMFixture
 - DownloadSessioning
-- .debug
+- WebViewAuthChallengeHandler
 - Instagram Extraction JS
 - package.json
-- Hashable
+- ClosureWrapper
 - TabsIndexSelectionSnapshot
 - Mocked HTTP Adaptee
 - ADDED Requirements
@@ -173,16 +173,16 @@
 - .resolvedDomainName
 - classify.js
 - HLSByteFetching
-- MainBrowserView.kt
+- Dp
 - GoogleDNSEndpointError
 - VideoDownloadRowViewModelTests
 - .parse
 - .error
-- MainBrowserView
+- TopSitesViewController
 - ADDED Requirements
 - URLInfo
-- HttpClientTests
-- BrowserToolbarState
+- AutoMockable
+- BrowserToolbarViewContextImpl
 - CommandExecutionData
 - TabsDataService
 - Graphify Knowledge Graph
@@ -191,21 +191,21 @@
 - SwiftUIPreviewable
 - Downloadable
 - Decisions
-- DnsRR
+- GoogleDNSOverJSONResponse
 - CottonPluginError
 - SourceRegistry
 - Route
-- OfflineHLSPackageRecord
+- VideoDownloadDependencies
 - Requirements
 - web-video-sniffer-and-downloads/tasks.md
 - MainScreenSubview
-- LocalizedError
+- SearchBarError
 - RestClient
 - MockSearchStrategiesFactory
 - Decisions
 - PeakDiskSampler
 - Decisions
-- FileDownloadViewModel
+- AnyObject
 - .insert
 - SearchSuggestionsResponse
 - SearchBarAction
@@ -215,11 +215,11 @@
 - BrowserToolbarAction
 - Web View Mocks
 - Android Launcher Icons
-- UIImageView
+- GoogleDNSStrategy
 - .warning
 - View Controller Creation
 - AlamofireHTTPRxAdaptee
-- .start
+- BottomViewCoordinator
 - CottonMenuItem
 - Site
 - InstagramContentDelegate
@@ -227,21 +227,21 @@
 - Endpoint
 - Requirement: Free disk space check
 - StateHolder
-- TopSitesStateTransitioningTests
+- RecordingTopSitesContext
 - hls-download/README.md
 - Decisions
 - HTTP Response Handlers
 - HTTP Rx Adapter
 - WebViewLoadingErrorHandler
-- .showNext
+- CottonLogger
 - ScriptedSession
 - DownloadedPackageStore
-- StateTransitioning
+- ClosureStateTransitioning
 - .mapDownloadFailure
 - URL Type Detection
-- SearchBarModeHandlerTests
+- AppleHLSDownloadStrategy.swift
 - openspec-explore/SKILL.md
-- PhoneViewControllerFactory
+- FakeSearchSuggestionsStateContext
 - Swift Package Structure
 - AlamofireReachabilityAdaptee
 - ViewModelFactory
@@ -250,7 +250,7 @@
 - VideoDownloadsSnapshot
 - web-video-sniffer-and-downloads/design.md
 - ADDED Requirements
-- JSPluginsBuilder
+- JavaScriptEvaluateble
 - SuggestionType
 - OfflinePlaybackSession
 - .scan
@@ -268,19 +268,19 @@
 - mux.js
 - CatowserUIVCRepresentable
 - Spike 9.1: does HLS strategy A hold up?
-- .touchesBegan
+- .relativePath
 - Byte Array Native Utils
 - .webView
 - OpenJDK Formula
-- String
-- .didReceiveVideoSources
-- FakeWebViewStateContext
+- SpikeFixture
+- HttpClientTests
+- SearchFieldView
 - Requirement: Video quality selection
 - CSSBackgroundImage
 - Collection Extensions
 - Trimmed String Wrapper
 - Requirement: HLS download for offline in-app playback
-- CottonLogger
+- CapturingLogBackend
 - 2026-08-01-mvvm-generic-state-machine/proposal.md
 - 2026-08-07-migrate-tab-viewmodel-baseviewmodel/proposal.md
 - JsonUtils.kt
@@ -304,7 +304,7 @@
 - 2026-09-30-add-tabs-data-service-cache/proposal.md
 - Test Web Pages
 - Weak Wrapper
-- ViewModelStateMachine
+- StateTransitioning
 - Base Gradle Wrapper
 - Text Percent Encoding
 - Android Instrumented Tests
@@ -390,43 +390,43 @@
 - Graphify Hooks
 - Graphify Transcribe
 - 2026-09-13-move-tab-selection-to-use-case/proposal.md
-- SpikeFixture
+- URL
 - HLSDownloadObserverBridge
 - HLSRequestHandler
 - 2026-08-01-mvvm-generic-state-machine/tasks.md
 - Requirement: Multi-step async adopter strategies are testable in isolation
 - ViewModelInterface
-- httpResponse
+- DownloadNetworkingTests.swift
 - web-video-sniffer-and-downloads/proposal.md
 - Adapting a CottonViewModels type to `BaseViewModel` + `ViewModelStateMachine`
 - 2026-08-07-migrate-tab-viewmodel-baseviewmodel/tasks.md
 - 2026-09-13-migrate-search-suggestions-baseviewmodel/tasks.md
 - 2026-09-13-migrate-webview-model-base-viewmodel/tasks.md
 - 2026-09-13-move-tab-selection-to-use-case/tasks.md
-- PluginsProxy
-- BaseViewController
-- DomainNameTests
+- .didReceiveVideoSources
+- BrowserMenuView
+- MockReplaceSelectedTabUseCase
 - 2026-09-30-add-tabs-data-service-cache/tasks.md
 - install.js
 - SearchSuggestionsCoordinator
 - reporting.js
-- MainToolbarCoordinator
+- Signal.Observer
 - InstagramVideoNode
-- TabAddSpeed
+- .execute
 - DnsError
 - Requirement: Deny-list and feature flag
 - Requirement: File naming and extension
 - Requirement: Page request context forwarding
-- FeatureManager
-- .remuxWithReaderWriter
+- StateHolder
+- LocalizedError
 - VideoSourceRowPresentation
-- CottonRestKit/Extensions/HttpKotlinTypes+Extensions.swift
+- Set
 - MarkupVideoSourceExtractionTests
 - Requirement: Download settings in the app menu
 - Downloadable.swift
 - smoke.test.js
 - Requirement: Progressive download
-- BrowserToolbarViewContextImpl
+- SearchSuggestionsVMTestFixture
 - VideoSnifferTestHarness
 - storedEnum
 - DisableableButton
@@ -437,55 +437,55 @@
 - media-element.js
 - TagsSiteDataSource
 - VideoBridgeDecodingTests
-- Dp
-- HLSPlaylistTextFetching
+- .avURLAssetOptions
+- HLSPlaylistPreflightChecker
 - .message
 - .isOutOfSpace
 - .makeRxRequest
 - HLSManualDownloadEngineTests.swift
-- JSPluginsSource
-- StubURLProtocol
+- Int
+- HTTPURLResponse
 - FeatureManager.StateHolder
 - VideoQualityOption
-- AnyObject
+- RestClientContext
 - CodingKeys
-- ViewModelAction
+- TabAction
 - ContentCoordinatorsInterface
 - EnsureFreeSpaceUseCaseImpl
 - TabViewContextImpl
 - DownloadButtonState
 - DownloadSettingsFeatureTests
-- .init
+- .attachNavigationDelegate
 - VariantPreference
 - WebViewStateTransitioningTests
 - HTTPHeader
 - Feature
 - Proposal
-- CottonWebViewClient
+- CottonActivity
 - make-fixtures.sh
 - HTTPOnlyDownloadRedirectHandler
 - .script
 - .detectedVideoSource
 - installDomChannel
-- CounterView
+- .hitTest
 - StubDownload
 - HLSDownloadRefusal
-- ViewModelState
+- HLSMuxJSTransmuxer
 - Third-party notices
 - hls-manual-download-engine/tasks.md
-- .buildComposition
+- ManualHLSDownloadStrategy
 - .source
-- OpenSearchParser.swift
-- CloseAllTabsUseCaseImpl
-- BrowserToolbarStateContextProxy
+- MainBrowserViewModel
+- AppError
+- StateContext
 - MockCreateSearchURLUseCase
-- .parseSearchEngine
+- SearchSuggestionsStateContext
 - OfflineHLSPackageStoreError
-- DDGoContext
+- .initializationVector
 - MockSelectedTabUseCase
 - SearchSuggestionsViewStateTests
 - testURL
-- CottonLogs
+- CottonBase
 - Web User-Agent preset strings
 - Requirement: HLS in-app playback setting
 - Requirement: Offline HLS playback and library
@@ -494,19 +494,23 @@
 - String
 - video-sniffer-message-contract.md
 - Error
-- WKWebView+DownloadUserAgent.swift
-- Array
-- GDNSRequestParams
-- ImmediateDispatchQueue
-- SearchSuggestionsAction
-- DomainTests.swift
+- PassThroughHLSDownloadPackagePersisting
+- MenuStatefullLabel
+- DnsRR
+- Box
+- MockFetchAutocompleteSuggestionsUseCase
+- HLSPlaylistTextScanner.swift
 - .init
 - DecodingError
 - .init
 - DomainNativeAppChecker
-- CreateSearchURLUseCase
+- WebAutoCompletionSource
 - .isSimilar
 - .storedBoolValue
+- .dataFrom
+- .replaceTab
+- MockResolveDNSUseCase
+- .probeResource
 
 ## God Nodes (most connected - your core abstractions)
 1. `CoreBrowser` - 290 edges
@@ -521,16 +525,16 @@
 10. `RestClient` - 59 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `DuckDuckGoServer` --inherits--> `ServerDescription`  [EXTRACTED]
-  catowseriOS/Base/Sources/CottonNetworking/Servers/DuckDuckGoServer.swift → cotton-base/src/commonMain/kotlin/ServerDescription.kt
-- `GoogleDnsServer` --inherits--> `ServerDescription`  [EXTRACTED]
-  catowseriOS/Base/Sources/CottonNetworking/Servers/GoogleDnsServer.swift → cotton-base/src/commonMain/kotlin/ServerDescription.kt
-- `GoogleServer` --inherits--> `ServerDescription`  [EXTRACTED]
-  catowseriOS/Base/Sources/CottonNetworking/Servers/GoogleServer.swift → cotton-base/src/commonMain/kotlin/ServerDescription.kt
+- `.previews` --calls--> `SearchBarViewModel`  [EXTRACTED]
+  catowseriOS/Presentation/Sources/SearchViews/Phone/SearchBarViewV2.swift → catowserAndroid/browser-content/src/main/java/org/cotton/browser/content/viewmodel/SearchBarViewModel.kt
 - `MockedGoodServer` --inherits--> `ServerDescription`  [EXTRACTED]
   catowseriOS/Base/Tests/CottonRestKitTests/EndpointMocks.swift → cotton-base/src/commonMain/kotlin/ServerDescription.kt
 - `ExportRung` --references--> `Bool`  [EXTRACTED]
   spikes/hls-download/HLSSpike/HLSSpike/HLSDownloadRunner.swift → catowseriOS/Domain/Sources/FeatureFlagsKit/Models/RawFeatureValue.swift
+- `ExportRung` --references--> `Int`  [EXTRACTED]
+  spikes/hls-download/HLSSpike/HLSSpike/HLSDownloadRunner.swift → catowseriOS/Domain/Sources/FeatureFlagsKit/Models/RawFeatureValue.swift
+- `.host` --calls--> `Host`  [EXTRACTED]
+  catowseriOS/catowser/BrowserContent/WebView/WebViewControllerProxy.swift → cotton-base/src/commonMain/kotlin/Host.kt
 
 ## Import Cycles
 - None detected.
@@ -544,87 +548,87 @@
 - **Graphify Toolset** — graphify, graphify_query, graphify_path, graphify_explain, graphify_update, graphify_out_graph [INFERRED 0.85]
 - **OpenSpec Workflow** — openspec, openspec_apply, openspec_archive, openspec_continue, openspec_new, openspec_propose, openspec_proposal, openspec_specs, openspec_design, openspec_tasks [INFERRED 0.85]
 
-## Communities (540 total, 102 thin omitted)
+## Communities (544 total, 101 thin omitted)
 
 ### Community 0 - "CottonViewModels"
-Cohesion: 0.04
-Nodes (33): AlamofireImage, AVKit, BottomViewPart, SubviewPart, FilesGridPart, LinkTagsPart, filesGrid, ToolbarPart (+25 more)
+Cohesion: 0.05
+Nodes (24): AVKit, BottomViewPart, SubviewPart, LinkTagsPart, filesGrid, LoadingProgressPart, ToolbarPart, SearchBarPart (+16 more)
 
 ### Community 1 - "TabsDBClient"
 Cohesion: 0.05
-Nodes (32): CDAppSettings, CDSite, CDSiteSettings, CDTab, CoreBrowser.Tab, Site, Site.Settings, NSManagedObjectContext (+24 more)
+Nodes (33): CDAppSettings, CDSite, CDSiteSettings, CDTab, CoreBrowser.Tab, Site, Site.Settings, NSManagedObjectContext (+25 more)
 
 ### Community 2 - "AppCoordinator"
-Cohesion: 0.15
-Nodes (10): AppCoordinator, .globalMenuDelegate, .navigationComponent, .siteNavigator, .toolbarPresenter, .uiFramework, FullSiteNavigationComponent, UINavigationController (+2 more)
+Cohesion: 0.06
+Nodes (24): AppCoordinator, .globalMenuDelegate, .navigationComponent, .siteNavigator, .toolbarPresenter, .uiFramework, MainScreenRoute, menu (+16 more)
 
 ### Community 3 - "AnyViewController"
-Cohesion: 0.05
-Nodes (43): DummyDelegate, BlankContentCoordinator, R, UINavigationController, UIView, Coordinator, .isPad, .startedView (+35 more)
+Cohesion: 0.04
+Nodes (46): DummyDelegate, BlankContentCoordinator, R, UINavigationController, UIView, Coordinator, .isPad, .startedView (+38 more)
 
-### Community 4 - "CottonBase"
-Cohesion: 0.07
-Nodes (21): Alamofire, String, HTTPAdapter, HTTPRxVoidAdapter, RxInterface, String, DomainName.Error, MockedGoodServer (+13 more)
+### Community 4 - "Combine"
+Cohesion: 0.09
+Nodes (13): Alamofire, AlamofireImage, CottonBase.ServerDescription, String, HTTPRxVoidAdapter, Selector, Combine, CottonDependencyAssembly (+5 more)
 
 ### Community 5 - "LinkTagsCoordinator"
 Cohesion: 0.07
 Nodes (21): LinkTagsCoordinator, CGFloat, CGRect, InstagramVideoNode, NSLayoutConstraint, NSLayoutYAxisAnchor, R, SP (+13 more)
 
 ### Community 6 - "CoreBrowser"
-Cohesion: 0.05
-Nodes (25): Atomics, AutoMockable, BaseUseCaseKit, RestInterface, String, String, TabsRepositoryFactory, AllTabsAction (+17 more)
+Cohesion: 0.06
+Nodes (25): ImageViewSizes, CGFloat, URL, .withoutFragment, TabPreviewsContextImpl, .contentState, String, String (+17 more)
 
 ### Community 7 - "Foundation"
 Cohesion: 0.05
-Nodes (18): Base, String, AssociatedKeys, UInt8, String, AssociatedKeys, UInt8, Cotton (+10 more)
+Nodes (19): Atomics, Base, AssociatedKeys, UInt8, CollectionViewSizes, AssociatedKeys, UInt8, SiteNavigationComponent (+11 more)
 
-### Community 8 - "TabsPreviewsError"
-Cohesion: 0.11
-Nodes (15): Error, String, TabsPreviewsError, .errorDescription, failToLoad, nilStateContext, notImplementedYet, tabsNotLoadedToClose (+7 more)
+### Community 8 - "ObservingApiType"
+Cohesion: 0.05
+Nodes (36): CaseIterable, .description, .id, RawValue, String, .description, .id, RawValue (+28 more)
 
-### Community 9 - "ServerDescription"
-Cohesion: 0.33
-Nodes (6): ServerDescription, EndpointTests, Endpoint, MockDuckDuckGoServer, MockGoogleDnsServer, MockGoogleSearchServer
+### Community 9 - "OfflineHLSPackageRecord"
+Cohesion: 0.19
+Nodes (9): JSONOfflineHLSPackageStore, FileManager, URL, OfflineHLSPackageRecord, Date, Int64, String, URL (+1 more)
 
 ### Community 10 - "BaseViewModel"
 Cohesion: 0.09
 Nodes (25): BaseViewModel, ClosureStateTransitioning, ObservableObject, StateContext, StateMachineV2, StateTransitioning, ViewModelAction, ViewModelInterface (+17 more)
 
-### Community 11 - "Int"
+### Community 11 - "Equatable"
 Cohesion: 0.11
-Nodes (27): HLSAttributeParser, HLSAudioRendition, HLSByteRange, .httpRangeHeader, HLSCodecSupport, HLSEncryptionKey, HLSInitMap, HLSKeyMethod (+19 more)
+Nodes (26): HLSAttributeParser, HLSAudioRendition, HLSByteRange, .httpRangeHeader, HLSCodecSupport, HLSEncryptionKey, HLSInitMap, HLSKeyMethod (+18 more)
 
 ### Community 12 - ".makeAuthorizedRequestProducer"
 Cohesion: 0.26
 Nodes (11): B, Endpoint, ResponseFuture, RX, RxProducer, RxSubscriber, Server, String (+3 more)
 
-### Community 13 - "WebAutoCompletionSource"
-Cohesion: 0.03
-Nodes (60): Actor, CaseIterable, SearchViewContextImpl, .appAsyncApiTypeValue, .knownDomainsStorage, .webAutocompletionSourceValue, String, .id (+52 more)
+### Community 13 - "AsyncApiType"
+Cohesion: 0.09
+Nodes (21): Actor, SearchViewContextImpl, .appAsyncApiTypeValue, .knownDomainsStorage, .webAutocompletionSourceValue, .description, .id, RawValue (+13 more)
 
 ### Community 14 - "FakeTabsRepository"
-Cohesion: 0.09
-Nodes (19): AsyncGate, AsyncGate, CheckedContinuation, Never, Void, FakeTabsRepository, Error, FakeTabsStates (+11 more)
+Cohesion: 0.07
+Nodes (27): AsyncGate, DispatchTimeInterval, .dispatchValue, .inNanoseconds, Duration, TabAddSpeed, after, immediately (+19 more)
 
 ### Community 15 - "WebViewModelImpl"
-Cohesion: 0.07
-Nodes (29): ReplaceSelectedTabUseCase, ResolveDNSUseCase, ResolveDNSUseCaseImpl, String, Site, Action, Context, Error (+21 more)
+Cohesion: 0.08
+Nodes (27): WebViewContext, Site, Action, Context, Data, Error, Site, String (+19 more)
 
 ### Community 16 - "TabViewModelImpl"
-Cohesion: 0.09
-Nodes (23): CloseTabUseCase, ReadAllTabsUseCase, ReadSelectedTabIdUseCase, SelectTabUseCase, TabsPreviewsViewModelWithHolder, TabPreviewsAppContext, Context, Result (+15 more)
+Cohesion: 0.05
+Nodes (40): CloseTabUseCase, ReadAllTabsUseCase, ReadSelectedTabIdUseCase, SelectTabUseCase, TabsPreviewsViewModelWithHolder, TabPreviewsAppContext, Error, String (+32 more)
 
 ### Community 17 - "Bool"
-Cohesion: 0.10
-Nodes (17): InstagramContentPlugin, String, WKUserScriptInjectionTime, Site, DownloadError, .isCancellation, Site, WKNavigationType (+9 more)
+Cohesion: 0.07
+Nodes (19): JSPluginsSource, InstagramContentPlugin, String, WKUserScriptInjectionTime, Site, WebViewContextImpl, .isDohEnabled, DownloadError (+11 more)
 
 ### Community 18 - "Requirements"
 Cohesion: 0.06
 Nodes (34): data-service-cache Specification, Purpose, Requirement: CommandExecutionData is the cache entry, Requirement: Concurrent callers coalesce onto in-flight load, Requirement: Failed load is finished failure and retryable, Requirement: First caller initiates load, Requirement: Mutating commands await in-progress cache, Requirement: Overlapping mutations serialize through one shared lock (+26 more)
 
 ### Community 19 - "TabsDataServiceProtocol"
-Cohesion: 0.13
-Nodes (18): TabsDataServiceProtocol, TabSelectionStrategy, AddTabUseCaseImpl, CloseTabUseCaseImpl, ReadAllTabsUseCaseImpl, Void, ReplaceSelectedTabUseCaseImpl, SelectTabUseCaseImpl (+10 more)
+Cohesion: 0.09
+Nodes (26): TabsDataServiceProtocol, TabSelectionStrategy, TabsStatesInterface, AddTabUseCaseImpl, CloseAllTabsUseCaseImpl, CloseTabUseCaseImpl, ReadAllTabsUseCaseImpl, Void (+18 more)
 
 ### Community 20 - "NetworkReachabilityStatus"
 Cohesion: 0.17
@@ -638,57 +642,57 @@ Nodes (12): Sizes, AllTabsViewModel, CGFloat, CGRect, CGSize, NSCoder, UIButton,
 Cohesion: 0.06
 Nodes (34): String, Token, atKeyword, badString, badUrl, cdc, cdo, colon (+26 more)
 
-### Community 23 - "BottomViewCoordinator"
-Cohesion: 0.05
-Nodes (31): BottomViewCoordinator, .startedView, .underToolbarViewBounds, CGRect, NSLayoutConstraint, NSLayoutYAxisAnchor, SP, UINavigationController (+23 more)
+### Community 23 - "CoordinatorOwner"
+Cohesion: 0.07
+Nodes (24): CoordinatorOwner, Layouting, LayoutStep, viewDidLayoutSubviews, viewDidLoad, viewSafeAreaInsetsDidChange, OwnLayoutStep, viewDidLayoutSubviews (+16 more)
 
 ### Community 24 - "BaseListViewModel"
-Cohesion: 0.05
+Cohesion: 0.04
 Nodes (28): EnumDataSourceType, PopClosure, EnumDataSourceType, PopClosure, BaseMenuView, .body, EnumDataSourceType, PopClosure (+20 more)
 
 ### Community 25 - "SearchBarCoordinator"
-Cohesion: 0.11
-Nodes (15): SearchBarCoordinator, SearchBarDelegate, SearchBarRoute, handleAction, hideSuggestions, suggestions, NSLayoutYAxisAnchor, NSRange (+7 more)
+Cohesion: 0.13
+Nodes (14): SearchBarCoordinator, SearchBarDelegate, SearchBarRoute, handleAction, hideSuggestions, suggestions, NSRange, R (+6 more)
 
-### Community 26 - "MenuViewModel"
-Cohesion: 0.05
-Nodes (39): UIHostingController, BrowserMenuView, .body, SiteMenuView_Previews, .previews, BrowserMenuStyle, onlyGlobalMenu, withSiteMenu (+31 more)
+### Community 26 - "FeatureManager"
+Cohesion: 0.10
+Nodes (20): FeatureManagerDownloadSettings, HLSBuiltInRetryPolicy, HLSDownloadEngine, VideoQualityPreference, .body, BrowserMenuStyle, onlyGlobalMenu, withSiteMenu (+12 more)
 
 ### Community 27 - "TabsPreviewsViewController"
-Cohesion: 0.07
-Nodes (22): Sizes, AnyCancellable, C, CGFloat, CGSize, IndexPath, NSCoder, TabsPreviewsViewModel (+14 more)
+Cohesion: 0.06
+Nodes (27): CollectionViewInterface, .numberOfColumns, Any, UIServiceRegistry, Sizes, AnyCancellable, C, CGFloat (+19 more)
 
 ### Community 28 - "HLSAssetDownloadTaskCompletionCoordinator"
-Cohesion: 0.06
-Nodes (36): AVAssetDownloadDelegate, AVFoundation, AVFoundationHLSAssetDownloadSession, HLSAssetDownloadCancellableHandle, HLSAssetDownloadSessionDelegate, AVAssetDownloadTask, AVAssetDownloadURLSession, CMTimeRange (+28 more)
+Cohesion: 0.10
+Nodes (25): AVAssetDownloadDelegate, AVFoundationHLSAssetDownloadSession, HLSAssetDownloadSessionDelegate, AVAssetDownloadTask, CMTimeRange, Error, NSValue, URL (+17 more)
 
 ### Community 29 - "Trie"
-Cohesion: 0.08
-Nodes (22): WKNavigationType, .debugDescription, String, T, Trie, .count, .isEmpty, .words (+14 more)
+Cohesion: 0.12
+Nodes (15): String, T, Trie, .count, .isEmpty, .words, TrieNode, .debugDescription (+7 more)
 
-### Community 30 - "TabsObserver"
-Cohesion: 0.16
-Nodes (5): String, TabsObserver, .tabsObserverName, TabsObserverProxy, .tabsObserverName
+### Community 30 - "Tab"
+Cohesion: 0.08
+Nodes (18): UUID, Data, Date, Tab, .searchBarContent, .site, .title, VisualState (+10 more)
 
 ### Community 31 - "FakeHLSSession"
-Cohesion: 0.10
-Nodes (36): AppleHLSDownloadStrategy, HLSPlaylistPreflightChecker, Set, .dictionary, String, AppleHLSDownloadStrategyTests, CountingPackagePersister, CountingVariantLister (+28 more)
+Cohesion: 0.11
+Nodes (32): AppleHLSDownloadStrategy, AppleHLSDownloadStrategyTests, CountingPackagePersister, CountingVariantLister, FailingDownloadSession, FailingPlaylistFetcher, FakeHLSSession, FakeVariantLister (+24 more)
 
-### Community 32 - "Tab"
-Cohesion: 0.06
-Nodes (32): UUID, ContentType, blank, favorites, homepage, .isStatic, .rawValue, .searchBarContent (+24 more)
+### Community 32 - "ContentType"
+Cohesion: 0.09
+Nodes (20): ContentType, blank, favorites, homepage, .isStatic, .rawValue, .searchBarContent, site (+12 more)
 
 ### Community 33 - "ResponseHandlingApi"
-Cohesion: 0.12
-Nodes (20): init(), ObserverWrapper, Response, RxFreeDummy, Server, ResponseHandlingApi, asyncAwaitConcurrency, closure (+12 more)
+Cohesion: 0.11
+Nodes (21): HTTPAdapter, init(), ObserverWrapper, Response, RxFreeDummy, Server, ResponseHandlingApi, asyncAwaitConcurrency (+13 more)
 
 ### Community 34 - "SearchBarLegacyView"
-Cohesion: 0.14
-Nodes (12): SearchBarLegacyView, .delegate, AnyCancellable, CGRect, NSCoder, NSLayoutConstraint, String, UILabel (+4 more)
+Cohesion: 0.12
+Nodes (13): UITraitCollection, SearchBarLegacyView, .delegate, AnyCancellable, CGRect, NSCoder, NSLayoutConstraint, String (+5 more)
 
 ### Community 35 - "WebViewStateContextProxy"
-Cohesion: 0.12
-Nodes (10): JSPluginsProgram, Site, String, URL, WKWebViewConfiguration, WebViewStateContext, WebViewStateContextProxy, .isDohEnabled (+2 more)
+Cohesion: 0.08
+Nodes (17): JSPluginsProgram, Site, String, URL, WKWebViewConfiguration, WebViewStateContext, WebViewStateContextProxy, .isDohEnabled (+9 more)
 
 ### Community 36 - "TabView"
 Cohesion: 0.10
@@ -699,16 +703,16 @@ Cohesion: 0.08
 Nodes (23): favicon(), Site, withFavicon(), favicon(), Image, Settings, Site, withFavicon() (+15 more)
 
 ### Community 38 - "HttpError"
-Cohesion: 0.07
-Nodes (26): Response, HttpError, emptyQueryParam, failedConstructRequestParameters, failedEncodeEncodable, failedKotlinRequestConstruct, httpFailure, invalidDomainName (+18 more)
+Cohesion: 0.08
+Nodes (24): HttpError, emptyQueryParam, failedConstructRequestParameters, failedEncodeEncodable, failedKotlinRequestConstruct, httpFailure, invalidDomainName, invalidURL (+16 more)
 
 ### Community 39 - "ADDED Requirements"
 Cohesion: 0.05
 Nodes (40): ADDED Requirements, Requirement: De-duplication, batching, and limits, Requirement: DOM media discovery, Requirement: Excluded and protected content, Requirement: Global namespace hygiene, Requirement: Network discovery of media and manifests, Requirement: Page behaviour is never altered, Requirement: Pruned markup snapshot for native parsing (+32 more)
 
-### Community 40 - "UIServiceRegistry"
-Cohesion: 0.19
-Nodes (9): Any, UIUserInterfaceIdiom, UIServiceRegistry, .tabsSubject, TabsDataSubject, .tabsCount, TabsStatesInterface, ReadSelectedTabIdUseCaseImpl (+1 more)
+### Community 40 - "TabletViewControllerFactory"
+Cohesion: 0.21
+Nodes (8): C, TabsPreviewsViewModelWithHolder, UIViewController, TabletViewControllerFactory, .blankWebPageViewController, .createdDeviceSpecificSearchBarVC, .createdToolbaViewController, UIUserInterfaceIdiom
 
 ### Community 41 - "Web View State"
 Cohesion: 0.08
@@ -727,20 +731,20 @@ Cohesion: 0.12
 Nodes (15): BrowserWebViewProviding, Site, AnyCancellable, C, Disposable, NSCoder, NSKeyValueObservation, URL (+7 more)
 
 ### Community 46 - "SearchBarBaseViewController"
-Cohesion: 0.15
-Nodes (8): SmartphoneSearchBarViewController, NSCoder, UIView, SearchBarBaseViewController, SearchBarControllerInterface, NSCoder, UISearchBarDelegate, UITraitCollection
+Cohesion: 0.09
+Nodes (18): LoadingProgressViewController, UIProgressView, .tabsSubject, TabsDataSubject, .tabsCount, SmartphoneSearchBarViewController, NSCoder, UIView (+10 more)
 
 ### Community 47 - "SearchDataServiceProtocol"
-Cohesion: 0.10
-Nodes (18): SearchDataServiceProtocol, AppError, commandNotFinishedYet, erasedSearchDataServiceError, .errorDescription, searchDataServiceError, tabsServiceError, zombieSelf (+10 more)
+Cohesion: 0.19
+Nodes (9): SearchDataServiceProtocol, CreateSearchURLUseCaseImpl, Input, Output, FetchAutocompleteSuggestionsUseCaseImpl, Input, Output, ResolveDNSUseCaseImpl (+1 more)
 
 ### Community 48 - "StateHolder"
-Cohesion: 0.12
-Nodes (13): DuckDuckGoServer, GoogleDnsServer, GoogleServer, StateHolder, DDGoSuggestionsClientRxSubscriber, DDGoSuggestionsClientSubscriber, GDNSJsonClientRxSubscriber, GDNSJsonClientSubscriber (+5 more)
+Cohesion: 0.11
+Nodes (17): DuckDuckGoServer, GoogleDnsServer, GoogleServer, StateHolder, DDGoSuggestionsClientRxSubscriber, DDGoSuggestionsClientSubscriber, GDNSJsonClientRxSubscriber, GDNSJsonClientSubscriber (+9 more)
 
 ### Community 49 - "WKUserContentController"
-Cohesion: 0.16
-Nodes (11): BasePlugin, String, WKUserScriptInjectionTime, String, WKScriptMessageHandler, WKUserScript, WKUserContentController, JavaScriptPluginVisitorTests (+3 more)
+Cohesion: 0.14
+Nodes (14): BasePlugin, String, WKUserScriptInjectionTime, JavaScriptPlugin, WKScriptMessageHandler, JavaScriptPluginVisitor, String, WKScriptMessageHandler (+6 more)
 
 ### Community 50 - "Scanner"
 Cohesion: 0.23
@@ -748,15 +752,15 @@ Nodes (7): Scanner, .currentText, .isAtEnd, .peek1, .peek2, .peek3, String
 
 ### Community 51 - "RxObserverVoidWrapper"
 Cohesion: 0.14
-Nodes (18): Lifetime, RxObserverVoidWrapper, .lifetime, .observer, RxObserverWrapper, .lifetime, .observer, Signal.Observer (+10 more)
+Nodes (18): Lifetime, RxObserverVoidWrapper, .lifetime, .observer, RxObserverWrapper, .lifetime, .observer, Endpoint (+10 more)
 
 ### Community 52 - "TabletView"
-Cohesion: 0.06
-Nodes (42): .body, SwiftUIMode, compatible, full, PhoneView, .body, .menuModel, BrowserContentViewModel (+34 more)
+Cohesion: 0.12
+Nodes (22): .body, PhoneView, .body, .menuModel, BrowserContentViewModel, BrowserToolbarViewModel, S, SB (+14 more)
 
 ### Community 53 - "FilesGridCoordinator"
-Cohesion: 0.09
-Nodes (20): FilesGridCoordinator, FilesGridRoute, clear, hide, show, CGFloat, CGRect, NSLayoutConstraint (+12 more)
+Cohesion: 0.08
+Nodes (21): FilesGridCoordinator, FilesGridPart, FilesGridRoute, clear, hide, show, CGFloat, CGRect (+13 more)
 
 ### Community 54 - "Theme"
 Cohesion: 0.09
@@ -767,7 +771,7 @@ Cohesion: 0.06
 Nodes (31): ADDED Requirements, Requirement: Detected sources reach the delegate, Requirement: Per-tab aggregation and reset, Requirement: Source presentation, Requirement: Static markup channel parsed with SwiftSoup, Requirement: Untrusted input validation, Requirement: Versioned mediaSources message contract, Scenario: Alternative formats of one video (+23 more)
 
 ### Community 56 - "BrowserToolbarViewModelImpl"
-Cohesion: 0.14
+Cohesion: 0.15
 Nodes (9): BrowserToolbarViewModel, BrowserToolbarViewModelImpl, .context, .siteExternalDelegate, .siteNavigationDelegate, Action, Context, Float (+1 more)
 
 ### Community 57 - "LogLevel"
@@ -775,19 +779,19 @@ Cohesion: 0.10
 Nodes (17): LoggerConfiguration, .backend, .defaultMinimumLevel, .minimumLevel, LogLevel, debug, error, fault (+9 more)
 
 ### Community 58 - "BrowserToolbarView"
-Cohesion: 0.06
-Nodes (24): Site, URL, WebViewControllerProxy, .canGoBack, .canGoForward, .siteSettings, .url, BrowserToolbarView (+16 more)
+Cohesion: 0.05
+Nodes (33): Site, URL, WebViewControllerProxy, .canGoBack, .canGoForward, .siteSettings, .url, BrowserToolbarView (+25 more)
 
 ### Community 59 - "SearchSuggestionsViewState"
-Cohesion: 0.12
-Nodes (14): Error, .errorDescription, missingContext, unexpectedStateForAction, SearchSuggestionsViewState, everythingLoaded, knownDomainsLoaded, .sectionsNumber (+6 more)
+Cohesion: 0.06
+Nodes (28): SearchSuggestionsAction, .allCases, loadKnownDomains, loadSuggestions, String, Error, .errorDescription, missingContext (+20 more)
 
 ### Community 60 - "WebViewAction"
-Cohesion: 0.06
-Nodes (44): JavaScriptEvaluateble, Any, AnyPublisher, Error, SignalProducer, String, URL, Void (+36 more)
+Cohesion: 0.08
+Nodes (30): Any, Error, MainActor, Site, String, URL, URLInfo, Void (+22 more)
 
 ### Community 61 - "SearchBarViewModelImpl"
-Cohesion: 0.25
+Cohesion: 0.27
 Nodes (8): SearchBarViewModelImpl, .context, .searchSuggestionsDelegate, Context, UISearchBarDelegate, SearchBarViewModelImplTests, SearchBarVMFixture, SearchBarViewModelWithDelegates
 
 ### Community 62 - "Local Feature Source"
@@ -795,8 +799,8 @@ Cohesion: 0.14
 Nodes (14): LocalFeatureSource, .futureFeatureChanges, .rxFutureFeatureChanges, String, AnyPublisher, F, Never, Signal (+6 more)
 
 ### Community 63 - "Error"
-Cohesion: 0.11
-Nodes (16): CssParseError, failConvertStringToDouble, DbError, zombieInstance, NotSelectedIndex, OutOfBoundsIndex, C, CottonError (+8 more)
+Cohesion: 0.10
+Nodes (17): CssParseError, failConvertStringToDouble, DbError, zombieInstance, NotSelectedIndex, OutOfBoundsIndex, C, CottonError (+9 more)
 
 ### Community 64 - "FilesGridViewController"
 Cohesion: 0.13
@@ -807,8 +811,8 @@ Cohesion: 0.14
 Nodes (11): Database, .storeURL, .viewContext, NSManagedObjectContext, String, URL, Void, .shared (+3 more)
 
 ### Community 66 - "TabPreviewCell"
-Cohesion: 0.07
-Nodes (25): SiteCollectionViewCell, CGRect, CGSize, NSCoder, Site, UILabel, UITraitCollection, String (+17 more)
+Cohesion: 0.05
+Nodes (32): BlankWebPageViewController, SiteCollectionViewCell, CGRect, CGSize, NSCoder, Site, UILabel, UITraitCollection (+24 more)
 
 ### Community 68 - "CapturedScriptMessage"
 Cohesion: 0.20
@@ -819,56 +823,56 @@ Cohesion: 0.14
 Nodes (17): ViewModel, MainBrowserViewModel, BrowserContent(), BrowserContentPreview(), BrowserScreen(), BrowserContentViewModel, Blank, Favorites (+9 more)
 
 ### Community 70 - "URLInfo"
-Cohesion: 0.14
-Nodes (5): HttpScheme, HTTP, HTTPS, URLInfo, URLInfoTests
+Cohesion: 0.10
+Nodes (7): HttpScheme, HTTP, HTTPS, URLInfo, DomainNameTests, repeat(), URLInfoTests
 
-### Community 71 - ".registerTabsUseCases"
-Cohesion: 0.14
-Nodes (12): StrategyFactory, ServiceRegistry, Any, T, UseCaseLocator, StateHolder, String, T (+4 more)
+### Community 71 - ".configure"
+Cohesion: 0.18
+Nodes (8): StateHolder, ServiceRegistry, Any, T, UseCaseLocator, StateHolder, String, T
 
 ### Community 72 - "TabletSearchBarViewController"
 Cohesion: 0.05
-Nodes (29): UISearchBarDelegate, AllTabsViewModel, C, TabsPreviewsViewModelWithHolder, UISearchBarDelegate, UIViewController, TabletViewControllerFactory, .blankWebPageViewController (+21 more)
+Nodes (30): PhoneViewControllerFactory, .blankWebPageViewController, .createdDeviceSpecificSearchBarVC, .createdToolbaViewController, AllTabsViewModel, C, TabsPreviewsViewModelWithHolder, UISearchBarDelegate (+22 more)
 
-### Community 73 - "ConfiguredDownload"
-Cohesion: 0.12
-Nodes (24): .hlsVariantPreference, ConfiguredDownload, .excludeFromBackup, .fileDescription, .fileName, .hostname, .qualityListingDurationSeconds, .url (+16 more)
+### Community 73 - "DownloadVideoSourceUseCaseImpl"
+Cohesion: 0.13
+Nodes (18): DownloadVideoSourceUseCaseImpl, DetectedVideoSource, Downloadable, HLSDownloadEngine, Int64, VideoQualityOption, UnsupportedVideoDownloadStrategy, DownloadVideoSourceUseCaseTests (+10 more)
 
 ### Community 74 - "ApplicationFeature"
 Cohesion: 0.18
 Nodes (18): BasicFeature, AllowHLSInAppPlayback, .allowHLSInAppPlayback, .askVideoQuality, .dnsOverHTTPSAvailable, .javaScriptEnabled, .nativeAppRedirect, .videoDownloadSnifferEnabled (+10 more)
 
 ### Community 75 - "AddTabUseCase"
-Cohesion: 0.11
-Nodes (12): AllTabsViewModel, AddTabUseCase, AllTabsStateTransitioning, AllTabsStateContext, AllTabsStateContextProxy, AllTabsViewModelImpl, .context, Context (+4 more)
+Cohesion: 0.08
+Nodes (16): AllTabsViewModel, AddTabUseCase, AllTabsState, AllTabsStateTransitioning, BaseState, AllTabsStateContext, AllTabsStateContextProxy, AllTabsViewModelImpl (+8 more)
 
 ### Community 76 - "GenericConcurrentDataService"
 Cohesion: 0.17
-Nodes (12): Listener, DispatchQueue, DispatchQueueInterface, convention, GenericConcurrentDataService, Command, Result, ServiceData (+4 more)
+Nodes (12): DispatchQueueInterface, GenericConcurrentDataService, Command, Result, ServiceData, ServiceError, GenericDataServiceProtocol, ImmediateDispatchQueue (+4 more)
 
 ### Community 77 - "CottonTestURLSchemeHandler"
 Cohesion: 0.16
 Nodes (14): CottonTestSchemeError, .errorDescription, missingFixture, missingURL, unknownHost, unsupportedScheme, CottonTestURL, CottonTestURLSchemeHandler (+6 more)
 
 ### Community 78 - "HLSDownloadRunner"
-Cohesion: 0.13
-Nodes (20): AVFileType, ExportAttemptResult, failure, success, ExportRung, HLSDownloadRunner, .logText, AVAssetDownloadTask (+12 more)
+Cohesion: 0.11
+Nodes (27): AVAsset, AVAssetReaderTrackOutput, AVAssetWriterInput, AVFileType, AVMediaType, ExportAttemptResult, failure, success (+19 more)
 
 ### Community 79 - "View"
-Cohesion: 0.04
-Nodes (63): .uiKitWrapperView, HLSBuiltInRetryPolicyMenuView, .body, HLSDownloadEngineMenuView, .body, AppAsyncApiTypeView_Previews, .previews, View (+55 more)
+Cohesion: 0.05
+Nodes (48): .uiKitWrapperView, HLSBuiltInRetryPolicyMenuView, .body, HLSDownloadEngineMenuView, .body, AppAsyncApiTypeView_Previews, .previews, View (+40 more)
 
 ### Community 80 - "MockedNavAction"
-Cohesion: 0.14
-Nodes (9): MockedNavAction, URL, URLRequest, StaticString, T, TimeInterval, UInt, WebViewVMConcurrencyTests (+1 more)
+Cohesion: 0.13
+Nodes (10): NavigationActionable, MockedNavAction, URL, URLRequest, StaticString, T, TimeInterval, UInt (+2 more)
 
 ### Community 81 - "ApplicationEnumFeature"
 Cohesion: 0.10
 Nodes (25): AppAsyncApiFeature, .appDefaultAsyncApi, .hlsBuiltInRetryPolicy, .hlsDownloadEngine, .observingApi, .tabAddPosition, .tabDefaultContent, .videoQualityPreference (+17 more)
 
-### Community 82 - "CottonActivity"
-Cohesion: 0.12
-Nodes (16): AppNavigationAction, CottonActivity, Bundle, Content(), BrowserContentViewModel, Bundle, MainBrowserViewModel, MainActivity (+8 more)
+### Community 82 - "MainActivity.kt"
+Cohesion: 0.15
+Nodes (12): AppNavigationAction, Content(), BrowserContentViewModel, Bundle, MainBrowserViewModel, MainActivity, BrowserContentViewModel, NavigatableMainBrowserView() (+4 more)
 
 ### Community 83 - "Requirements"
 Cohesion: 0.08
@@ -890,32 +894,32 @@ Nodes (17): LogCategorizing, LogCategory, coordinator, custom, downloads, featur
 Cohesion: 0.08
 Nodes (23): ADDED Requirements, Requirement: Backend injection for tests, Requirement: Category routing, Requirement: CottonLoggerKit unit tests, Requirement: Lazy message formatting, Requirement: Migration of all print call sites, Requirement: OSLog-backed default backend with availability fallback, Requirement: Severity levels and minimum-level filtering (+15 more)
 
-### Community 88 - "TopSitesViewModel"
-Cohesion: 0.06
-Nodes (28): Binding, Site, URL, TitledImageView, .body, Context, UIViewControllerType, TopSitesLegacyView (+20 more)
+### Community 88 - "TopSitesViewV2"
+Cohesion: 0.12
+Nodes (13): Binding, Site, URL, TitledImageView, .body, Context, UIViewControllerType, TopSitesLegacyView (+5 more)
 
 ### Community 89 - "SearchDataService"
-Cohesion: 0.18
-Nodes (10): DataServiceFactory, SearchDataService, SearchStrategiesFactoryProtocol, AnyCancellable, Command, Result, ServiceData, ServiceError (+2 more)
+Cohesion: 0.12
+Nodes (14): String, Bundle, Data, XmlSearchPluginResource, DataServiceFactory, SearchDataService, SearchStrategiesFactoryProtocol, AnyCancellable (+6 more)
 
 ### Community 90 - "WebUserAgent"
 Cohesion: 0.06
 Nodes (34): RawValue, String, .description, .id, String, URL, WKWebView, WebViewDownloadContextProvider (+26 more)
 
 ### Community 91 - "DummyRxType"
-Cohesion: 0.12
-Nodes (13): DummyRxLifetime, DummyRxObserver, DummyRxType, .endpoint, .lifetime, .observer, Endpoint, Hasher (+5 more)
+Cohesion: 0.18
+Nodes (10): DummyRxLifetime, DummyRxType, .endpoint, .lifetime, .observer, Endpoint, Hasher, RX (+2 more)
 
-### Community 92 - "SearchAutocompleteStrategy"
-Cohesion: 0.21
-Nodes (6): SearchAutocompleteStrategy, DDGoAutocompleteStrategy, AnyPublisher, Context, SignalProducer, String
+### Community 92 - "Identifiable"
+Cohesion: 0.10
+Nodes (17): String, .id, HLSBuiltInRetryPolicy, ask, automatic, .description, .id, RawValue (+9 more)
 
 ### Community 93 - "HLSVariantDescriptor"
-Cohesion: 0.11
-Nodes (13): AVFoundationHLSVariantLister, AVAssetVariant, String, HLSAssetDownloadRequest, String, URL, HLSVariantDescriptor, .sortScore (+5 more)
+Cohesion: 0.12
+Nodes (8): AVFoundation, AVFoundationHLSVariantLister, AVAssetVariant, String, HLSVariantDescriptor, .sortScore, HLSVariantPicker, VideoQualityOptionTests
 
 ### Community 94 - "WebContentCoordinator"
-Cohesion: 0.13
+Cohesion: 0.12
 Nodes (10): Float, R, Site, String, UINavigationController, UIView, WebContentCoordinator, .siteNavigationDelegate (+2 more)
 
 ### Community 95 - "RecordingUseCase"
@@ -923,24 +927,24 @@ Cohesion: 0.12
 Nodes (19): HLSBuiltInRetryViewModelTests, IdleSession, PlentyOfDiskSpace, RecordingUseCase, StubContext, StubSettings, DetectedVideoSource, Downloadable (+11 more)
 
 ### Community 96 - "VideoDownloadRowViewModel"
-Cohesion: 0.15
-Nodes (16): DownloadContextProviding, DownloadPresentationSettingsReading, DetectedVideoSource, Error, Never, Result, String, Task (+8 more)
+Cohesion: 0.16
+Nodes (13): DetectedVideoSource, Error, Never, Result, String, Task, UIButton, VideoQualityOption (+5 more)
 
-### Community 97 - "WebViewLegacyView"
-Cohesion: 0.29
-Nodes (7): Context, Site, UIViewControllerType, W, WebView, .body, WebViewLegacyView
+### Community 97 - "SwiftUIMode"
+Cohesion: 0.12
+Nodes (18): SwiftUIMode, compatible, full, .uiKitWrapperView, BrowserContentView, .body, Binding, W (+10 more)
 
 ### Community 98 - "Requirements"
 Cohesion: 0.09
 Nodes (22): Purpose, Requirement: Actionable sync transitions retired for WebView, Requirement: Async WebView transition strategy, Requirement: Consumers use sendAction and statePublisher, Requirement: StateContext for WebView side effects, Requirement: WebView state and action kit conformances, Requirement: WebViewModel uses BaseViewModel and ViewModelStateMachine, Requirements (+14 more)
 
 ### Community 99 - "Sendable"
-Cohesion: 0.07
-Nodes (36): chosenVariantIndex(), download(), Downloadable, .qualityListingDurationSeconds, init(), makeListingRequest(), peakDiskUse(), qualityOptions() (+28 more)
+Cohesion: 0.10
+Nodes (26): download(), init(), HLSAssetDownloadCancellableHandle, HLSAssetDownloadCancellable, HLSAssetDownloadRequest, HLSAssetDownloadSessioning, HLSVariantListing, PendingHLSAssetDownloadCancellable (+18 more)
 
 ### Community 100 - "SearchSuggestionsViewController"
-Cohesion: 0.12
-Nodes (11): String, SearchSuggestionsViewController, .state, AnyCancellable, IndexPath, NSCoder, SearchSuggestionsState, String (+3 more)
+Cohesion: 0.10
+Nodes (14): SearchSuggestionsViewModel, String, SearchSuggestionsControllerInterface, SearchSuggestionsViewController, .state, String, AnyCancellable, IndexPath (+6 more)
 
 ### Community 101 - "ReusableItem"
 Cohesion: 0.22
@@ -951,24 +955,24 @@ Cohesion: 0.19
 Nodes (12): CoreBrowser.Tab, .preview, CGImage, CGFloat, CGPoint, CGSize, UIColor, UIImage (+4 more)
 
 ### Community 103 - "SearchSuggestionsViewModelImpl"
-Cohesion: 0.05
-Nodes (30): FetchAutocompleteSuggestionsUseCase, SearchSuggestionsStateContext, SearchSuggestionsStateContextProxy, KnownDomains, QuerySuggestions, String, SearchSuggestionsStateTransitioning, SearchSuggestionsViewModelImpl (+22 more)
+Cohesion: 0.16
+Nodes (8): SearchSuggestionsStateTransitioning, SearchSuggestionsViewModelImpl, .context, Context, KnownDomains, QuerySuggestions, String, SearchViewContext
 
 ### Community 104 - "HLSManualDownloadEngine"
-Cohesion: 0.15
-Nodes (17): progress, Array, AudioSelection, HLSManualDownloadEngine, HLSManualDownloadFile, LoadedPlaylist, ResolvedSelection, Data (+9 more)
+Cohesion: 0.21
+Nodes (15): progress, HLSAudioVideoMuxing, Array, AudioSelection, HLSManualDownloadEngine, HLSManualDownloadFile, LoadedPlaylist, ResolvedSelection (+7 more)
 
 ### Community 105 - "ImageParseResult"
-Cohesion: 0.18
-Nodes (12): ImageEncoding, xIcon, ImageParseResult, base64, none, url, OpenSearch, String (+4 more)
+Cohesion: 0.17
+Nodes (13): ImageEncoding, xIcon, ImageParseResult, base64, none, url, OpenSearch, String (+5 more)
 
 ### Community 106 - "TabsListError"
 Cohesion: 0.09
-Nodes (20): AsyncStream, Array, MutationLockGate, Void, NSError, String, TabsListError, closingNonExistingTab (+12 more)
+Nodes (19): AsyncStream, MutationLockGate, Void, NSError, String, TabsListError, closingNonExistingTab, .errorDescription (+11 more)
 
 ### Community 107 - "LazyServiceLocator"
-Cohesion: 0.24
-Nodes (8): LazyServiceLocator, ServiceRecord, fromClosure, instance, Any, ObjectIdentifier, String, T
+Cohesion: 0.20
+Nodes (9): LazyServiceLocator, ServiceRecord, fromClosure, instance, Any, ObjectIdentifier, String, T (+1 more)
 
 ### Community 108 - "FakeTabStateContext"
 Cohesion: 0.18
@@ -986,9 +990,9 @@ Nodes (17): openspec-explore, /opsx-apply, /opsx-archive, /opsx-continue, /opsx-
 Cohesion: 0.09
 Nodes (22): DownloadError, failedCreateFileProviderFolder, failedExcludeFromBackup, hlsAssemblyUnsupported, hlsInAppPlaybackDisabled, hlsRefused, httpStatus, .httpStatusCode (+14 more)
 
-### Community 112 - "ResponseType"
-Cohesion: 0.09
-Nodes (17): String, DDGoSuggestionsResponse, .successCodes, Endpoint, DDGoSuggestionsClientRxSubscriber, DDGoSuggestionsClientSubscriber, Decoder, String (+9 more)
+### Community 112 - "DDGoSuggestionsResponse"
+Cohesion: 0.13
+Nodes (11): String, DDGoSuggestionsResponse, .successCodes, Endpoint, DDGoSuggestionsClientRxSubscriber, DDGoSuggestionsClientSubscriber, Decoder, String (+3 more)
 
 ### Community 113 - "Google Suggestions Client"
 Cohesion: 0.14
@@ -998,53 +1002,53 @@ Nodes (11): String, Endpoint, GSearchSuggestionsResponse, .successCodes, Decoder
 Cohesion: 0.09
 Nodes (21): Purpose, Requirement: Async SearchSuggestions transition strategy, Requirement: Consumers use sendAction and statePublisher, Requirement: Progressive known-domains then suggestions publish, Requirement: SearchSuggestions state and action kit conformances, Requirement: SearchSuggestions uses BaseViewModel and ViewModelStateMachine, Requirement: StateContext for SearchSuggestions side effects, Requirements (+13 more)
 
-### Community 115 - ".evaluateWithRecovery"
-Cohesion: 0.33
-Nodes (4): DefaultTrustEvaluator, SecTrust, Self, String
+### Community 115 - "AuthChallenge.swift"
+Cohesion: 0.40
+Nodes (3): DefaultTrustEvaluator, Self, Security
 
 ### Community 116 - "DownloadButtonCellView"
 Cohesion: 0.11
 Nodes (15): FileDownloadViewDelegate, DownloadButtonCellView, .buttonState, .downloadButton, .previewImageView, .viewModel, DetectedVideoSource, Disposable (+7 more)
 
-### Community 117 - "CoreUseCase"
-Cohesion: 0.10
-Nodes (14): CoreUseCase, Error, Input, Output, Task, Void, ReadTabsCountUseCase, ReadTabsCountUseCaseImpl (+6 more)
+### Community 117 - ".makeTask"
+Cohesion: 0.29
+Nodes (6): Error, Input, Output, Task, Void, TaskPriority
 
 ### Community 118 - "SearchServiceData"
 Cohesion: 0.14
 Nodes (11): SearchServiceData, .resolvedURL, .searchURL, .suggestions, SuggestionsRequest, String, URL, GenericServiceData (+3 more)
 
 ### Community 119 - "ImageSource"
-Cohesion: 0.16
-Nodes (14): Error, .errorDescription, missingContext, ImageSource, image, url, urlWithPlaceholder, BaseState (+6 more)
+Cohesion: 0.22
+Nodes (10): ImageSource, image, url, urlWithPlaceholder, BaseState, C, String, UIColor (+2 more)
 
-### Community 120 - "MenuStatefullLabel"
-Cohesion: 0.19
-Nodes (8): AlignTextRight, MenuStatefullLabel, .body, String, CustomHStackStyle, SearchBarViewV2_Previews, View, ViewModifier
+### Community 120 - "SearchBarViewV2"
+Cohesion: 0.07
+Nodes (26): SearchBarStateTransitioning, ClearCancelButtonViewModel, ClearCancelPairButton, .body, ClearCancelPairButton_Previews, .previews, LocalizedStringKey, Void (+18 more)
 
 ### Community 121 - ".source"
 Cohesion: 0.23
 Nodes (8): AppEnumFeaturePublisher, AppFeaturePublisher, StateHolder, F, Never, Signal, String, EnumFeatureSource
 
 ### Community 122 - "Double"
-Cohesion: 0.17
+Cohesion: 0.15
 Nodes (13): HLSBuiltInDiskUsePolicy, HLSDiskUsePolicy, Array, Double, Int64, String, VideoQualityListingContext, VideoQualityOption (+5 more)
 
 ### Community 123 - "AlamofireHTTPAdaptee"
 Cohesion: 0.23
 Nodes (9): AlamofireHTTPAdaptee, Endpoint, Future, Response, Result, RxFreeDummy, Server, URLRequest (+1 more)
 
-### Community 124 - "ClosureVoidWrapper"
-Cohesion: 0.33
-Nodes (8): ClosureVoidWrapper, CombinePromiseVoidWrapper, Endpoint, Future, Hasher, Result, Server, Void
+### Community 124 - "Hashable"
+Cohesion: 0.26
+Nodes (10): ClosureVoidWrapper, CombinePromiseVoidWrapper, Endpoint, Future, Hasher, Result, Server, Void (+2 more)
 
-### Community 125 - "ResignKeyboardOnDragGesture"
-Cohesion: 0.32
-Nodes (4): UIApplication, ResignKeyboardOnDragGesture, View, .isPad
+### Community 125 - "AppDelegate"
+Cohesion: 0.16
+Nodes (9): AppDelegate, Any, UIApplication, ResignKeyboardOnDragGesture, View, .isPad, AppAssembler, UIApplicationDelegate (+1 more)
 
-### Community 126 - "TopSitesViewModelImpl"
-Cohesion: 0.10
-Nodes (14): TopSitesStateContext, TopSitesStateContextProxy, TopSitesStateTransitioning, Context, Site, TopSitesViewModelImpl, .context, StateContext (+6 more)
+### Community 126 - "ReplaceSelectedTabUseCase"
+Cohesion: 0.11
+Nodes (12): ReplaceSelectedTabUseCase, ModuleVMFactory, SearchBarViewModelWithDelegates, Site, SearchBarContext, TopSitesStateContext, TopSitesStateContextProxy, TopSitesStateTransitioning (+4 more)
 
 ### Community 127 - "Host Domain Logic"
 Cohesion: 0.14
@@ -1063,8 +1067,8 @@ Cohesion: 0.11
 Nodes (19): 10. Instagram coexistence, 11. Build and test tooling, 12. Security, privacy, policy, 13. Video quality selection (HLS variants), 14. Deny-list is visible to the user, 15. Web view User-Agent setting, 16. Deferred: HLS strategy B (manual engine) as an opt-in fallback, 17. Free disk space is checked before every download (+11 more)
 
 ### Community 131 - "SearchEngine"
-Cohesion: 0.24
-Nodes (7): CottonBase.HTTPMethod, SearchEngine, String, URL, URLQueryItem, OpenSearch, URLComponents
+Cohesion: 0.17
+Nodes (10): Description, OpenSearch, Data, CottonBase.HTTPMethod, SearchEngine, String, URL, URLQueryItem (+2 more)
 
 ### Community 132 - "Project Architecture Conventions"
 Cohesion: 0.18
@@ -1083,48 +1087,48 @@ Cohesion: 0.14
 Nodes (13): Character, .isDigit, .isHexDigit, .isLetter, .isLowercase, .isMaximumAllowed, .isName, .isNameStart (+5 more)
 
 ### Community 136 - "MainBrowserViewController"
-Cohesion: 0.11
-Nodes (11): MainBrowserViewController, .preferredStatusBarStyle, C, NSCoder, UIEvent, UIStatusBarStyle, UITouch, AllTabsViewModel (+3 more)
+Cohesion: 0.15
+Nodes (7): MainBrowserViewController, .preferredStatusBarStyle, C, NSCoder, UIEvent, UIStatusBarStyle, UITouch
 
 ### Community 137 - ".containsBox"
-Cohesion: 0.10
-Nodes (13): AVFoundationHLSAudioVideoMuxer, HLSAudioVideoMuxing, HLSFMP4Assembler, Data, String, UInt32, URL, BundleToken (+5 more)
+Cohesion: 0.16
+Nodes (8): AVMutableComposition, AVFoundationHLSAudioVideoMuxer, URL, HLSFMP4Assembler, Data, String, UInt32, URL
 
-### Community 138 - "SuggestionRowView"
-Cohesion: 0.28
-Nodes (8): .dynamicView, Mode, domain, suggestion, SuggestionRowView, .body, Binding, String
+### Community 138 - "HLSAssetDownloadCleanupGate"
+Cohesion: 0.17
+Nodes (7): AVAssetDownloadURLSession, HLSAssetDownloadCleanupGate, CheckedContinuation, Never, EventOrder, ReadyFlag, String
 
 ### Community 139 - "Data Service Locator"
 Cohesion: 0.16
 Nodes (8): ServiceRegistry.StateHolder, .tabsService, String, T, DataServiceLocator, Any, String, T
 
 ### Community 140 - "UIFrameworkType"
-Cohesion: 0.08
-Nodes (25): .swiftUIMode, RawValue, String, .description, .id, AppStartInfo, AllTabsViewModel, SearchBarViewModelWithDelegates (+17 more)
+Cohesion: 0.06
+Nodes (40): MainBrowserV2ViewController, AllTabsViewModel, C, NSCoder, S, SB, W, MainBrowserView (+32 more)
 
 ### Community 141 - "SearchServiceError"
 Cohesion: 0.18
 Nodes (9): SearchServiceError, .errorDescription, failedToCreateSearchEngine, requestDataWhenNotCorrectState, strategyError, xmlParsingError, zombyInstance, NSError (+1 more)
 
-### Community 142 - "AnyDownloadable"
-Cohesion: 0.12
-Nodes (17): AnyDownloadable, .excludeFromBackup, .fileDescription, .fileName, .hostname, .url, HLSQualityFileNaming, String (+9 more)
+### Community 142 - "ConfiguredDownload"
+Cohesion: 0.09
+Nodes (25): .hlsVariantPreference, AnyDownloadable, .excludeFromBackup, .fileDescription, .fileName, .hostname, .url, ConfiguredDownload (+17 more)
 
-### Community 143 - "TabsPreviewState"
-Cohesion: 0.20
-Nodes (6): BaseState, TabsPreviewState, .itemsNumber, loading, tabs, TabsPreviewStateTransitioning
+### Community 143 - ".execute"
+Cohesion: 0.26
+Nodes (6): SaveOfflineHLSPackageUseCaseImpl, Fixture, InMemoryOfflineHLSPackageStore, OfflineHLSPackageUseCaseTests, String, URL
 
 ### Community 144 - "WebViewVMFixture"
-Cohesion: 0.16
-Nodes (9): DomainName, Site, String, URLInfo, WebViewVMFixture, MockResolveDNSUseCase, async, URL (+1 more)
+Cohesion: 0.22
+Nodes (6): DomainName, Site, String, URLInfo, WebViewVMFixture, WebViewVmDNSoverHTTPSConcurrencyTests
 
 ### Community 145 - "DownloadSessioning"
-Cohesion: 0.11
-Nodes (15): ProgressiveDownloadStrategy, Downloadable, Int64, VideoQualityOption, DefaultDownloadSession, DownloadSessioning, DownloadSessionProvider, DownloadSessionProviderStorage (+7 more)
+Cohesion: 0.13
+Nodes (13): ProgressiveDownloadStrategy, Downloadable, Int64, VideoQualityOption, DefaultDownloadSession, DownloadSessioning, DownloadSessionProvider, DownloadSessionProviderStorage (+5 more)
 
-### Community 146 - ".debug"
-Cohesion: 0.15
-Nodes (11): AuthHandler, String, Hasher, MainActor, SecTrust, String, URLAuthenticationChallenge, URLInfo (+3 more)
+### Community 146 - "WebViewAuthChallengeHandler"
+Cohesion: 0.23
+Nodes (10): AuthHandler, Hasher, MainActor, SecTrust, String, URLAuthenticationChallenge, URLInfo, WKWebView (+2 more)
 
 ### Community 147 - "Instagram Extraction JS"
 Cohesion: 0.36
@@ -1134,9 +1138,9 @@ Nodes (12): cottonFindTitleFromNode(), cottonHandleHtml(), cottonHandleHttpRespo
 Cohesion: 0.12
 Nodes (16): author, description, devDependencies, esbuild, eslint, license, name, private (+8 more)
 
-### Community 149 - "Hashable"
-Cohesion: 0.26
-Nodes (11): ClosureWrapper, CombinePromiseWrapper, Endpoint, Future, Hasher, Response, Result, Server (+3 more)
+### Community 149 - "ClosureWrapper"
+Cohesion: 0.29
+Nodes (9): ClosureWrapper, CombinePromiseWrapper, Endpoint, Future, Hasher, Response, Result, Server (+1 more)
 
 ### Community 150 - "TabsIndexSelectionSnapshot"
 Cohesion: 0.22
@@ -1163,40 +1167,40 @@ Cohesion: 0.15
 Nodes (12): Data, TabsServiceCommand, addTab, closeAll, closeTab, closeTabWithId, getAllTabs, getSelectedTabId (+4 more)
 
 ### Community 156 - ".resolvedDomainName"
-Cohesion: 0.16
-Nodes (10): Endpoint, AnyPublisher, GDNSJsonClientRxSubscriber, GDNSJsonClientSubscriber, ResolvedURLProducer, String, URL, GDNSjsonEndpoint (+2 more)
+Cohesion: 0.21
+Nodes (8): AnyPublisher, GDNSJsonClientRxSubscriber, GDNSJsonClientSubscriber, ResolvedURLProducer, String, URL, GDNSjsonProducer, GDNSjsonPublisher
 
 ### Community 157 - "classify.js"
 Cohesion: 0.23
 Nodes (15): isDash(), isHls(), classify(), DASH_CONTENT_TYPES, DASH_EXTENSIONS, extensionOf(), HLS_CONTENT_TYPES, HLS_EXTENSIONS (+7 more)
 
 ### Community 158 - "HLSByteFetching"
-Cohesion: 0.18
-Nodes (10): HLSBoundedSegmentDownloader, HLSByteFetching, HLSCompletedCounter, HLSPlaylistHeaderFetcher, HLSSegmentDownloadRequest, HLSTemporaryStore, Data, String (+2 more)
-
-### Community 159 - "MainBrowserView.kt"
 Cohesion: 0.16
-Nodes (10): BrowserContentViewModel, MainBrowserView(), SearchBarView(), SearchSuggestionsView(), UInt, TabsCountButton(), ViewModel, SearchBarViewModel (+2 more)
+Nodes (12): HLSBoundedSegmentDownloader, HLSByteFetching, HLSCompletedCounter, HLSPlaylistHeaderFetcher, HLSSegmentDownloadRequest, HLSTemporaryStore, Data, String (+4 more)
+
+### Community 159 - "Dp"
+Cohesion: 0.13
+Nodes (14): BrowserContentViewModel, MainBrowserView(), SearchBarView(), SearchSuggestionsView(), Site, SiteCard(), SiteCardPreview(), UInt (+6 more)
 
 ### Community 160 - "GoogleDNSEndpointError"
-Cohesion: 0.22
-Nodes (8): GoogleDNSEndpointError, dnsStatusError, emptyAnswers, .errorDescription, recordTypeParsing, Int32, String, UInt32
+Cohesion: 0.18
+Nodes (9): GoogleDNSEndpointError, dnsStatusError, emptyAnswers, .errorDescription, recordTypeParsing, Int32, String, UInt32 (+1 more)
 
 ### Community 161 - "VideoDownloadRowViewModelTests"
-Cohesion: 0.14
+Cohesion: 0.15
 Nodes (15): StubContext, StubDiskSpace, StubSettings, StubUseCase, DetectedVideoSource, Duration, HLSBuiltInRetryPolicy, HLSDownloadEngine (+7 more)
 
 ### Community 162 - ".parse"
-Cohesion: 0.16
-Nodes (10): HLSManualRefusal, String, fixtureData(), fixtureText(), fixtureURL(), HLSManualRefusalTests, HLSPlaylistParserTests, Data (+2 more)
+Cohesion: 0.13
+Nodes (12): SecTrust, String, HLSManualRefusal, String, fixtureData(), fixtureText(), fixtureURL(), HLSManualRefusalTests (+4 more)
 
 ### Community 163 - ".error"
 Cohesion: 0.12
 Nodes (13): Site, URL, WebViewController, .canGoBack, .canGoForward, .host, .siteSettings, .url (+5 more)
 
-### Community 164 - "MainBrowserView"
-Cohesion: 0.18
-Nodes (16): MainBrowserV2ViewController, AllTabsViewModel, C, NSCoder, S, SB, W, MainBrowserView (+8 more)
+### Community 164 - "TopSitesViewController"
+Cohesion: 0.12
+Nodes (13): Bundle, C, CGSize, IndexPath, NSCoder, String, UICollectionView, UICollectionViewCell (+5 more)
 
 ### Community 165 - "ADDED Requirements"
 Cohesion: 0.12
@@ -1206,21 +1210,21 @@ Nodes (15): ADDED Requirements, Requirement: BaseViewModel integrates the machin
 Cohesion: 0.30
 Nodes (6): URL, URLRequest, URLInfo, .platformURL, .urlRequest, .urlWithResolvedDomainName
 
-### Community 167 - "HttpClientTests"
-Cohesion: 0.08
-Nodes (16): JSONEncoding, Any, String, URLRequest, JSONRequestEncodable, URLRequest, URLRequestCreatable, CSSBackgroundImageTests (+8 more)
+### Community 167 - "AutoMockable"
+Cohesion: 0.07
+Nodes (24): AutoMockable, BaseUseCaseKit, JSONEncoding, Any, String, URLRequest, JSONRequestEncodable, URLRequest (+16 more)
 
-### Community 168 - "BrowserToolbarState"
-Cohesion: 0.20
-Nodes (5): BrowserToolbarError, navigationUpdateWithoutData, progressUpdateWithoutData, BrowserToolbarState, BrowserToolbarStateTransitioning
+### Community 168 - "BrowserToolbarViewContextImpl"
+Cohesion: 0.11
+Nodes (11): BrowserToolbarViewContextImpl, .siteNavigationDelegate, .vcFactory, BrowserToolbarViewModel, BrowserToolbarViewModel, BrowserToolbarError, navigationUpdateWithoutData, progressUpdateWithoutData (+3 more)
 
 ### Community 169 - "CommandExecutionData"
 Cohesion: 0.07
-Nodes (29): CommandExecutionData, finished, inProgress, notStarted, started, E, Output, Self (+21 more)
+Nodes (30): CommandExecutionData, finished, inProgress, notStarted, started, E, Output, Self (+22 more)
 
 ### Community 170 - "TabsDataService"
-Cohesion: 0.08
-Nodes (23): DelayedTabAddedNotification, Command, Data, Output, ServiceData, TabsDataService, .selectedTabIdentifier, .tabs (+15 more)
+Cohesion: 0.09
+Nodes (22): DelayedTabAddedNotification, Command, Data, Output, ServiceData, TabsDataService, .selectedTabIdentifier, .tabs (+14 more)
 
 ### Community 171 - "Graphify Knowledge Graph"
 Cohesion: 0.30
@@ -1231,8 +1235,8 @@ Cohesion: 0.13
 Nodes (13): DomainName, DotAtBeginning, DoubleDots, EmptyLastLabel, EmptyString, Error, Throwable, NoDomainLabelParts (+5 more)
 
 ### Community 173 - ".present"
-Cohesion: 0.16
-Nodes (11): ActionHandler, URL, OfflineHLSPlayerViewController, AVPlayerViewController, NSCoder, URL, AlertPresenter, String (+3 more)
+Cohesion: 0.15
+Nodes (12): ActionHandler, URL, OfflineHLSPlayerViewController, AVPlayerViewController, NSCoder, URL, AlertPresenter, String (+4 more)
 
 ### Community 174 - "SwiftUIPreviewable"
 Cohesion: 0.32
@@ -1246,9 +1250,9 @@ Nodes (8): Downloadable, .excludeFromBackup, .fileExtension, .fileName, .request
 Cohesion: 0.12
 Nodes (15): Context, D1: Typealias + subclass like other adopters, D2: Parameterize state by context; `createInitial` → `.pendingLoad`, D3: Async strategy, not a sync `Actionable` wrapper, D4: Split pure graph vs side effects via context; thin auto-chain, D5: `statePublisher` is primary; `webPageState` is legacy, D6: `WebViewAction: ViewModelAction` with manual `allCases`, D7: Context proxy pattern (+7 more)
 
-### Community 177 - "DnsRR"
-Cohesion: 0.11
-Nodes (21): Answer, CodingKeys, answer, ipAddress, name, status, type, DNSRecordType (+13 more)
+### Community 177 - "GoogleDNSOverJSONResponse"
+Cohesion: 0.23
+Nodes (11): Answer, CodingKeys, answer, ipAddress, name, status, type, GoogleDNSOverJSONResponse (+3 more)
 
 ### Community 178 - "CottonPluginError"
 Cohesion: 0.14
@@ -1259,12 +1263,12 @@ Cohesion: 0.24
 Nodes (6): DEBOUNCE_MS, MAX_SOURCES_PER_DOCUMENT, MAX_SOURCES_PER_MESSAGE, mergeVia(), SourceRegistry, createHarness()
 
 ### Community 180 - "Route"
-Cohesion: 0.10
-Nodes (16): BlankContentRoute, Route, MenuScreenRoute, LoadingProgressPart, LoadingProgressRoute, showProgress, Float, ToolbarRoute (+8 more)
+Cohesion: 0.07
+Nodes (24): BlankContentRoute, Route, MenuScreenRoute, LinkTagsRoute, closeTags, openInstagramTags, openVideoDownloads, LoadingProgressRoute (+16 more)
 
-### Community 181 - "OfflineHLSPackageRecord"
-Cohesion: 0.06
-Nodes (38): HLSOfflinePackageFileOperations, FileManager, Int64, URL, HLSOfflinePackagePathResolver, String, URL, JSONOfflineHLSPackageStore (+30 more)
+### Community 181 - "VideoDownloadDependencies"
+Cohesion: 0.20
+Nodes (13): OfflineHLSPackageStoring, VideoDownloadDependencies, DeleteOfflineHLSPackageUseCase, DeleteOfflineHLSPackageUseCaseImpl, HLSDownloadPackagePersistingAdapter, OfflineHLSPackagePersistenceConfiguration, OfflineHLSPackageReconcileResult, ReconcileOfflineHLSPackagesUseCase (+5 more)
 
 ### Community 182 - "Requirements"
 Cohesion: 0.12
@@ -1275,12 +1279,12 @@ Cohesion: 0.15
 Nodes (12): 10. Video quality selection and download settings (design Decision 13), 11. Web view User-Agent setting (design Decision 15), 12. Cleanup, documentation, verification, 1. Reproduce and set up the JS toolchain, 2. Sniffer JS: pure logic (unit-tested with `node --test`), 3. Sniffer JS: channels (verified with the WKWebView fixtures), 4. Swift: injection plumbing, 5. Swift: bridge, model, aggregation (+4 more)
 
 ### Community 184 - "MainScreenSubview"
-Cohesion: 0.17
-Nodes (9): MainScreenSubview, dummyView, filesGrid, linkTags, loadingProgress, searchBar, tabs, toolbar (+1 more)
+Cohesion: 0.25
+Nodes (8): MainScreenSubview, dummyView, filesGrid, linkTags, loadingProgress, searchBar, toolbar, webContentContainer
 
-### Community 185 - "LocalizedError"
-Cohesion: 0.13
-Nodes (12): SearchBarError, alreadyInSearchMode, cannotCancelSearchWhenInViewMode, cannotSeeSuggestionsInViewMode, .errorDescription, failToCreatUrlFromDomain, failToInitNewSiteValue, invalidDummyState (+4 more)
+### Community 185 - "SearchBarError"
+Cohesion: 0.18
+Nodes (10): SearchBarError, alreadyInSearchMode, cannotCancelSearchWhenInViewMode, cannotSeeSuggestionsInViewMode, .errorDescription, failToCreatUrlFromDomain, failToInitNewSiteValue, invalidDummyState (+2 more)
 
 ### Community 186 - "RestClient"
 Cohesion: 0.12
@@ -1302,21 +1306,21 @@ Nodes (10): AutoHashable, AutoMockable, ProcessInfo, .unitTesting, HLSBuiltInPea
 Cohesion: 0.14
 Nodes (13): 1. Thicken existing split use cases (no aggregate write type), 2. Data service becomes selection-policy agnostic, 3. Snapshot `IndexSelectionContext` in the close use case, 4. Last-tab close in `CloseTabUseCase`, 5. DI wiring, 6. Cross-use-case composition (acyclic), 7. Thicken `ReplaceSelectedTabUseCase` (follow-up), Context (+5 more)
 
-### Community 191 - "FileDownloadViewModel"
+### Community 191 - "AnyObject"
 Cohesion: 0.10
-Nodes (23): DownloadState, error, errorOfferingBuiltInRetry, finished, `in`, initial, insufficientSpace, started (+15 more)
+Nodes (27): AnyObject, DownloadContextProviding, DownloadPresentationSettingsReading, DownloadState, error, errorOfferingBuiltInRetry, finished, `in` (+19 more)
 
 ### Community 192 - ".insert"
 Cohesion: 0.30
 Nodes (5): ClientRxSubscriber, ClientRxVoidSubscriber, R, RX, S
 
 ### Community 193 - "SearchSuggestionsResponse"
-Cohesion: 0.18
-Nodes (11): SearchSuggestionsResponse, String, GoogleAutocompleteStrategy, AnyPublisher, Context, SignalProducer, String, MockSearchAutocompleteStrategy (+3 more)
+Cohesion: 0.09
+Nodes (18): StrategyFactory, SearchAutocompleteStrategy, SearchSuggestionsResponse, String, DDGoAutocompleteStrategy, AnyPublisher, Context, SignalProducer (+10 more)
 
 ### Community 194 - "SearchBarAction"
-Cohesion: 0.11
-Nodes (17): PhoneSearchBarLegacyView, Context, UISearchBarDelegate, UIViewControllerType, SearchBarAction, cancelSearch, clearView, selectSuggestion (+9 more)
+Cohesion: 0.09
+Nodes (21): .fullySwiftUIView, PhoneSearchBarLegacyView, Context, UISearchBarDelegate, UIViewControllerType, Context, UISearchBarDelegate, UIViewControllerType (+13 more)
 
 ### Community 195 - "SearchBarState"
 Cohesion: 0.08
@@ -1331,8 +1335,8 @@ Cohesion: 0.24
 Nodes (4): String, TabStateContext, TabStateContextProxy, .tabTitle
 
 ### Community 198 - "BrowserToolbarAction"
-Cohesion: 0.20
-Nodes (9): BrowserToolbarAction, goBack, goForward, reload, replaceWebInterface, stopWebViewReusage, updateNavigation, updateProgress (+1 more)
+Cohesion: 0.11
+Nodes (16): TabsPreviewsAction, addDefaultTab, closeTab, load, select, selectTabIdWithoutSaving, BrowserToolbarAction, goBack (+8 more)
 
 ### Community 199 - "Web View Mocks"
 Cohesion: 0.29
@@ -1342,13 +1346,13 @@ Nodes (7): MockedWebViewWithError, Any, Error, MainActor, Sendable, String, Void
 Cohesion: 0.25
 Nodes (8): Android Play Store Launcher Icon, Android Launcher Foreground Icon (hdpi), Android Launcher Icon (hdpi), Android Launcher Round Icon (hdpi), Cotton Android App, Cotton Web Browser, Cotton-Android CI Workflow, make github-workflow-android
 
-### Community 201 - "UIImageView"
-Cohesion: 0.18
-Nodes (7): BlankWebPageViewController, .mediaFilePreviewURL, URL, UIImageView, CGRect, NSCoder, TabState
+### Community 201 - "GoogleDNSStrategy"
+Cohesion: 0.17
+Nodes (10): DNSResolvingStrategy, GoogleDNSContext, GoogleDNSStrategy, AnyPublisher, Client, Context, HttpKitRxSubscriber, HttpKitSubscriber (+2 more)
 
 ### Community 202 - ".warning"
-Cohesion: 0.13
-Nodes (16): Any, BaseJSHandler, MessageKey, domVideos, html, log, mediaSources, Any (+8 more)
+Cohesion: 0.14
+Nodes (14): BaseJSHandler, MessageKey, domVideos, html, log, mediaSources, Any, WKFrameInfo (+6 more)
 
 ### Community 203 - "View Controller Creation"
 Cohesion: 0.36
@@ -1358,25 +1362,29 @@ Nodes (4): Self, String, T, UIViewController
 Cohesion: 0.24
 Nodes (9): AlamofireHTTPRxAdaptee, Endpoint, Future, ObserverWrapper, Response, Result, Server, URLRequest (+1 more)
 
+### Community 205 - "BottomViewCoordinator"
+Cohesion: 0.15
+Nodes (9): BottomViewCoordinator, .startedView, .underToolbarViewBounds, CGRect, NSLayoutConstraint, NSLayoutYAxisAnchor, SP, UINavigationController (+1 more)
+
 ### Community 206 - "CottonMenuItem"
 Cohesion: 0.15
 Nodes (12): CottonMenuItem, asyncApi, defaultTabContent, hlsBuiltInRetry, hlsDownloadEngine, observingApi, tabAddPosition, uiFramework (+4 more)
 
 ### Community 207 - "Site"
-Cohesion: 0.31
+Cohesion: 0.32
 Nodes (5): Site, .id, String, URL, URLDomainNameResolve
 
 ### Community 208 - "InstagramContentDelegate"
-Cohesion: 0.29
-Nodes (7): InstagramHandler, MessageKey, log, singleVideoNode, videoNodes, WKScriptMessage, InstagramContentDelegate
+Cohesion: 0.12
+Nodes (17): InstagramHandler, MessageKey, log, singleVideoNode, videoNodes, WKScriptMessage, JSPluginsBuilder, .jsProgram (+9 more)
 
 ### Community 209 - "Decisions"
 Cohesion: 0.13
 Nodes (14): Context, D1: Reuse `CommandExecutionData` as the cache entry; do not add a new type, D2: Cache storage is the existing `CommandExecutionData` fields on `TabsServiceData`, D3: Cold is `.notStarted`; failure is `.finished(.failure)` and retryable, D4: Load coalesce helper lives on `CommandExecutionData` in `GenericServiceKit`, D5: Initial load moves out of crash-prone `init` path gradually, D6: Mutating commands await `.inProgress` cache instead of failing, D7: One shared mutation lock, not per-command `.inProgress` (+6 more)
 
 ### Community 210 - "Endpoint"
-Cohesion: 0.20
-Nodes (8): Endpoint, S, HttpBody, HttpBodyJSON, ParametersEncodingDestination, QueryString, URLQueryPair, HTTPRequestInfo
+Cohesion: 0.23
+Nodes (7): DecodableResponse, encode(), Endpoint, ByteArray, S, HTTPRequestInfo, IntArray
 
 ### Community 211 - "Requirement: Free disk space check"
 Cohesion: 0.17
@@ -1386,9 +1394,9 @@ Nodes (12): Requirement: Free disk space check, Scenario: Enough space, Scenario
 Cohesion: 0.36
 Nodes (3): StateHolder, String, UserDefaults
 
-### Community 213 - "TopSitesStateTransitioningTests"
-Cohesion: 0.33
-Nodes (3): Site, String, TopSitesStateTransitioningTests
+### Community 213 - "RecordingTopSitesContext"
+Cohesion: 0.25
+Nodes (4): RecordingTopSitesContext, Site, String, TopSitesStateTransitioningTests
 
 ### Community 214 - "hls-download/README.md"
 Cohesion: 0.22
@@ -1407,12 +1415,12 @@ Cohesion: 0.32
 Nodes (6): HTTPRxAdapter, Endpoint, Response, Server, Signal, Void
 
 ### Community 218 - "WebViewLoadingErrorHandler"
-Cohesion: 0.25
+Cohesion: 0.29
 Nodes (6): Error, NSError, UIViewController, URL, WKWebView, WebViewLoadingErrorHandler
 
-### Community 219 - ".showNext"
-Cohesion: 0.16
-Nodes (7): MainScreenRoute, menu, openTab, CGRect, Float, R, UIView
+### Community 219 - "CottonLogger"
+Cohesion: 0.20
+Nodes (5): CottonLogger, String, Category, descriptor, property
 
 ### Community 220 - "ScriptedSession"
 Cohesion: 0.19
@@ -1422,10 +1430,6 @@ Nodes (13): DelegateSpy, FileDownloadViewModelTests, PlentyOfDiskSpace, Scripted
 Cohesion: 0.21
 Nodes (12): DownloadedPackageStore, .mostRecentPackageURL, DownloadRegisterResult, failure, success, StoredDownload, .absoluteURL, Date (+4 more)
 
-### Community 222 - "StateTransitioning"
-Cohesion: 0.15
-Nodes (5): TabStateTransitioning, WebViewStateTransitioning, ClosureStateTransitioning, StateTransitioning, Transition
-
 ### Community 223 - ".mapDownloadFailure"
 Cohesion: 0.29
 Nodes (5): HLSDownloadErrorMapper, DownloadError, Error, String, HLSDownloadErrorMapperTests
@@ -1434,25 +1438,29 @@ Nodes (5): HLSDownloadErrorMapper, DownloadError, Error, String, HLSDownloadErro
 Cohesion: 0.25
 Nodes (7): URLInfo, URL, .hasIPHost, .hasIPv4Host, .hasIPv6Host, .isAppleMapsURL, .isStoreURL
 
+### Community 225 - "AppleHLSDownloadStrategy.swift"
+Cohesion: 0.25
+Nodes (13): chosenVariantIndex(), Downloadable, .qualityListingDurationSeconds, makeListingRequest(), peakDiskUse(), qualityOptions(), sourceMarkedProtected(), Downloadable (+5 more)
+
 ### Community 226 - "openspec-explore/SKILL.md"
 Cohesion: 0.18
 Nodes (10): Check for context, Ending Discovery, Guardrails, Handling Different Entry Points, OpenSpec Awareness, The Stance, What You Don't Have To Do, What You Might Do (+2 more)
 
-### Community 227 - "PhoneViewControllerFactory"
-Cohesion: 0.21
-Nodes (8): PhoneViewControllerFactory, .blankWebPageViewController, .createdDeviceSpecificSearchBarVC, .createdToolbaViewController, AllTabsViewModel, C, TabsPreviewsViewModelWithHolder, UIViewController
+### Community 227 - "FakeSearchSuggestionsStateContext"
+Cohesion: 0.23
+Nodes (7): FakeSearchSuggestionsStateContext, SearchSuggestionsStateTransitioningTests, SoftFailError, Error, KnownDomains, QuerySuggestions, String
 
 ### Community 228 - "Swift Package Structure"
 Cohesion: 0.29
 Nodes (4): String, String, String, PackageDescription
 
 ### Community 229 - "AlamofireReachabilityAdaptee"
-Cohesion: 0.33
-Nodes (4): AlamofireReachabilityAdaptee, Listener, Server, NetworkReachabilityManager
+Cohesion: 0.15
+Nodes (8): AlamofireReachabilityAdaptee, Listener, Server, Listener, DispatchQueue, convention, Dispatch, NetworkReachabilityManager
 
 ### Community 230 - "ViewModelFactory"
-Cohesion: 0.16
-Nodes (10): AllTabsViewModel, SearchBarViewModelWithDelegates, Site, TabsPreviewsViewModelWithHolder, ViewModelFactory, UseCaseRegistry, DefaultTabProvider, ModuleVMFactory (+2 more)
+Cohesion: 0.23
+Nodes (7): AllTabsViewModel, SearchBarViewModelWithDelegates, Site, TabsPreviewsViewModelWithHolder, ViewModelFactory, UseCaseRegistry, DefaultTabProvider
 
 ### Community 231 - "ADDED Requirements"
 Cohesion: 0.20
@@ -1464,7 +1472,7 @@ Nodes (5): B, Endpoint, Server, String, T
 
 ### Community 233 - "VideoDownloadsSnapshot"
 Cohesion: 0.06
-Nodes (31): DetectedSourcesRegistry, DetectedSourcesStore, .isEmpty, .sources, DetectedVideoSource, DetectedVideoSource, ObjectIdentifier, String (+23 more)
+Nodes (28): DetectedSourcesRegistry, DetectedSourcesStore, .isEmpty, .sources, DetectedVideoSource, DetectedVideoSource, ObjectIdentifier, String (+20 more)
 
 ### Community 234 - "web-video-sniffer-and-downloads/design.md"
 Cohesion: 0.20
@@ -1474,21 +1482,17 @@ Nodes (8): 1. How much to invest in MSE capture next — open, decided from the 
 Cohesion: 0.18
 Nodes (10): ADDED Requirements, Requirement: Download only on explicit user action, Requirement: Resource size probing, Requirement: Strategy-based dispatch, Scenario: Detection alone does not download, Scenario: HEAD rejected, Scenario: Size unknown, Scenario: Strategy selection (+2 more)
 
-### Community 236 - "JSPluginsBuilder"
-Cohesion: 0.24
-Nodes (7): JSPluginsBuilder, .jsProgram, HandlablePlugin, WKScriptMessageHandler, JSPluginsProgramImpl, JavaScriptPlugin, Program
+### Community 236 - "JavaScriptEvaluateble"
+Cohesion: 0.30
+Nodes (8): JavaScriptEvaluateble, Any, AnyPublisher, Error, SignalProducer, String, URL, Void
 
 ### Community 237 - "SuggestionType"
-Cohesion: 0.14
-Nodes (11): SearchBarStateContext, SearchBarStateContextProxy, SuggestionType, knownDomain, looksLikeURL, suggestion, String, RecordingError (+3 more)
+Cohesion: 0.07
+Nodes (12): SearchBarStateContext, SearchBarStateContextProxy, SuggestionType, knownDomain, looksLikeURL, suggestion, String, RecordingError (+4 more)
 
 ### Community 238 - "OfflinePlaybackSession"
 Cohesion: 0.26
 Nodes (12): AVMediaCharacteristic, AVMediaSelectionGroup, AVPlayer, AVPlayerItem, OfflinePlaybackSession, AVURLAsset, Error, NSKeyValueObservation (+4 more)
-
-### Community 239 - ".scan"
-Cohesion: 0.31
-Nodes (3): HLSPlaylistTextScanner, String, HLSPlaylistTextScannerTests
 
 ### Community 240 - "UI Color Constants"
 Cohesion: 0.33
@@ -1507,8 +1511,8 @@ Cohesion: 0.27
 Nodes (6): Combine.Deferred, Combine.Future, Future, Output, DeferredPublisher, Failure
 
 ### Community 244 - "SearchSuggestionsListDelegate"
-Cohesion: 0.18
-Nodes (11): SearchSuggestionsLegacyView, Context, S, String, UIViewControllerType, SearchSuggestionsViewV2, .body, S (+3 more)
+Cohesion: 0.13
+Nodes (16): SearchSuggestionsLegacyView, Context, S, String, UIViewControllerType, SearchSuggestionsView, .body, S (+8 more)
 
 ### Community 245 - "Parser Implementation"
 Cohesion: 0.33
@@ -1539,32 +1543,36 @@ Cohesion: 0.18
 Nodes (9): FIXME: should we read the full 64 bits?, TODO: show a warning that we couldn't parse the codec, TODO: show a warning that we couldn't parse the codec, NOTE: frame length includes the size of the header, NOTE: packet.type is the CEA608 field, NOTE: This should be removed when proper caption positioning is, TODO: should this be done for metadata too? for now maintain behavior of, TODO: the three profiles below don't (+1 more)
 
 ### Community 252 - "CatowserUIVCRepresentable"
-Cohesion: 0.09
-Nodes (18): .fullySwiftUIView, CatowserUIVCRepresentable, .vcFactory, Context, UIViewControllerType, ToolbarLegacyView, AllTabsViewModel, Context (+10 more)
+Cohesion: 0.11
+Nodes (15): .fullySwiftUIView, CatowserUIVCRepresentable, .vcFactory, AllTabsViewModel, Context, UIViewControllerType, TabletTabsLegacyView, .body (+7 more)
 
 ### Community 253 - "Spike 9.1: does HLS strategy A hold up?"
 Cohesion: 0.22
 Nodes (9): Criteria and how each is checked, Decision rule, Order of work, Question, Recommended tooling (throwaway), Recording the result, Setup, Spike 9.1: does HLS strategy A hold up? (+1 more)
+
+### Community 254 - ".relativePath"
+Cohesion: 0.27
+Nodes (6): HLSOfflinePackagePathResolver, String, URL, HLSOfflinePackagePathResolverTests, .home, String
 
 ### Community 255 - "Byte Array Native Utils"
 Cohesion: 0.53
 Nodes (5): ByteArrayNativeUtils, convertBytes(), convertData(), Data, ByteArray
 
 ### Community 256 - ".webView"
-Cohesion: 0.18
-Nodes (12): Any, Error, MainActor, String, URLAuthenticationChallenge, Void, WKNavigation, WKNavigationActionPolicy (+4 more)
+Cohesion: 0.14
+Nodes (15): Any, Error, MainActor, String, URLAuthenticationChallenge, Void, WKNavigation, WKNavigationActionPolicy (+7 more)
 
-### Community 258 - "String"
-Cohesion: 0.20
-Nodes (11): DetectedVideoSource, .fileDescription, Kind, blob, dash, hls, progressive, Any (+3 more)
+### Community 258 - "SpikeFixture"
+Cohesion: 0.11
+Nodes (19): DetectedVideoSource, .fileDescription, Kind, blob, dash, hls, progressive, Any (+11 more)
 
-### Community 259 - ".didReceiveVideoSources"
-Cohesion: 0.21
-Nodes (4): DetectedVideoSource, InstagramVideoNode, WKFrameInfo, WKWebView
+### Community 259 - "HttpClientTests"
+Cohesion: 0.15
+Nodes (6): CSSBackgroundImageTests, HttpClientTests, MockedReachabilityAdaptee, Server, XCTestCase, MockedGoodEndpoint
 
-### Community 260 - "FakeWebViewStateContext"
-Cohesion: 0.18
-Nodes (7): FakeWebViewStateContext, .isDohEnabled, .pluginsSource, .webViewConfiguration, String, URL, WKWebViewConfiguration
+### Community 260 - "SearchFieldView"
+Cohesion: 0.19
+Nodes (9): LocalizedStringKey, SearchFieldView, .body, SearchFieldView_Previews, .previews, Binding, String, SearchFieldViewModel (+1 more)
 
 ### Community 261 - "Requirement: Video quality selection"
 Cohesion: 0.22
@@ -1586,9 +1594,9 @@ Nodes (3): LeadingTrimmed, .wrappedValue, String
 Cohesion: 0.25
 Nodes (8): Requirement: HLS download for offline in-app playback, Scenario: AES-128 encryption, Scenario: Cancel during download, Scenario: DRM, Scenario: HLS from a CDN that requires a Referer, Scenario: Live playlist, Scenario: Master playlist, Scenario: VOD media playlist completes
 
-### Community 266 - "CottonLogger"
-Cohesion: 0.16
-Nodes (12): CottonLogger, LogBackend, T, Category, descriptor, property, CapturingLogBackend, CottonLoggerKitTests (+4 more)
+### Community 266 - "CapturingLogBackend"
+Cohesion: 0.23
+Nodes (8): LogBackend, T, CapturingLogBackend, CottonLoggerKitTests, messageWithSideEffect(), Record, String, CottonLoggerKit
 
 ### Community 267 - "2026-08-01-mvvm-generic-state-machine/proposal.md"
 Cohesion: 0.29
@@ -1599,8 +1607,8 @@ Cohesion: 0.29
 Nodes (6): Capabilities, Impact, Modified Capabilities, New Capabilities, What Changes, Why
 
 ### Community 269 - "JsonUtils.kt"
-Cohesion: 0.23
-Nodes (10): DecodableResponse, encode(), ByteArray, toJsonArray(), toJsonElement(), toJsonObject(), IntArray, JsonArray (+2 more)
+Cohesion: 0.52
+Nodes (6): toJsonArray(), toJsonElement(), toJsonObject(), JsonArray, JsonElement, JsonObject
 
 ### Community 270 - "2026-09-30-add-cotton-logger-kit/proposal.md"
 Cohesion: 0.29
@@ -1650,9 +1658,9 @@ Nodes (6): Capabilities, Impact, Modified Capabilities, New Capabilities, What C
 Cohesion: 0.50
 Nodes (4): Instagram JSON Test Page, Non-jQuery Test Page, With jQuery Test Page, Cotton Scripts Index HTML
 
-### Community 290 - "ViewModelStateMachine"
-Cohesion: 0.33
-Nodes (3): Action, ViewModelStateMachine, ViewModelStateMachineTests
+### Community 290 - "StateTransitioning"
+Cohesion: 0.15
+Nodes (6): TabStateTransitioning, WebViewStateTransitioning, Action, StateTransitioning, ViewModelStateMachine, ViewModelStateMachineTests
 
 ### Community 291 - "Base Gradle Wrapper"
 Cohesion: 0.83
@@ -1694,9 +1702,9 @@ Nodes (27): ADDED Requirements, Purpose, Requirement: Asked built-in retry, Requ
 Cohesion: 0.29
 Nodes (6): Capabilities, Impact, Modified Capabilities, New Capabilities, What Changes, Why
 
-### Community 394 - "SpikeFixture"
+### Community 394 - "URL"
 Cohesion: 0.20
-Nodes (8): SpikeFixture, gateCookie, .id, .label, smokeTS, vodFMP4, vodSeparateAudio, vodTS
+Nodes (10): AnyPublisher, String, URL, .cHttpHost, .hasIPHost, .hasIPv4Host, .hasIPv6Host, .httpHost (+2 more)
 
 ### Community 395 - "HLSDownloadObserverBridge"
 Cohesion: 0.36
@@ -1718,9 +1726,9 @@ Nodes (5): ADDED Requirements, Requirement: Multi-step async adopter strategies 
 Cohesion: 0.53
 Nodes (3): Action, ViewModelInterface, CompletionCallback
 
-### Community 401 - "httpResponse"
-Cohesion: 0.28
-Nodes (6): DownloadNetworkingTests, httpResponse(), Session, String, URL, testURL()
+### Community 401 - "DownloadNetworkingTests.swift"
+Cohesion: 0.27
+Nodes (7): DownloadNetworkingTests, httpResponse(), RemoteFileInfoProducer, Session, String, URL, testURL()
 
 ### Community 402 - "web-video-sniffer-and-downloads/proposal.md"
 Cohesion: 0.29
@@ -1746,13 +1754,17 @@ Nodes (4): 1. Kit conformances for WebView types, 2. Async transition strategy, 
 Cohesion: 0.40
 Nodes (4): 1. Enrich existing use cases, 2. Slim TabsDataService, 3. DI wiring, 4. Tests and verification
 
-### Community 408 - "PluginsProxy"
-Cohesion: 0.15
-Nodes (10): AppDelegate, Any, PluginsProxy, PluginsProxyDelegate, DetectedVideoSource, InstagramVideoNode, WKFrameInfo, WKWebView (+2 more)
+### Community 408 - ".didReceiveVideoSources"
+Cohesion: 0.50
+Nodes (3): DetectedVideoSource, WKFrameInfo, WKWebView
 
-### Community 409 - "BaseViewController"
-Cohesion: 0.22
-Nodes (8): LoadingProgressViewController, UIProgressView, BaseViewController, UIIdiomable, .isPad, UIView, UIViewController, UIViewController
+### Community 409 - "BrowserMenuView"
+Cohesion: 0.21
+Nodes (7): UIHostingController, BrowserMenuView, SiteMenuView_Previews, .previews, SiteMenuViewController, C, NSCoder
+
+### Community 415 - "MockReplaceSelectedTabUseCase"
+Cohesion: 0.24
+Nodes (6): MockReplaceSelectedTabUseCase, async, Void, Site, String, TopSitesViewModelImplTests
 
 ### Community 416 - "2026-09-30-add-tabs-data-service-cache/tasks.md"
 Cohesion: 0.40
@@ -1763,28 +1775,28 @@ Cohesion: 0.17
 Nodes (13): installResourceTimingChannel(), createBridge(), installSniffer(), startChannels(), scheduleMarkupSnapshot(), installMediaHooks(), createReporter(), installResourceTimingChannel() (+5 more)
 
 ### Community 418 - "SearchSuggestionsCoordinator"
-Cohesion: 0.15
-Nodes (9): SearchSuggestionsCoordinator, .keyboardHeight, CGFloat, MainActor, NSLayoutYAxisAnchor, Sendable, SP, UINavigationController (+1 more)
+Cohesion: 0.18
+Nodes (8): SearchSuggestionsCoordinator, .keyboardHeight, CGFloat, MainActor, NSLayoutYAxisAnchor, Sendable, SP, UINavigationController
 
 ### Community 419 - "reporting.js"
 Cohesion: 0.40
 Nodes (6): installNetworkHooks(), readBodyPrefix(), shouldInspectManifest(), absolutise(), ALLOWED_SCHEMES, isAllowedScheme()
 
-### Community 420 - "MainToolbarCoordinator"
+### Community 420 - "Signal.Observer"
 Cohesion: 0.18
-Nodes (6): MainToolbarCoordinator, NSLayoutYAxisAnchor, R, SP, TabsPreviewsViewModelWithHolder, UINavigationController
+Nodes (6): Signal.Observer, Response, DummyRxObserver, Response, RxAnyObserver, Value
 
 ### Community 421 - "InstagramVideoNode"
 Cohesion: 0.24
 Nodes (8): InstagramVideoNode, .hostname, .url, NSCoder, String, UILabel, UITableViewCell, VideoDeniedInfoCell
 
-### Community 422 - "TabAddSpeed"
-Cohesion: 0.22
-Nodes (8): DispatchTimeInterval, .dispatchValue, .inNanoseconds, Duration, TabAddSpeed, after, immediately, UInt64
+### Community 422 - ".execute"
+Cohesion: 0.25
+Nodes (4): HLSOfflinePackageFileOperations, FileManager, Int64, URL
 
 ### Community 423 - "DnsError"
-Cohesion: 0.06
-Nodes (34): DnsError, .errorDescription, failToGetUrlFromComponents, hostIsNotIpAddress, httpError, noHost, notHttpScheme, urlComponentsFail (+26 more)
+Cohesion: 0.16
+Nodes (14): DnsError, .errorDescription, failToGetUrlFromComponents, hostIsNotIpAddress, httpError, noHost, notHttpScheme, urlComponentsFail (+6 more)
 
 ### Community 424 - "Requirement: Deny-list and feature flag"
 Cohesion: 0.40
@@ -1798,21 +1810,21 @@ Nodes (5): Requirement: File naming and extension, Scenario: Existing Instagram 
 Cohesion: 0.40
 Nodes (5): Requirement: Page request context forwarding, Scenario: Cookie-protected file, Scenario: Hotlink protection, Scenario: Private tab, Scenario: Redirect to custom scheme
 
-### Community 427 - "FeatureManager"
-Cohesion: 0.09
-Nodes (21): SearchBarContextImpl, .blockPopups, .isJSEnabled, .webAutocompletionSourceValue, TabPreviewsContextImpl, .contentState, WebViewContextImpl, .isDohEnabled (+13 more)
+### Community 427 - "StateHolder"
+Cohesion: 0.25
+Nodes (7): StateHolder, .addPosition, .addSpeed, .contentState, .defaultSelectedTabId, .selected, Site
 
-### Community 428 - ".remuxWithReaderWriter"
-Cohesion: 0.33
-Nodes (5): AVAssetReaderTrackOutput, AVAssetWriterInput, AVMediaType, RemuxSampleCounters, RemuxTrackPipeline
+### Community 428 - "LocalizedError"
+Cohesion: 0.18
+Nodes (10): Error, .errorDescription, missingContext, Error, .errorDescription, notImplemented, unexpectedStateForAction, String (+2 more)
 
 ### Community 429 - "VideoSourceRowPresentation"
 Cohesion: 0.33
 Nodes (5): DetectedVideoSource, DetectedVideoSource.Kind, .localizedBadgeKey, String, VideoSourceRowPresentation
 
-### Community 430 - "CottonRestKit/Extensions/HttpKotlinTypes+Extensions.swift"
-Cohesion: 0.22
-Nodes (7): Array, .kotlinArray, HTTPRequestInfo, .urlRequest, KotlinArray, .empty, URLRequest
+### Community 430 - "Set"
+Cohesion: 0.11
+Nodes (14): String, Array, .kotlinArray, String, HTTPRequestInfo, .urlRequest, KotlinArray, .empty (+6 more)
 
 ### Community 431 - "MarkupVideoSourceExtractionTests"
 Cohesion: 0.23
@@ -1823,16 +1835,16 @@ Cohesion: 0.50
 Nodes (4): Requirement: Download settings in the app menu, Scenario: First launch, Scenario: Flag off, Scenario: Persisted choice
 
 ### Community 433 - "Downloadable.swift"
-Cohesion: 0.20
-Nodes (16): download(), fetchRemoteResourceInfo(), parseContentLength(), parseTotalBytesFromContentRange(), probeResource(), probeWithRangeGET(), DownloadError, Result (+8 more)
+Cohesion: 0.29
+Nodes (13): download(), fetchRemoteResourceInfo(), parseContentLength(), parseTotalBytesFromContentRange(), probeResource(), probeWithRangeGET(), DownloadError, Result (+5 more)
 
 ### Community 435 - "Requirement: Progressive download"
 Cohesion: 0.67
 Nodes (3): Requirement: Progressive download, Scenario: HTTP error, Scenario: Successful download
 
-### Community 437 - "BrowserToolbarViewContextImpl"
-Cohesion: 0.25
-Nodes (6): BrowserToolbarViewContextImpl, .siteNavigationDelegate, .vcFactory, BrowserToolbarViewModel, BrowserToolbarViewModel, BrowserToolbarViewContext
+### Community 437 - "SearchSuggestionsVMTestFixture"
+Cohesion: 0.38
+Nodes (4): FakeKnownDomainsSource, SearchSuggestionsViewModelImplTests, SearchSuggestionsVMTestFixture, String
 
 ### Community 438 - "VideoSnifferTestHarness"
 Cohesion: 0.23
@@ -1843,8 +1855,8 @@ Cohesion: 0.33
 Nodes (6): HLSBuiltInRetryPolicy, HLSDownloadEngine, storedEnum(), E, String, UserDefaults
 
 ### Community 440 - "DisableableButton"
-Cohesion: 0.12
-Nodes (15): Binding, BrowserToolbarViewModel, ToolbarViewV2, .body, DisableableButton, .body, MainActor, String (+7 more)
+Cohesion: 0.20
+Nodes (10): Binding, BrowserToolbarViewModel, ToolbarViewV2, .body, DisableableButton, .body, MainActor, String (+2 more)
 
 ### Community 441 - "BaseViewModel"
 Cohesion: 0.28
@@ -1874,13 +1886,13 @@ Nodes (7): InstagramVideoNode, TagsSiteDataSource, instagram, .itemsCount, video
 Cohesion: 0.23
 Nodes (4): Any, Data, String, VideoBridgeDecodingTests
 
-### Community 448 - "Dp"
-Cohesion: 0.24
-Nodes (6): Site, SiteCard(), SiteCardPreview(), Site, TopSitesView(), Dp
+### Community 448 - ".avURLAssetOptions"
+Cohesion: 0.33
+Nodes (6): Dictionary, HLSAssetURLRequestContext, Any, String, URL, HTTPCookie
 
-### Community 449 - "HLSPlaylistTextFetching"
-Cohesion: 0.14
-Nodes (12): Dictionary, HLSAssetURLRequestContext, Any, String, URL, AVFoundationHLSAssetDRMReader, HLSAssetDRMReading, HLSPlaylistTextFetching (+4 more)
+### Community 449 - "HLSPlaylistPreflightChecker"
+Cohesion: 0.27
+Nodes (7): AVFoundationHLSAssetDRMReader, HLSAssetDRMReading, HLSPlaylistPreflightChecker, HLSPlaylistTextFetching, String, URL, URLSessionHLSPlaylistTextFetcher
 
 ### Community 450 - ".message"
 Cohesion: 0.33
@@ -1895,16 +1907,16 @@ Cohesion: 0.57
 Nodes (4): B, Endpoint, Server, String
 
 ### Community 453 - "HLSManualDownloadEngineTests.swift"
-Cohesion: 0.07
-Nodes (31): HLSAES128Decryptor, Data, URLSession, URLSessionHLSByteFetcher, HTTPURLResponse, String, .nilIfEmpty, String (+23 more)
+Cohesion: 0.12
+Nodes (21): AsyncGate, EnsureFreeSpaceForTest, HeaderDownload, .fileDescription, .hostname, HeaderRecorder, HLSManualDownloadEngineTests, httpOK() (+13 more)
 
-### Community 454 - "JSPluginsSource"
-Cohesion: 0.13
-Nodes (10): JSPluginsSource, MainBrowserViewModel, C, DetectedVideoSource, InstagramVideoNode, WKFrameInfo, WKWebView, BrowserContentViewModel (+2 more)
+### Community 454 - "Int"
+Cohesion: 0.12
+Nodes (12): VoidResponse, .successCodes, ResponseType, .successCodes, MockedGoodEndpointResponse, .successCodes, MockedGoodServer, BrowserContentViewModel (+4 more)
 
-### Community 455 - "StubURLProtocol"
-Cohesion: 0.28
-Nodes (4): StubURLProtocol, Data, URLRequest, URLProtocol
+### Community 455 - "HTTPURLResponse"
+Cohesion: 0.15
+Nodes (9): HTTPURLResponse, String, .nilIfEmpty, String, URL, StubURLProtocol, Data, URLRequest (+1 more)
 
 ### Community 456 - "FeatureManager.StateHolder"
 Cohesion: 0.13
@@ -1914,17 +1926,17 @@ Nodes (5): FeatureManager.StateHolder, F, HLSBuiltInRetryPolicy, HLSDownloadEngi
 Cohesion: 0.32
 Nodes (5): Array, String, VideoQualityPreference, VideoQualityOption, .menuTitle
 
-### Community 458 - "AnyObject"
-Cohesion: 0.06
-Nodes (21): AnyObject, RestClientContext, Client, HttpKitRxSubscriber, HttpKitSubscriber, WKScriptMessageHandler, JavaScriptPluginVisitor, NetworkReachabilityAdapter (+13 more)
+### Community 458 - "RestClientContext"
+Cohesion: 0.19
+Nodes (12): RestClientContext, Client, HttpKitRxSubscriber, HttpKitSubscriber, DDGoContext, Client, HttpKitRxSubscriber, HttpKitSubscriber (+4 more)
 
 ### Community 459 - "CodingKeys"
 Cohesion: 0.20
 Nodes (10): CodingKeys, displayUrl, isVideo, mediaCaption, mediaPreview, pageTitle, thumbnailSrc, typeName (+2 more)
 
-### Community 460 - "ViewModelAction"
-Cohesion: 0.12
-Nodes (15): TabsPreviewsAction, addDefaultTab, closeTab, load, select, selectTabIdWithoutSaving, String, TabAction (+7 more)
+### Community 460 - "TabAction"
+Cohesion: 0.22
+Nodes (8): String, TabAction, activate, .allCases, applyReplace, applySelection, close, load
 
 ### Community 461 - "ContentCoordinatorsInterface"
 Cohesion: 0.33
@@ -1942,17 +1954,17 @@ Nodes (6): Site, URL, TabViewContextImpl, .isDohEnabled, .observingApiTypeValue,
 Cohesion: 0.29
 Nodes (7): DownloadButtonState, canDownload, downloaded, downloading, .title, tryBuiltIn, String
 
-### Community 466 - ".init"
-Cohesion: 0.36
+### Community 466 - ".attachNavigationDelegate"
+Cohesion: 0.43
 Nodes (5): CheckedContinuation, Error, URL, WKNavigation, WKWebView
 
 ### Community 467 - "VariantPreference"
-Cohesion: 0.27
-Nodes (7): AVAssetDownloadURLSession, AVAssetVariant, VariantPreference, highest, .id, .label, lowest
+Cohesion: 0.29
+Nodes (6): AVAssetVariant, VariantPreference, highest, .id, .label, lowest
 
 ### Community 469 - "HTTPHeader"
-Cohesion: 0.15
-Nodes (13): Accept, Authorization, ContentLength, ContentType, ContentTypeValue, Html, Json, JsonSuggestions (+5 more)
+Cohesion: 0.10
+Nodes (20): Accept, Authorization, ContentLength, ContentType, ContentTypeValue, Html, Json, JsonSuggestions (+12 more)
 
 ### Community 470 - "Feature"
 Cohesion: 0.25
@@ -1962,9 +1974,9 @@ Nodes (6): BasicFeature, .source, Feature, .description, .name, String
 Cohesion: 0.25
 Nodes (7): Capabilities, Impact, Modified Capabilities, New Capabilities, Proposal, What Changes, Why
 
-### Community 472 - "CottonWebViewClient"
-Cohesion: 0.27
-Nodes (5): AccompanistWebViewClient, Bitmap, CottonWebView(), Site, CottonWebViewClient
+### Community 472 - "CottonActivity"
+Cohesion: 0.18
+Nodes (9): AccompanistWebViewClient, Bitmap, CottonActivity, Bundle, CottonWebView(), Site, CottonWebViewClient, ComponentActivity (+1 more)
 
 ### Community 473 - "make-fixtures.sh"
 Cohesion: 0.46
@@ -1975,7 +1987,7 @@ Cohesion: 0.25
 Nodes (5): HTTPOnlyDownloadRedirectHandler, URLRequest, URLSessionTask, Void, RedirectHandler
 
 ### Community 475 - ".script"
-Cohesion: 0.43
+Cohesion: 0.36
 Nodes (4): JSPluginFactory, String, WKUserScript, WKUserScriptInjectionTime
 
 ### Community 476 - ".detectedVideoSource"
@@ -1986,9 +1998,9 @@ Nodes (4): Element, DetectedVideoSource, String, URL
 Cohesion: 0.52
 Nodes (7): collectMediaElements(), installDomChannel(), handleMutations(), observeRoot(), reportElement(), scanRoot(), isMediaTagName()
 
-### Community 478 - "CounterView"
-Cohesion: 0.12
-Nodes (13): CGPoint, UIEvent, UIView, CounterView, .digit, CGPoint, CGRect, NSCoder (+5 more)
+### Community 478 - ".hitTest"
+Cohesion: 0.29
+Nodes (5): CGPoint, UIEvent, UIView, CGPoint, UIEvent
 
 ### Community 479 - "StubDownload"
 Cohesion: 0.25
@@ -1998,9 +2010,9 @@ Nodes (9): StubDownload, .fileDescription, .fileName, .hostname, StaticString, S
 Cohesion: 0.33
 Nodes (6): HLSDownloadRefusal, drmProtected, fairPlayKey, livePlaylist, sampleAES, sourceMarkedProtected
 
-### Community 481 - "ViewModelState"
-Cohesion: 0.18
-Nodes (6): AllTabsState, BaseState, BaseState, Site, TopSitesViewState, ViewModelState
+### Community 481 - "HLSMuxJSTransmuxer"
+Cohesion: 0.22
+Nodes (5): BundleToken, HLSMuxJSTransmuxer, Data, String, JavaScriptCore
 
 ### Community 482 - "Third-party notices"
 Cohesion: 0.29
@@ -2010,37 +2022,37 @@ Nodes (6): Dev-only (not shipped), esbuild, mux.js, Not bundled by the video sni
 Cohesion: 0.29
 Nodes (6): 1. Playlist parser and refusals, 2. Segment download, AES-128, and assembly, 3. Strategy, disk, and registration, 4. Setting, menu, and built-in retry, 5. Integration verification, Workflow follow-up
 
-### Community 484 - ".buildComposition"
-Cohesion: 0.33
-Nodes (4): AVAsset, AVMutableComposition, URL, CMTimeRange
+### Community 484 - "ManualHLSDownloadStrategy"
+Cohesion: 0.31
+Nodes (4): ManualHLSDownloadStrategy, Downloadable, Int64, VideoQualityOption
 
-### Community 486 - "OpenSearchParser.swift"
-Cohesion: 0.33
-Nodes (4): Description, OpenSearch, Data, SWXMLHash
+### Community 486 - "MainBrowserViewModel"
+Cohesion: 0.25
+Nodes (6): MainBrowserViewModel, C, DetectedVideoSource, InstagramVideoNode, WKFrameInfo, WKWebView
 
-### Community 487 - "CloseAllTabsUseCaseImpl"
-Cohesion: 0.40
-Nodes (3): CloseAllTabsUseCase, CloseAllTabsUseCaseImpl, Void
+### Community 487 - "AppError"
+Cohesion: 0.17
+Nodes (10): AppError, commandNotFinishedYet, erasedSearchDataServiceError, .errorDescription, searchDataServiceError, tabsServiceError, zombieSelf, Error (+2 more)
 
-### Community 488 - "BrowserToolbarStateContextProxy"
-Cohesion: 0.47
-Nodes (4): BrowserToolbarStateContext, BrowserToolbarStateContextProxy, .siteExternalDelegate, .siteNavigationDelegate
+### Community 488 - "StateContext"
+Cohesion: 0.32
+Nodes (5): BrowserToolbarStateContext, BrowserToolbarStateContextProxy, .siteExternalDelegate, .siteNavigationDelegate, StateContext
 
 ### Community 489 - "MockCreateSearchURLUseCase"
 Cohesion: 0.60
 Nodes (4): MockCreateSearchURLUseCase, async, Input, Output
 
-### Community 490 - ".parseSearchEngine"
-Cohesion: 0.29
-Nodes (4): String, Bundle, Data, XmlSearchPluginResource
+### Community 490 - "SearchSuggestionsStateContext"
+Cohesion: 0.31
+Nodes (5): SearchSuggestionsStateContext, SearchSuggestionsStateContextProxy, KnownDomains, QuerySuggestions, String
 
 ### Community 491 - "OfflineHLSPackageStoreError"
 Cohesion: 0.40
 Nodes (4): OfflineHLSPackageStoreError, decodingFailed, encodingFailed, recordNotFound
 
-### Community 492 - "DDGoContext"
-Cohesion: 0.70
-Nodes (4): DDGoContext, Client, HttpKitRxSubscriber, HttpKitSubscriber
+### Community 492 - ".initializationVector"
+Cohesion: 0.39
+Nodes (3): HLSAES128Decryptor, Data, CommonCrypto
 
 ### Community 493 - "MockSelectedTabUseCase"
 Cohesion: 0.50
@@ -2050,9 +2062,9 @@ Nodes (4): MockSelectedTabUseCase, async, Data, Void
 Cohesion: 0.40
 Nodes (5): StaticString, String, UInt, URL, testURL()
 
-### Community 496 - "CottonLogs"
-Cohesion: 0.11
-Nodes (7): Data, VideoBridgeLimits, URL, .withoutFragment, Selector, UIColor, CottonLogs
+### Community 496 - "CottonBase"
+Cohesion: 0.04
+Nodes (22): String, CottonBase.ServerDescription, String, DomainName.Error, Array, .only, WKUserScript, WebViewReusable (+14 more)
 
 ### Community 497 - "Web User-Agent preset strings"
 Cohesion: 0.50
@@ -2074,21 +2086,29 @@ Nodes (4): Gaps (honest), Raw logs (runs 1–5), Raw logs (runs 6–9), Results
 Cohesion: 0.29
 Nodes (7): Error, htmlTemplateUrlNotFound, noAnyURLXml, noTemplateParameter, notImplementedHttpMethod, notValidURL, templateIsNotURL
 
-### Community 506 - "Array"
-Cohesion: 0.67
-Nodes (3): Array, .only, WKUserScript
-
-### Community 507 - "GDNSRequestParams"
-Cohesion: 0.38
-Nodes (5): GDNSRequestParams, .urlQueryItems, DomainName, String, URLQueryItem
-
-### Community 508 - "ImmediateDispatchQueue"
-Cohesion: 0.40
-Nodes (3): ImmediateDispatchQueue, convention, Sendable
-
-### Community 509 - "SearchSuggestionsAction"
+### Community 505 - "PassThroughHLSDownloadPackagePersisting"
 Cohesion: 0.33
-Nodes (5): SearchSuggestionsAction, .allCases, loadKnownDomains, loadSuggestions, String
+Nodes (3): PassThroughHLSDownloadPackagePersisting, String, URL
+
+### Community 506 - "MenuStatefullLabel"
+Cohesion: 0.38
+Nodes (4): AlignTextRight, MenuStatefullLabel, .body, String
+
+### Community 507 - "DnsRR"
+Cohesion: 0.12
+Nodes (16): DNSRecordType, addressRecord, canonicalName, .knownCase, Endpoint, DnsRR, String, UInt32 (+8 more)
+
+### Community 508 - "Box"
+Cohesion: 0.40
+Nodes (4): Box, .debugDescription, String, T
+
+### Community 509 - "MockFetchAutocompleteSuggestionsUseCase"
+Cohesion: 0.47
+Nodes (4): MockFetchAutocompleteSuggestionsUseCase, async, Input, Output
+
+### Community 510 - "HLSPlaylistTextScanner.swift"
+Cohesion: 0.50
+Nodes (3): HLSPlaylistTextScanner, String, .containsHLSMasterPlaylistTags
 
 ### Community 512 - "DecodingError"
 Cohesion: 0.40
@@ -2102,29 +2122,33 @@ Nodes (4): Encoder, Server, TimeInterval, Reachability
 Cohesion: 0.33
 Nodes (3): DomainNativeAppChecker, String, String
 
-### Community 515 - "CreateSearchURLUseCase"
-Cohesion: 0.15
-Nodes (8): CreateSearchURLUseCase, SearchBarViewModelWithDelegates, SearchBarContext, String, URL, MockSearchBarContext, .isJSEnabled, .webAutocompletionSourceValue
+### Community 515 - "WebAutoCompletionSource"
+Cohesion: 0.11
+Nodes (17): SearchBarContextImpl, .blockPopups, .isJSEnabled, .webAutocompletionSourceValue, RawValue, String, .description, .id (+9 more)
+
+### Community 542 - "MockResolveDNSUseCase"
+Cohesion: 0.67
+Nodes (3): MockResolveDNSUseCase, async, URL
 
 ## Knowledge Gaps
-- **1613 isolated node(s):** `AppDestinations`, `Blank`, `TopSites`, `Favorites`, `Homepage` (+1608 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2889 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **102 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **1614 isolated node(s):** `AppDestinations`, `Blank`, `TopSites`, `Favorites`, `Homepage` (+1609 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2890 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **101 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Bool` connect `Bool` to `TabsDBClient`, `AnyViewController`, `CreateSearchURLUseCase`, `LinkTagsCoordinator`, `.isSimilar`, `Int`, `.storedBoolValue`, `FakeTabsRepository`, `WebViewModelImpl`, `TabViewModelImpl`, `TabsDataServiceProtocol`, `NetworkReachabilityStatus`, `SearchBarCoordinator`, `MenuViewModel`, `TabsPreviewsViewController`, `HLSAssetDownloadTaskCompletionCoordinator`, `Trie`, `TabsObserver`, `FakeHLSSession`, `Tab`, `SearchBarLegacyView`, `WebViewStateContextProxy`, `TabView`, `Web View State`, `WebViewController`, `WKUserContentController`, `Scanner`, `TabletView`, `FilesGridCoordinator`, `BrowserToolbarViewModelImpl`, `BrowserToolbarView`, `WebViewAction`, `FilesGridViewController`, `Database Storage`, `TabPreviewCell`, `CapturedScriptMessage`, `TabletSearchBarViewController`, `ConfiguredDownload`, `ApplicationFeature`, `GenericConcurrentDataService`, `HLSDownloadRunner`, `View`, `WebUserAgent`, `HLSVariantDescriptor`, `WebContentCoordinator`, `RecordingUseCase`, `VideoDownloadRowViewModel`, `WebViewLegacyView`, `Sendable`, `SearchSuggestionsViewController`, `HLSManualDownloadEngine`, `TabsListError`, `FakeTabStateContext`, `ViewModelStateMachineTests.swift`, `DownloadButtonCellView`, `ImageSource`, `.source`, `Double`, `ResignKeyboardOnDragGesture`, `Character Scanner Utilities`, `.containsBox`, `UIFrameworkType`, `SearchServiceError`, `AnyDownloadable`, `TabsIndexSelectionSnapshot`, `TabsServiceCommand`, `VideoDownloadRowViewModelTests`, `.parse`, `.error`, `MainBrowserView`, `URLInfo`, `BrowserToolbarState`, `CommandExecutionData`, `TabsDataService`, `.present`, `SwiftUIPreviewable`, `Downloadable`, `Route`, `OfflineHLSPackageRecord`, `LocalizedError`, `PeakDiskSampler`, `FileDownloadViewModel`, `SearchBarAction`, `SearchBarState`, `TabStateContextProxy`, `BrowserToolbarAction`, `UIImageView`, `Site`, `StateHolder`, `.showNext`, `ScriptedSession`, `DownloadedPackageStore`, `URL Type Detection`, `AlamofireReachabilityAdaptee`, `VideoDownloadsSnapshot`, `JSPluginsBuilder`, `String`, `.didReceiveVideoSources`, `FakeWebViewStateContext`, `InsufficientSpaceError`, `PluginsProxy`, `BaseViewController`, `SearchSuggestionsCoordinator`, `DnsError`, `FeatureManager`, `VideoSourceRowPresentation`, `DisableableButton`, `HLSPlaylistTextFetching`, `.isOutOfSpace`, `JSPluginsSource`, `StubURLProtocol`, `VideoQualityOption`, `AnyObject`, `ViewModelAction`, `TabViewContextImpl`, `.script`, `CounterView`, `.source`, `String`, `GDNSRequestParams`?**
-  _High betweenness centrality (0.187) - this node is a cross-community bridge._
-- **Why does `Int` connect `Int` to `AnyViewController`, `LinkTagsCoordinator`, `CoreBrowser`, `TabsPreviewsError`, `WebAutoCompletionSource`, `TabViewModelImpl`, `Bool`, `TabsDataServiceProtocol`, `TabsViewController`, `Token`, `MenuViewModel`, `TabsPreviewsViewController`, `HLSAssetDownloadTaskCompletionCoordinator`, `Trie`, `TabsObserver`, `FakeHLSSession`, `Tab`, `HttpError`, `UIServiceRegistry`, `ResponseVoidHandlingApi`, `SearchBarBaseViewController`, `TabletView`, `LogLevel`, `BrowserToolbarView`, `SearchSuggestionsViewState`, `FilesGridViewController`, `TabPreviewCell`, `ConfiguredDownload`, `HLSDownloadRunner`, `HTMLContentMessage`, `TopSitesViewModel`, `WebUserAgent`, `HLSVariantDescriptor`, `RecordingUseCase`, `Sendable`, `SearchSuggestionsViewController`, `HLSManualDownloadEngine`, `ViewModelStateMachineTests.swift`, `DownloadError`, `ResponseType`, `Google Suggestions Client`, `DownloadButtonCellView`, `CoreUseCase`, `.source`, `Double`, `AlamofireHTTPAdaptee`, `.containsBox`, `UIFrameworkType`, `TabsPreviewState`, `DownloadSessioning`, `.debug`, `TabsIndexSelectionSnapshot`, `Mocked HTTP Adaptee`, `HLSByteFetching`, `VideoDownloadRowViewModelTests`, `.error`, `CommandExecutionData`, `TabsDataService`, `DnsRR`, `OfflineHLSPackageRecord`, `FileDownloadViewModel`, `.warning`, `AlamofireHTTPRxAdaptee`, `StateHolder`, `DownloadedPackageStore`, `.mapDownloadFailure`, `VideoDownloadsSnapshot`, `OfflinePlaybackSession`, `UI Color Constants`, `String`, `.didReceiveVideoSources`, `CottonLogger`, `SpikeFixture`, `httpResponse`, `.remuxWithReaderWriter`, `VideoSourceRowPresentation`, `Downloadable.swift`, `DisableableButton`, `.decodeMediaSourcesMessageV1`, `TagsSiteDataSource`, `HLSManualDownloadEngineTests.swift`, `JSPluginsSource`, `AnyObject`, `ViewModelAction`, `CounterView`, `RemoteResourceInfo`?**
-  _High betweenness centrality (0.097) - this node is a cross-community bridge._
-- **Why does `Foundation` connect `Foundation` to `CottonViewModels`, `DomainNativeAppChecker`, `AnyViewController`, `CottonBase`, `CoreBrowser`, `TabsPreviewsError`, `Int`, `.storedBoolValue`, `WebAutoCompletionSource`, `WebViewModelImpl`, `Bool`, `BaseListViewModel`, `HLSAssetDownloadTaskCompletionCoordinator`, `Trie`, `TabsObserver`, `FakeHLSSession`, `LogLevel`, `BrowserToolbarView`, `WebViewAction`, `SearchBarViewModelImpl`, `Local Feature Source`, `Error`, `FilesGridViewController`, `CapturedScriptMessage`, `GenericConcurrentDataService`, `HTMLContentMessage`, `SearchDataService`, `WebUserAgent`, `HLSVariantDescriptor`, `VideoDownloadRowViewModel`, `Sendable`, `SearchSuggestionsViewModelImpl`, `HLSManualDownloadEngine`, `ImageParseResult`, `TabsListError`, `LazyServiceLocator`, `FakeTabStateContext`, `DownloadError`, `ResponseType`, `CoreUseCase`, `SearchServiceData`, `ImageSource`, `Double`, `GenericEnumFeature`, `SearchEngine`, `InstagramVideoArray`, `InstagramVideoNode`, `.containsBox`, `Data Service Locator`, `SearchServiceError`, `AnyDownloadable`, `DownloadSessioning`, `TabsIndexSelectionSnapshot`, `HLSByteFetching`, `GoogleDNSEndpointError`, `.parse`, `HttpClientTests`, `DnsRR`, `CottonPluginError`, `OfflineHLSPackageRecord`, `LocalizedError`, `RestClient`, `MockSearchStrategiesFactory`, `PeakDiskSampler`, `.insert`, `CottonMenuItem`, `DownloadedPackageStore`, `VideoDownloadsSnapshot`, `.scan`, `UI Color Constants`, `Combine+Extensions.swift`, `String`, `CSSBackgroundImage`, `Collection Extensions`, `Trimmed String Wrapper`, `CottonLogger`, `InsufficientSpaceError`, `SpikeFixture`, `TabAddSpeed`, `VideoSourceRowPresentation`, `Downloadable.swift`, `storedEnum`, `.decodeMediaSourcesMessageV1`, `HLSPlaylistTextFetching`, `.message`, `.isOutOfSpace`, `HLSManualDownloadEngineTests.swift`, `StubURLProtocol`, `AnyObject`, `EnsureFreeSpaceUseCaseImpl`, `Feature`, `HTTPOnlyDownloadRedirectHandler`, `.parseSearchEngine`, `OfflineHLSPackageStoreError`, `CottonLogs`, `RemoteResourceInfo`, `String`, `GDNSRequestParams`?**
-  _High betweenness centrality (0.092) - this node is a cross-community bridge._
+- **Why does `Bool` connect `Bool` to `TabsDBClient`, `AppCoordinator`, `WebAutoCompletionSource`, `AnyViewController`, `LinkTagsCoordinator`, `.isSimilar`, `ObservingApiType`, `Equatable`, `.storedBoolValue`, `FakeTabsRepository`, `WebViewModelImpl`, `TabViewModelImpl`, `TabsDataServiceProtocol`, `NetworkReachabilityStatus`, `SearchBarCoordinator`, `FeatureManager`, `TabsPreviewsViewController`, `HLSAssetDownloadTaskCompletionCoordinator`, `Trie`, `Tab`, `FakeHLSSession`, `ContentType`, `.replaceTab`, `SearchBarLegacyView`, `WebViewStateContextProxy`, `TabView`, `Web View State`, `WebViewController`, `SearchBarBaseViewController`, `WKUserContentController`, `Scanner`, `TabletView`, `FilesGridCoordinator`, `BrowserToolbarViewModelImpl`, `BrowserToolbarView`, `WebViewAction`, `FilesGridViewController`, `Database Storage`, `TabPreviewCell`, `CapturedScriptMessage`, `TabletSearchBarViewController`, `ApplicationFeature`, `HLSDownloadRunner`, `View`, `WebUserAgent`, `HLSVariantDescriptor`, `WebContentCoordinator`, `RecordingUseCase`, `VideoDownloadRowViewModel`, `SwiftUIMode`, `Sendable`, `SearchSuggestionsViewController`, `HLSManualDownloadEngine`, `TabsListError`, `FakeTabStateContext`, `ViewModelStateMachineTests.swift`, `DownloadButtonCellView`, `ImageSource`, `SearchBarViewV2`, `.source`, `Double`, `AppDelegate`, `Character Scanner Utilities`, `.containsBox`, `HLSAssetDownloadCleanupGate`, `UIFrameworkType`, `SearchServiceError`, `ConfiguredDownload`, `TabsIndexSelectionSnapshot`, `TabsServiceCommand`, `.parse`, `.error`, `URLInfo`, `BrowserToolbarViewContextImpl`, `CommandExecutionData`, `TabsDataService`, `SwiftUIPreviewable`, `Downloadable`, `Route`, `PeakDiskSampler`, `AnyObject`, `SearchBarAction`, `SearchBarState`, `TabStateContextProxy`, `BrowserToolbarAction`, `Site`, `InstagramContentDelegate`, `StateHolder`, `ScriptedSession`, `DownloadedPackageStore`, `URL Type Detection`, `AppleHLSDownloadStrategy.swift`, `AlamofireReachabilityAdaptee`, `VideoDownloadsSnapshot`, `JavaScriptEvaluateble`, `.relativePath`, `SpikeFixture`, `SearchFieldView`, `InsufficientSpaceError`, `URL`, `BrowserMenuView`, `StateHolder`, `VideoSourceRowPresentation`, `DisableableButton`, `HLSPlaylistPreflightChecker`, `.isOutOfSpace`, `Int`, `HTTPURLResponse`, `VideoQualityOption`, `TabAction`, `TabViewContextImpl`, `.script`, `.hitTest`, `.source`, `String`, `DnsRR`, `HLSPlaylistTextScanner.swift`?**
+  _High betweenness centrality (0.173) - this node is a cross-community bridge._
+- **Why does `Foundation` connect `Foundation` to `CottonViewModels`, `DomainNativeAppChecker`, `AnyViewController`, `Combine`, `CoreBrowser`, `ObservingApiType`, `OfflineHLSPackageRecord`, `Equatable`, `.storedBoolValue`, `AsyncApiType`, `FakeTabsRepository`, `TabViewModelImpl`, `Bool`, `BaseListViewModel`, `HLSAssetDownloadTaskCompletionCoordinator`, `.dataFrom`, `Trie`, `FakeHLSSession`, `Tab`, `LogLevel`, `Local Feature Source`, `Error`, `FilesGridViewController`, `CapturedScriptMessage`, `GenericConcurrentDataService`, `HTMLContentMessage`, `SearchDataService`, `WebUserAgent`, `Identifiable`, `HLSVariantDescriptor`, `Sendable`, `HLSManualDownloadEngine`, `ImageParseResult`, `LazyServiceLocator`, `FakeTabStateContext`, `DownloadError`, `AuthChallenge.swift`, `SearchServiceData`, `Double`, `GenericEnumFeature`, `SearchEngine`, `InstagramVideoArray`, `InstagramVideoNode`, `.containsBox`, `HLSAssetDownloadCleanupGate`, `Data Service Locator`, `SearchServiceError`, `ConfiguredDownload`, `DownloadSessioning`, `TabsIndexSelectionSnapshot`, `HLSByteFetching`, `GoogleDNSEndpointError`, `.parse`, `AutoMockable`, `CommandExecutionData`, `CottonPluginError`, `VideoDownloadDependencies`, `SearchBarError`, `RestClient`, `MockSearchStrategiesFactory`, `PeakDiskSampler`, `AnyObject`, `.insert`, `CottonMenuItem`, `DownloadedPackageStore`, `AppleHLSDownloadStrategy.swift`, `VideoDownloadsSnapshot`, `UI Color Constants`, `Combine+Extensions.swift`, `.relativePath`, `SpikeFixture`, `HttpClientTests`, `CSSBackgroundImage`, `Collection Extensions`, `Trimmed String Wrapper`, `CapturingLogBackend`, `InsufficientSpaceError`, `DownloadNetworkingTests.swift`, `.execute`, `LocalizedError`, `VideoSourceRowPresentation`, `Downloadable.swift`, `storedEnum`, `.decodeMediaSourcesMessageV1`, `.avURLAssetOptions`, `HLSPlaylistPreflightChecker`, `.message`, `.isOutOfSpace`, `HLSManualDownloadEngineTests.swift`, `Int`, `HTTPURLResponse`, `EnsureFreeSpaceUseCaseImpl`, `Feature`, `HTTPOnlyDownloadRedirectHandler`, `HLSMuxJSTransmuxer`, `ManualHLSDownloadStrategy`, `OfflineHLSPackageStoreError`, `.initializationVector`, `CottonBase`, `RemoteResourceInfo`, `String`, `PassThroughHLSDownloadPackagePersisting`, `DnsRR`, `Box`, `HLSPlaylistTextScanner.swift`?**
+  _High betweenness centrality (0.106) - this node is a cross-community bridge._
+- **Why does `Int` connect `Int` to `AppCoordinator`, `AnyViewController`, `WebAutoCompletionSource`, `LinkTagsCoordinator`, `ObservingApiType`, `Equatable`, `AsyncApiType`, `TabViewModelImpl`, `Bool`, `TabsDataServiceProtocol`, `TabsViewController`, `Token`, `TabsPreviewsViewController`, `HLSAssetDownloadTaskCompletionCoordinator`, `Trie`, `Tab`, `FakeHLSSession`, `ContentType`, `HttpError`, `ResponseVoidHandlingApi`, `SearchBarBaseViewController`, `TabletView`, `LogLevel`, `BrowserToolbarView`, `SearchSuggestionsViewState`, `FilesGridViewController`, `TabPreviewCell`, `DownloadVideoSourceUseCaseImpl`, `HLSDownloadRunner`, `HTMLContentMessage`, `WebUserAgent`, `Identifiable`, `HLSVariantDescriptor`, `RecordingUseCase`, `Sendable`, `SearchSuggestionsViewController`, `HLSManualDownloadEngine`, `ViewModelStateMachineTests.swift`, `DownloadError`, `DDGoSuggestionsResponse`, `Google Suggestions Client`, `DownloadButtonCellView`, `.source`, `Double`, `AlamofireHTTPAdaptee`, `.containsBox`, `UIFrameworkType`, `DownloadSessioning`, `TabsIndexSelectionSnapshot`, `Mocked HTTP Adaptee`, `HLSByteFetching`, `VideoDownloadRowViewModelTests`, `.error`, `TopSitesViewController`, `CommandExecutionData`, `TabsDataService`, `GoogleDNSOverJSONResponse`, `VideoDownloadDependencies`, `AnyObject`, `BrowserToolbarAction`, `.warning`, `AlamofireHTTPRxAdaptee`, `StateHolder`, `CottonLogger`, `DownloadedPackageStore`, `.mapDownloadFailure`, `AppleHLSDownloadStrategy.swift`, `VideoDownloadsSnapshot`, `OfflinePlaybackSession`, `UI Color Constants`, `SpikeFixture`, `CapturingLogBackend`, `DownloadNetworkingTests.swift`, `VideoSourceRowPresentation`, `Downloadable.swift`, `DisableableButton`, `.decodeMediaSourcesMessageV1`, `TagsSiteDataSource`, `ManualHLSDownloadStrategy`, `.initializationVector`, `RemoteResourceInfo`?**
+  _High betweenness centrality (0.074) - this node is a cross-community bridge._
 - **What connects `AppDestinations`, `Blank`, `TopSites` to the rest of the system?**
-  _1613 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _1614 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `CottonViewModels` be split into smaller, more focused modules?**
-  _Cohesion score 0.044923629829290206 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05346164127238706 - nodes in this community are weakly interconnected._
 - **Should `TabsDBClient` be split into smaller, more focused modules?**
-  _Cohesion score 0.05201266395296246 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.050921861281826165 - nodes in this community are weakly interconnected._
 - **Should `AppCoordinator` be split into smaller, more focused modules?**
-  _Cohesion score 0.14666666666666667 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05693693693693694 - nodes in this community are weakly interconnected._
