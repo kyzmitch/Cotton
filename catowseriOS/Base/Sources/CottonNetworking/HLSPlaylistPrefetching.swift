@@ -75,11 +75,37 @@ public struct HLSPlaylistPreflightChecker: Sendable {
     if let textRefusal = HLSPlaylistTextScanner.scan(playlistText) {
       return textRefusal
     }
+    if let mediaRefusal = try await refusalFromMasterVariantMediaPlaylist(
+      masterText: playlistText,
+      masterURL: playlistURL,
+      requestHeaders: requestHeaders
+    ) {
+      return mediaRefusal
+    }
     if let drmReader {
       if try await drmReader.hasProtectedContent(playlistURL: playlistURL, requestHeaders: requestHeaders) {
         return .drmProtected
       }
     }
     return nil
+  }
+
+  /// Master playlists omit `#EXT-X-ENDLIST`; live vs VOD is declared on a variant media playlist.
+  private func refusalFromMasterVariantMediaPlaylist(
+    masterText: String,
+    masterURL: URL,
+    requestHeaders: [String: String]
+  ) async throws -> HLSDownloadRefusal? {
+    guard case .master(let master) = HLSPlaylistParser.parse(masterText, baseURL: masterURL) else {
+      return nil
+    }
+    guard let variant = master.variants.first(where: { !$0.isIFrameOnly }) ?? master.variants.first else {
+      return nil
+    }
+    let mediaText = try await playlistFetcher.fetchPlaylistText(
+      url: variant.uri,
+      requestHeaders: requestHeaders
+    )
+    return HLSPlaylistTextScanner.scan(mediaText)
   }
 }

@@ -26,6 +26,25 @@ struct HLSPlaylistTextScannerTests {
     #expect(HLSPlaylistTextScanner.scan(vodPlaylist) == nil)
   }
 
+  @Test func acceptsMasterPlaylistWithoutEndList() {
+    let master = """
+      #EXTM3U
+      #EXT-X-STREAM-INF:BANDWIDTH=800000,RESOLUTION=640x360
+      low.m3u8
+      #EXT-X-STREAM-INF:BANDWIDTH=2500000,RESOLUTION=1280x720
+      high.m3u8
+      """
+    #expect(HLSPlaylistTextScanner.scan(master) == nil)
+  }
+
+  @Test func acceptsIFrameOnlyMasterPlaylistWithoutEndList() {
+    let master = """
+      #EXTM3U
+      #EXT-X-I-FRAME-STREAM-INF:BANDWIDTH=86000,URI="iframe.m3u8"
+      """
+    #expect(HLSPlaylistTextScanner.scan(master) == nil)
+  }
+
   @Test func refusesSampleAES() {
     let playlist = vodPlaylist + "\n#EXT-X-KEY:METHOD=SAMPLE-AES,URI=\"https://example/key\""
     #expect(HLSPlaylistTextScanner.scan(playlist) == .sampleAES)

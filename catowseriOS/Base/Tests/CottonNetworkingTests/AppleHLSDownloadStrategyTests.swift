@@ -5,6 +5,24 @@ import Testing
 @testable import CottonNetworking
 
 private let vodPlaylistPreflightText = "#EXTM3U\n#EXT-X-ENDLIST\n"
+private let vodMediaPlaylistText = """
+  #EXTM3U
+  #EXTINF:4.0,
+  seg0.ts
+  #EXT-X-ENDLIST
+  """
+private let liveMediaPlaylistText = """
+  #EXTM3U
+  #EXTINF:4.0,
+  seg0.ts
+  """
+private let vodMasterPlaylistText = """
+  #EXTM3U
+  #EXT-X-STREAM-INF:BANDWIDTH=800000,RESOLUTION=640x360
+  low.m3u8
+  #EXT-X-STREAM-INF:BANDWIDTH=2500000,RESOLUTION=1280x720
+  high.m3u8
+  """
 
 private func makeVODPreflightChecker() -> HLSPlaylistPreflightChecker {
   HLSPlaylistPreflightChecker(
@@ -307,6 +325,55 @@ struct AppleHLSDownloadStrategyTests {
     #expect(await lister.listCount == 0)
   }
 
+  @Test func qualityOptionsAcceptVODMasterPlaylistWithoutEndList() async throws {
+    let lister = FakeVariantLister(variants: [
+      HLSVariantDescriptor(sourceVariantIndex: 0, presentationWidth: 640, presentationHeight: 360, peakBitRate: 800_000),
+      HLSVariantDescriptor(sourceVariantIndex: 1, presentationWidth: 1280, presentationHeight: 720, peakBitRate: 2_500_000)
+    ])
+    let checker = HLSPlaylistPreflightChecker(
+      playlistFetcher: MappedPlaylistFetcher(playlists: [
+        "https://cdn.example/master.m3u8": vodMasterPlaylistText,
+        "https://cdn.example/low.m3u8": vodMediaPlaylistText,
+        "https://cdn.example/high.m3u8": vodMediaPlaylistText
+      ]),
+      drmReader: nil
+    )
+    let strategy = AppleHLSDownloadStrategy(
+      downloadSession: FakeHLSSession(),
+      variantLister: lister,
+      preflightChecker: checker
+    )
+    let file = SampleHLSDownload(url: testURL("https://cdn.example/master.m3u8"), requestHeaders: [:])
+    let options = try await strategy.qualityOptions(
+      for: file,
+      context: VideoQualityListingContext(durationSeconds: 100)
+    )
+    #expect(options.count == 2)
+    #expect(options.first?.resolution?.height == 720)
+  }
+
+  @Test func refusesLiveMasterPlaylistBeforeVariantListerRuns() async {
+    let lister = CountingVariantLister()
+    let checker = HLSPlaylistPreflightChecker(
+      playlistFetcher: MappedPlaylistFetcher(playlists: [
+        "https://cdn.example/live-master.m3u8": vodMasterPlaylistText,
+        "https://cdn.example/low.m3u8": liveMediaPlaylistText,
+        "https://cdn.example/high.m3u8": liveMediaPlaylistText
+      ]),
+      drmReader: nil
+    )
+    let strategy = AppleHLSDownloadStrategy(
+      downloadSession: FakeHLSSession(),
+      variantLister: lister,
+      preflightChecker: checker
+    )
+    let file = SampleHLSDownload(url: testURL("https://cdn.example/live-master.m3u8"), requestHeaders: [:])
+    await #expect(throws: DownloadError.hlsRefused(.livePlaylist)) {
+      _ = try await strategy.qualityOptions(for: file, context: VideoQualityListingContext(durationSeconds: nil))
+    }
+    #expect(await lister.listCount == 0)
+  }
+
   @Test func downloadRefusesProtectedFlagWithoutStartingSession() async {
     let fakeSession = FakeHLSSession()
     let checker = HLSPlaylistPreflightChecker(playlistFetcher: FailingPlaylistFetcher(), drmReader: nil)
@@ -407,6 +474,17 @@ private struct FixedPlaylistFetcher: HLSPlaylistTextFetching {
     _ = url
     _ = requestHeaders
     return playlistText
+  }
+}
+
+private struct MappedPlaylistFetcher: HLSPlaylistTextFetching {
+  let playlists: [String: String]
+  func fetchPlaylistText(url: URL, requestHeaders: [String: String]) async throws -> String {
+    _ = requestHeaders
+    guard let text = playlists[url.absoluteString] else {
+      throw DownloadError.networkError("missing playlist for \(url.absoluteString)")
+    }
+    return text
   }
 }
 
