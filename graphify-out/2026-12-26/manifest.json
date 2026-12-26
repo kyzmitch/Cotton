@@ -306,9 +306,9 @@
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonNetworking/Downloadable.swift": {
-    "mtime": 1797801150.0384986,
-    "seen": 1798271115.3396852,
-    "ast_hash": "c189c89cd70bdebeda8c363651b94963",
+    "mtime": 1798278571.298548,
+    "seen": 1798278649.913296,
+    "ast_hash": "e659089d161c15b96e82118a3b4ed0d5",
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonNetworking/Endpoints/DNSoverHTTPS/GoogleDNSEndpointError.swift": {
@@ -444,9 +444,9 @@
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonPlugins/Handlers/BaseJSHandler.swift": {
-    "mtime": 1797801194.5013006,
-    "seen": 1798271115.339714,
-    "ast_hash": "066061faa3b156e85d6e5d64d12df247",
+    "mtime": 1798274639.215949,
+    "seen": 1798278649.913322,
+    "ast_hash": "82e62d783d59d5aeb770f63e232c09cb",
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonPlugins/Handlers/InstagramHandler.swift": {
@@ -474,9 +474,9 @@
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonPlugins/JSPluginsProgramImpl.swift": {
-    "mtime": 1797182852.2172678,
-    "seen": 1798271115.339715,
-    "ast_hash": "88f51c1cec6f9f635774570cc69a074a",
+    "mtime": 1798274907.5684505,
+    "seen": 1798278649.913324,
+    "ast_hash": "3ea30d0c9fca549c39026cbbef9bbb15",
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonPlugins/JSPluginsSource.swift": {
@@ -570,9 +570,9 @@
     "semantic_hash": "896cfe33e4a26f3fbb41ca6997348077"
   },
   "catowseriOS/Base/Sources/CottonPlugins/Scripts/js/__cotton__.js": {
-    "mtime": 1797798049.5160744,
-    "seen": 1798271115.339724,
-    "ast_hash": "d8e801447abe82aae73ba5382670f6f1",
+    "mtime": 1798278531.4162254,
+    "seen": 1798278649.9133341,
+    "ast_hash": "99b4a8c9c1200e3a423e6f927b627b0f",
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonPlugins/Scripts/js/ig.js": {
@@ -648,10 +648,10 @@
     "semantic_hash": "8195040fb35a004a06a3ccfa855ae124"
   },
   "catowseriOS/Base/Sources/CottonRestKit/ClientSubscriber.swift": {
-    "mtime": 1783850988.5133193,
-    "seen": 1798271115.3397372,
-    "ast_hash": "8e952c103066e0a1148ac4b64db7a0ef",
-    "semantic_hash": "8e952c103066e0a1148ac4b64db7a0ef"
+    "mtime": 1798273339.429513,
+    "seen": 1798278649.9133499,
+    "ast_hash": "755be2269417322ae3ee3af3dd395519",
+    "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonRestKit/ClosureVoidWrappers.swift": {
     "mtime": 1783850988.5133748,
@@ -1566,9 +1566,9 @@
     "semantic_hash": ""
   },
   "catowseriOS/Domain/Sources/CottonViewModels/WebViewModel/WebViewModelImpl.swift": {
-    "mtime": 1797182852.2401404,
-    "seen": 1798271115.339808,
-    "ast_hash": "50087fcc209859bf11b2c41765bf4b7f",
+    "mtime": 1798275066.419175,
+    "seen": 1798278649.913429,
+    "ast_hash": "4138037c1b7aea78d8841f12256bae6b",
     "semantic_hash": ""
   },
   "catowseriOS/Domain/Sources/CottonViewModels/WebViewModel/WebViewModelState.swift": {
@@ -2490,9 +2490,9 @@
     "semantic_hash": ""
   },
   "catowseriOS/catowser/BrowserContent/WebView/WebViewController.swift": {
-    "mtime": 1797182852.2479305,
-    "seen": 1798271115.339874,
-    "ast_hash": "a6aefada5224fd8e1573075b1781b080",
+    "mtime": 1798275001.1047585,
+    "seen": 1798278649.913501,
+    "ast_hash": "47e4d4ef7fc9407aea29443b31d9bee5",
     "semantic_hash": ""
   },
   "catowseriOS/catowser/BrowserContent/WebView/WebViewControllerProxy.swift": {
@@ -2538,15 +2538,15 @@
     "semantic_hash": "73da5a08dce8303df6f2435884b4e23c"
   },
   "catowseriOS/catowser/Contexts/WebViewContextImpl.swift": {
-    "mtime": 1797182852.24832,
-    "seen": 1798271115.3398771,
-    "ast_hash": "99bee9a6c4010fd5ef70d2855354ac22",
+    "mtime": 1798274575.0769362,
+    "seen": 1798278649.913504,
+    "ast_hash": "345a8d1e246048ad420fbaa2d2c74485",
     "semantic_hash": ""
   },
   "catowseriOS/catowser/Coordinators/AppCoordinator.swift": {
-    "mtime": 1798270921.6754777,
-    "seen": 1798271115.3398771,
-    "ast_hash": "60770cbe85ee9d0905e65394e9d4a1be",
+    "mtime": 1798274601.5952282,
+    "seen": 1798278649.913505,
+    "ast_hash": "543b26843a4a227fe3c7f5c38bfb4aae",
     "semantic_hash": ""
   },
   "catowseriOS/catowser/Coordinators/BlankContentCoordinator.swift": {
@@ -3420,9 +3420,9 @@
     "semantic_hash": "023e9025d0584b74b3f251aad90f7351"
   },
   ".github/workflows/swift.yml": {
-    "mtime": 1797182852.2053497,
-    "seen": 1798271115.339944,
-    "ast_hash": "3b7e0620b10c669a00ab6910de56718c",
+    "mtime": 1798278432.5721462,
+    "seen": 1798278649.9135711,
+    "ast_hash": "8477b1a08fc8e893e6b85099886d9afe",
     "semantic_hash": ""
   },
   "AGENTS.MD": {
@@ -3438,10 +3438,10 @@
     "semantic_hash": "82efb97a359f5c7290bf2513d14686be"
   },
   "README.md": {
-    "mtime": 1796577086.2203429,
-    "seen": 1798271115.339945,
-    "ast_hash": "30c1f56b0c4b0cb7444f1b118003079d",
-    "semantic_hash": "30c1f56b0c4b0cb7444f1b118003079d"
+    "mtime": 1798273152.4241,
+    "seen": 1798278649.913573,
+    "ast_hash": "25dd89adc5a48601722ed0c1de3514ca",
+    "semantic_hash": ""
   },
   "catowserAndroid/README.md": {
     "mtime": 1759582833.8956144,
@@ -4428,9 +4428,9 @@
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonPlugins/Scripts/src/classify.js": {
-    "mtime": 1797182852.2264597,
-    "seen": 1798271115.3397279,
-    "ast_hash": "3c2769967a284cfaa32166e2f48e8f05",
+    "mtime": 1798278414.310674,
+    "seen": 1798278649.913339,
+    "ast_hash": "c41322c8ea14d280cde4bed223abf676",
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonPlugins/Scripts/src/index.js": {
@@ -4440,15 +4440,15 @@
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonPlugins/Scripts/src/registry.js": {
-    "mtime": 1797182852.2278354,
-    "seen": 1798271115.339731,
-    "ast_hash": "2b3c70e5ab7a509dfba2e3807f56f4c6",
+    "mtime": 1798278411.771514,
+    "seen": 1798278649.913342,
+    "ast_hash": "0d02fc0032a9bb475059d388df9fba6b",
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonPlugins/Scripts/src/url.js": {
-    "mtime": 1797182852.2286525,
-    "seen": 1798271115.339733,
-    "ast_hash": "8d08bf2e1cacf26e3e0b2cc49f668d0d",
+    "mtime": 1798278415.8299255,
+    "seen": 1798278649.913344,
+    "ast_hash": "2914ac0352f4d0004a932c12add26850",
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonPlugins/Scripts/test/bridge.test.js": {
@@ -4458,15 +4458,15 @@
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonPlugins/Scripts/test/classify.test.js": {
-    "mtime": 1797182852.2292454,
-    "seen": 1798271115.339733,
-    "ast_hash": "42e6f80b893acb3f145076e9375009c5",
+    "mtime": 1798278439.3803196,
+    "seen": 1798278649.913345,
+    "ast_hash": "5105d093c2268b07eb6192dafbbf50d2",
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonPlugins/Scripts/test/registry.test.js": {
-    "mtime": 1797182852.2296426,
-    "seen": 1798271115.339734,
-    "ast_hash": "43628342e02e3a9bb561ba24c5e40c3c",
+    "mtime": 1798278438.3422217,
+    "seen": 1798278649.913346,
+    "ast_hash": "2331976fd215f229979d116dd7978c12",
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonPlugins/Scripts/test/smoke.test.js": {
@@ -4476,9 +4476,9 @@
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonPlugins/Scripts/test/url.test.js": {
-    "mtime": 1797182852.229851,
-    "seen": 1798271115.339735,
-    "ast_hash": "0242eb559d19c16c06dadd50f7064ee6",
+    "mtime": 1798278439.6017244,
+    "seen": 1798278649.9133482,
+    "ast_hash": "d528a2a0b522ffee32881c46b587c2f2",
     "semantic_hash": ""
   },
   "catowseriOS/Base/Tests/CottonPluginsTests/Fixtures/CottonScriptMessageCaptor.swift": {
@@ -4569,60 +4569,6 @@
     "mtime": 1797182852.224582,
     "seen": 1798271115.3399522,
     "ast_hash": "b568154c91438d3bf1fd7e0aaf1853f8",
-    "semantic_hash": ""
-  },
-  "openspec/changes/web-video-sniffer-and-downloads/.openspec.yaml": {
-    "mtime": 1796644212.6192553,
-    "seen": 1798271115.339993,
-    "ast_hash": "1f8eb7163a79ec669eda0c8d386fa18e",
-    "semantic_hash": ""
-  },
-  "openspec/changes/web-video-sniffer-and-downloads/design.md": {
-    "mtime": 1797182852.3294759,
-    "seen": 1798271115.3399942,
-    "ast_hash": "38330627f1e1c5dcf8b27df7594f23da",
-    "semantic_hash": ""
-  },
-  "openspec/changes/web-video-sniffer-and-downloads/proposal.md": {
-    "mtime": 1797149114.808228,
-    "seen": 1798271115.3399942,
-    "ast_hash": "c63ff9a82548734a6dcfcd1b6fe72d34",
-    "semantic_hash": ""
-  },
-  "openspec/changes/web-video-sniffer-and-downloads/specs/video-download/spec.md": {
-    "mtime": 1797182852.330026,
-    "seen": 1798271115.339995,
-    "ast_hash": "98a8ef1fb09b2670dddb736c1b6719bf",
-    "semantic_hash": ""
-  },
-  "openspec/changes/web-video-sniffer-and-downloads/specs/video-source-bridge/spec.md": {
-    "mtime": 1796645257.671775,
-    "seen": 1798271115.339995,
-    "ast_hash": "b37ddc3de7acd447472be00fac30bebd",
-    "semantic_hash": ""
-  },
-  "openspec/changes/web-video-sniffer-and-downloads/specs/video-source-detection/spec.md": {
-    "mtime": 1796645266.720702,
-    "seen": 1798271115.339995,
-    "ast_hash": "31b30bf5001003d15dfa71a88116fa45",
-    "semantic_hash": ""
-  },
-  "openspec/changes/web-video-sniffer-and-downloads/specs/web-view-user-agent/spec.md": {
-    "mtime": 1797147650.5207188,
-    "seen": 1798271115.3399959,
-    "ast_hash": "d6c7c1f9126911ac9e1fa79c48ca3dce",
-    "semantic_hash": ""
-  },
-  "openspec/changes/web-video-sniffer-and-downloads/spike-hls-strategy-a.md": {
-    "mtime": 1797182852.3306034,
-    "seen": 1798271115.3399959,
-    "ast_hash": "ddc3b691ecffd0c9765d7e9b13ca602f",
-    "semantic_hash": ""
-  },
-  "openspec/changes/web-video-sniffer-and-downloads/tasks.md": {
-    "mtime": 1797798049.6147838,
-    "seen": 1798271115.3399968,
-    "ast_hash": "26394fdf99eebf25d2a74be1eb7caafc",
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonPlugins/Scripts/html/media/poster.png": {
@@ -4818,15 +4764,15 @@
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonPlugins/Models/DetectedVideoSource.swift": {
-    "mtime": 1797801194.4999776,
-    "seen": 1798271115.3397171,
-    "ast_hash": "b287483b24d3072ff1dafbe9a51139e1",
+    "mtime": 1798278427.8601282,
+    "seen": 1798278649.913326,
+    "ast_hash": "189c4b4126823764404e9e1f6a54614b",
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonPlugins/Models/Element+DetectedVideoSource.swift": {
-    "mtime": 1797801194.5004473,
-    "seen": 1798271115.3397179,
-    "ast_hash": "d3345480e98173dee5cc610b8b368872",
+    "mtime": 1798278563.304511,
+    "seen": 1798278649.9133272,
+    "ast_hash": "1c295918e72fbb9f6971cf7f39fe4ece",
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonPlugins/Models/MediaSourcesMessage+Decoding.swift": {
@@ -4854,9 +4800,9 @@
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonPlugins/Scripts/src/dom-channel.js": {
-    "mtime": 1797798049.5163946,
-    "seen": 1798271115.3397288,
-    "ast_hash": "102d40d7c8b7953e9fdfe81daf94cae3",
+    "mtime": 1798278419.4912837,
+    "seen": 1798278649.913339,
+    "ast_hash": "a8b6a26c9f1e796b9418ef00da51d3a4",
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonPlugins/Scripts/src/install.js": {
@@ -4872,27 +4818,27 @@
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonPlugins/Scripts/src/media-element.js": {
-    "mtime": 1797798049.5164995,
-    "seen": 1798271115.33973,
-    "ast_hash": "9250b733027efbe576feec06369b95fc",
+    "mtime": 1798278418.6360118,
+    "seen": 1798278649.913341,
+    "ast_hash": "5716b563d6e5e5169d27146ca6c51471",
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonPlugins/Scripts/src/media-hooks.js": {
-    "mtime": 1797182852.2274919,
-    "seen": 1798271115.33973,
-    "ast_hash": "99299a643c975dd706b8b5ae56cdf23e",
+    "mtime": 1798278422.7317913,
+    "seen": 1798278649.913341,
+    "ast_hash": "5c177fbdbe2e1a8552ef085b7743a6d7",
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonPlugins/Scripts/src/network-hooks.js": {
-    "mtime": 1797182852.2275982,
-    "seen": 1798271115.339731,
-    "ast_hash": "fbed93e3b943c8193c4fa4826eea8006",
+    "mtime": 1798278421.4746492,
+    "seen": 1798278649.913342,
+    "ast_hash": "a468f5c6370aeb7984af18177933ee03",
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonPlugins/Scripts/src/reporting.js": {
-    "mtime": 1797182852.2279685,
-    "seen": 1798271115.339731,
-    "ast_hash": "64eba3d9a5d05f75ddf6a484129d6bcc",
+    "mtime": 1798278519.1551633,
+    "seen": 1798278649.913342,
+    "ast_hash": "59a358cc92f898b095b5764e19b8cddd",
     "semantic_hash": ""
   },
   "catowseriOS/Base/Sources/CottonPlugins/Scripts/src/resource-timing.js": {
@@ -4914,9 +4860,9 @@
     "semantic_hash": ""
   },
   "catowseriOS/Base/Tests/CottonNetworkingTests/ConfiguredDownloadFileNamingTests.swift": {
-    "mtime": 1797801194.4905784,
-    "seen": 1798271115.339745,
-    "ast_hash": "7876e3bb9da212b96c1c44de3f115c5f",
+    "mtime": 1798278437.1464741,
+    "seen": 1798278649.9133599,
+    "ast_hash": "c091d3194db72b3217d7b8df320cf2fe",
     "semantic_hash": ""
   },
   "catowseriOS/Base/Tests/CottonNetworkingTests/DownloadNetworkingTests.swift": {
@@ -4986,15 +4932,15 @@
     "semantic_hash": ""
   },
   "catowseriOS/Base/Tests/CottonPluginsTests/MarkupVideoSourceExtractionTests.swift": {
-    "mtime": 1797182852.2336013,
-    "seen": 1798271115.3397539,
-    "ast_hash": "1ff8ac81bebd317d4d61b93a82f0e75e",
+    "mtime": 1798278562.80815,
+    "seen": 1798278649.9133701,
+    "ast_hash": "48dae2d85e4a84756f7c17f7cfc1b6c1",
     "semantic_hash": ""
   },
   "catowseriOS/Base/Tests/CottonPluginsTests/VideoBridgeDecodingTests.swift": {
-    "mtime": 1797798049.5225635,
-    "seen": 1798271115.3397539,
-    "ast_hash": "93b5a869c15a995972ed8cdd1ed65397",
+    "mtime": 1798278433.727754,
+    "seen": 1798278649.9133708,
+    "ast_hash": "3888e88eea97f81bf48004f3250fab27",
     "semantic_hash": ""
   },
   "catowseriOS/Base/Tests/CottonPluginsTests/VideoDownloadDenyListTests.swift": {
@@ -5070,9 +5016,9 @@
     "semantic_hash": ""
   },
   "catowseriOS/Domain/Sources/CottonUseCases/UseCases/EnsureFreeSpaceUseCase.swift": {
-    "mtime": 1797801194.476961,
-    "seen": 1798271115.339784,
-    "ast_hash": "c1f9a52f8a9ee4ec404fb24fed225be3",
+    "mtime": 1798278563.1096053,
+    "seen": 1798278649.913402,
+    "ast_hash": "3092ce744a04f1266da6c457a711fe82",
     "semantic_hash": ""
   },
   "catowseriOS/Domain/Sources/FeatureFlagsKit/BasicFeature+StoredValue.swift": {
@@ -5106,9 +5052,9 @@
     "semantic_hash": ""
   },
   "catowseriOS/Domain/Tests/CottonUseCasesTests/EnsureFreeSpaceUseCaseTests.swift": {
-    "mtime": 1797801194.4717002,
-    "seen": 1798271115.339839,
-    "ast_hash": "37fc7bcb427f1829d1b21625c38af53e",
+    "mtime": 1798278562.8992767,
+    "seen": 1798278649.91346,
+    "ast_hash": "8f42ad9d9f700a6e0518cc741de7ada0",
     "semantic_hash": ""
   },
   "catowseriOS/Domain/Tests/CottonUseCasesTests/OfflineHLSPackageUseCaseTests.swift": {
@@ -5255,36 +5201,6 @@
     "ast_hash": "3d939384987de9cac1c67c4d6c471b10",
     "semantic_hash": ""
   },
-  "openspec/changes/hls-manual-download-engine/.openspec.yaml": {
-    "mtime": 1797798049.6141236,
-    "seen": 1798271115.339992,
-    "ast_hash": "fc7d15df01aededfd730b83149b44006",
-    "semantic_hash": ""
-  },
-  "openspec/changes/hls-manual-download-engine/design.md": {
-    "mtime": 1797798049.6142147,
-    "seen": 1798271115.339992,
-    "ast_hash": "741b4b89c4584068b0860def6cd51eed",
-    "semantic_hash": ""
-  },
-  "openspec/changes/hls-manual-download-engine/proposal.md": {
-    "mtime": 1797798049.6142864,
-    "seen": 1798271115.339992,
-    "ast_hash": "f0ecc49a472118cfa444ca5841d82965",
-    "semantic_hash": ""
-  },
-  "openspec/changes/hls-manual-download-engine/specs/hls-manual-download/spec.md": {
-    "mtime": 1797798049.6144667,
-    "seen": 1798271115.339993,
-    "ast_hash": "12e886ebc87bfea64aece44f6ba3c7f5",
-    "semantic_hash": ""
-  },
-  "openspec/changes/hls-manual-download-engine/tasks.md": {
-    "mtime": 1797798049.6145322,
-    "seen": 1798271115.339993,
-    "ast_hash": "e19c896ead1ea6a6a6f54cf9360f4f66",
-    "semantic_hash": ""
-  },
   "spikes/hls-download/README.md": {
     "mtime": 1797182852.3370461,
     "seen": 1798271115.340001,
@@ -5376,9 +5292,9 @@
     "semantic_hash": ""
   },
   "catowseriOS/Base/Tests/CottonNetworkingTests/HLSRefererGateCheckTests.swift": {
-    "mtime": 1797798049.5221741,
-    "seen": 1798271115.339749,
-    "ast_hash": "a9a98c22645ee5ff6caee369b28831f5",
+    "mtime": 1798278433.217984,
+    "seen": 1798278649.913365,
+    "ast_hash": "64dfdfa9b49d8026cc449b905235bcdc",
     "semantic_hash": ""
   },
   "catowseriOS/CottonAppTests/HLSBuiltInRetryViewModelTests.swift": {
@@ -5505,6 +5421,144 @@
     "mtime": 1798270915.2866755,
     "seen": 1798271115.3399,
     "ast_hash": "2eeca8a91cd573b527df28cd2dbc2520",
+    "semantic_hash": ""
+  },
+  "catowseriOS/Base/Sources/CottonPlugins/Scripts/test/hooks.test.js": {
+    "mtime": 1798278446.9843395,
+    "seen": 1798278649.913345,
+    "ast_hash": "a299469dbe66ba5097e4d1463e16a304",
+    "semantic_hash": ""
+  },
+  "catowseriOS/Base/Sources/CottonPlugins/Scripts/test/reporting.test.js": {
+    "mtime": 1798278445.6759386,
+    "seen": 1798278649.913346,
+    "ast_hash": "65083c02274efd59addf281c07bf366a",
+    "semantic_hash": ""
+  },
+  "catowseriOS/Domain/Tests/CottonViewModelsTests/WebViewVM/WebViewConfigurationCacheTests.swift": {
+    "mtime": 1798275078.1988518,
+    "seen": 1798278649.913472,
+    "ast_hash": "29ac8c1cf50d792c82bbacbf2469e0da",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-26-hls-manual-download-engine/.openspec.yaml": {
+    "mtime": 1797798049.6141236,
+    "seen": 1798278649.9136178,
+    "ast_hash": "fc7d15df01aededfd730b83149b44006",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-26-hls-manual-download-engine/design.md": {
+    "mtime": 1797798049.6142147,
+    "seen": 1798278649.9136178,
+    "ast_hash": "741b4b89c4584068b0860def6cd51eed",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-26-hls-manual-download-engine/proposal.md": {
+    "mtime": 1798278032.6318712,
+    "seen": 1798278649.913619,
+    "ast_hash": "7242fe04a7e532d52a9d049fcf56c4b6",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-26-hls-manual-download-engine/specs/hls-manual-download/spec.md": {
+    "mtime": 1797798049.6144667,
+    "seen": 1798278649.913619,
+    "ast_hash": "12e886ebc87bfea64aece44f6ba3c7f5",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-26-hls-manual-download-engine/specs/video-download/spec.md": {
+    "mtime": 1798278032.4245944,
+    "seen": 1798278649.913619,
+    "ast_hash": "a2add644d056ad41caa4788b698174e9",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-26-hls-manual-download-engine/tasks.md": {
+    "mtime": 1798278033.0680392,
+    "seen": 1798278649.91362,
+    "ast_hash": "e44959b197023d1f91b8b0318fc54293",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-26-web-video-sniffer-and-downloads/.openspec.yaml": {
+    "mtime": 1796644212.6192553,
+    "seen": 1798278649.91362,
+    "ast_hash": "1f8eb7163a79ec669eda0c8d386fa18e",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-26-web-video-sniffer-and-downloads/design.md": {
+    "mtime": 1797182852.3294759,
+    "seen": 1798278649.91362,
+    "ast_hash": "38330627f1e1c5dcf8b27df7594f23da",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-26-web-video-sniffer-and-downloads/proposal.md": {
+    "mtime": 1797149114.808228,
+    "seen": 1798278649.91362,
+    "ast_hash": "c63ff9a82548734a6dcfcd1b6fe72d34",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-26-web-video-sniffer-and-downloads/specs/video-download/spec.md": {
+    "mtime": 1797182852.330026,
+    "seen": 1798278649.913621,
+    "ast_hash": "98a8ef1fb09b2670dddb736c1b6719bf",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-26-web-video-sniffer-and-downloads/specs/video-source-bridge/spec.md": {
+    "mtime": 1796645257.671775,
+    "seen": 1798278649.913621,
+    "ast_hash": "b37ddc3de7acd447472be00fac30bebd",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-26-web-video-sniffer-and-downloads/specs/video-source-detection/spec.md": {
+    "mtime": 1796645266.720702,
+    "seen": 1798278649.913622,
+    "ast_hash": "31b30bf5001003d15dfa71a88116fa45",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-26-web-video-sniffer-and-downloads/specs/web-view-user-agent/spec.md": {
+    "mtime": 1797147650.5207188,
+    "seen": 1798278649.913622,
+    "ast_hash": "d6c7c1f9126911ac9e1fa79c48ca3dce",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-26-web-video-sniffer-and-downloads/spike-hls-strategy-a.md": {
+    "mtime": 1797182852.3306034,
+    "seen": 1798278649.913622,
+    "ast_hash": "ddc3b691ecffd0c9765d7e9b13ca602f",
+    "semantic_hash": ""
+  },
+  "openspec/changes/archive/2026-12-26-web-video-sniffer-and-downloads/tasks.md": {
+    "mtime": 1798277577.4559407,
+    "seen": 1798278649.913622,
+    "ast_hash": "57a35703869196782d2268fec69a4fbe",
+    "semantic_hash": ""
+  },
+  "openspec/specs/hls-manual-download/spec.md": {
+    "mtime": 1798278144.9093354,
+    "seen": 1798278649.913624,
+    "ast_hash": "e98199f92781f726784969aca206c445",
+    "semantic_hash": ""
+  },
+  "openspec/specs/video-download/spec.md": {
+    "mtime": 1798278164.9504862,
+    "seen": 1798278649.9136262,
+    "ast_hash": "23ed68dd1a9734b9bc8f23f0b2075810",
+    "semantic_hash": ""
+  },
+  "openspec/specs/video-source-bridge/spec.md": {
+    "mtime": 1798277829.3864007,
+    "seen": 1798278649.9136262,
+    "ast_hash": "bedf43ff1e70f1f0eeed4cf876d529c1",
+    "semantic_hash": ""
+  },
+  "openspec/specs/video-source-detection/spec.md": {
+    "mtime": 1798277829.3860865,
+    "seen": 1798278649.913627,
+    "ast_hash": "db8766121bc1b09f7db5f8c4709fed58",
+    "semantic_hash": ""
+  },
+  "openspec/specs/web-view-user-agent/spec.md": {
+    "mtime": 1798277829.386932,
+    "seen": 1798278649.9136288,
+    "ast_hash": "1506168085c046a5e235fa981abcbb39",
     "semantic_hash": ""
   }
 }

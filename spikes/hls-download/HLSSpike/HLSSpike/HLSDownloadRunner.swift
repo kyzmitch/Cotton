@@ -139,19 +139,30 @@ final class HLSDownloadRunner: NSObject, ObservableObject {
             append("variants: could not load (\(error.localizedDescription))")
         }
     }
+}
 
+// MARK: - Download and export
+
+extension HLSDownloadRunner {
     private func download(from url: URL, variantPreference: VariantPreference) async throws {
-        let cookie = HTTPCookie(properties: [
+        guard let cookie = HTTPCookie(properties: [
             .domain: url.host ?? "localhost",
             .path: "/",
             .name: "spike_session",
             .value: "fixture",
-            .version: 0,
-        ])!
+            .version: 0
+        ]) else {
+            append("FAILED: could not create spike cookie")
+            throw NSError(
+                domain: "HLSSpike",
+                code: 1,
+                userInfo: [NSLocalizedDescriptionKey: "Could not create spike cookie"]
+            )
+        }
 
         let asset = AVURLAsset(url: url, options: [
             AVURLAssetHTTPCookiesKey: [cookie],
-            AVURLAssetHTTPUserAgentKey: Self.testUserAgent,
+            AVURLAssetHTTPUserAgentKey: Self.testUserAgent
         ])
         await logPlaylistVariants(for: asset)
 
@@ -182,7 +193,7 @@ final class HLSDownloadRunner: NSObject, ObservableObject {
             if let chosenVariant {
                 let downloadConfiguration = AVAssetDownloadConfiguration(asset: asset, title: assetTitle)
                 downloadConfiguration.primaryContentConfiguration.variantQualifiers = [
-                    AVAssetVariantQualifier(variant: chosenVariant),
+                    AVAssetVariantQualifier(variant: chosenVariant)
                 ]
                 task = session.makeAssetDownloadTask(downloadConfiguration: downloadConfiguration)
                 append("Starting AVAssetDownloadTask (AVAssetDownloadConfiguration + variant qualifier) …")
@@ -464,7 +475,11 @@ final class HLSDownloadRunner: NSObject, ObservableObject {
             exportStamp: exportStamp
         )
     }
+}
 
+// MARK: - Rung 5 (reader/writer remux)
+
+extension HLSDownloadRunner {
     private struct RemuxTrackPipeline {
         let mediaType: AVMediaType
         let readerOutput: AVAssetReaderTrackOutput
@@ -481,73 +496,149 @@ final class HLSDownloadRunner: NSObject, ObservableObject {
     ) async -> ExportAttemptResult {
         append("outputFileType: \(fileType.rawValue)")
 
-        let tracks: [AVAssetTrack]
-        do {
-            let allTracks = try await asset.load(.tracks)
-            tracks = allTracks.filter { $0.mediaType == .video || $0.mediaType == .audio }
-            append("tracks to remux: \(tracks.count) (video+audio)")
-        } catch {
-            append("FAILED: could not load tracks from movpkg asset")
-            logNSErrorChain(error)
+        guard let tracks = await loadRemuxTracks(from: asset) else {
             return .failure
         }
-
         guard !tracks.isEmpty else {
             append("FAILED: no video or audio tracks on movpkg asset")
             return .failure
         }
-
-        let reader: AVAssetReader
-        do {
-            reader = try AVAssetReader(asset: asset)
-        } catch {
-            append("FAILED: AVAssetReader(asset:) threw: \(error)")
-            logNSErrorChain(error)
+        guard let reader = makeRemuxReader(for: asset) else {
+            return .failure
+        }
+        guard let pipelines = await makeRemuxPipelines(tracks: tracks, reader: reader) else {
             return .failure
         }
 
-        var pipelines: [RemuxTrackPipeline] = []
-        for track in tracks {
-            let readerOutput = AVAssetReaderTrackOutput(track: track, outputSettings: nil)
-            readerOutput.alwaysCopiesSampleData = false
-            guard reader.canAdd(readerOutput) else {
-                append("FAILED: reader.canAdd(track output) false for \(track.mediaType.rawValue)")
-                append("reader.status: \(reader.status.rawValue)")
-                if let error = reader.error {
-                    logNSErrorChain(error)
-                }
-                return .failure
-            }
-            reader.add(readerOutput)
-
-            let formatDescriptions: [CMFormatDescription]
-            do {
-                formatDescriptions = try await track.load(.formatDescriptions)
-            } catch {
-                append("FAILED: could not load formatDescriptions for \(track.mediaType.rawValue)")
-                logNSErrorChain(error)
-                return .failure
-            }
-            guard let formatHint = formatDescriptions.first else {
-                append("FAILED: track \(track.mediaType.rawValue) has no format description")
-                return .failure
-            }
-
-            let writerInput = AVAssetWriterInput(
-                mediaType: track.mediaType,
-                outputSettings: nil,
-                sourceFormatHint: formatHint
-            )
-            writerInput.expectsMediaDataInRealTime = false
-            pipelines.append(
-                RemuxTrackPipeline(
-                    mediaType: track.mediaType,
-                    readerOutput: readerOutput,
-                    writerInput: writerInput
-                )
-            )
+        let outputURL = remuxOutputURL(
+            documents: documents,
+            exportStamp: exportStamp,
+            fileExtension: fileExtension
+        )
+        guard let writer = makeRemuxWriter(
+            outputURL: outputURL,
+            fileType: fileType,
+            pipelines: pipelines
+        ) else {
+            return .failure
         }
 
+        let start = Date()
+        append("remux start: \(Self.isoTimestamp(start))")
+        guard startRemuxReading(reader) else {
+            return .failure
+        }
+
+        writer.startWriting()
+        writer.startSession(atSourceTime: .zero)
+        let counters = RemuxSampleCounters(trackCount: pipelines.count)
+        await copyRemuxSamples(pipelines: pipelines, writer: writer, counters: counters)
+
+        let duration = Date().timeIntervalSince(start)
+        await logRemuxCompletion(
+            reader: reader,
+            writer: writer,
+            pipelines: pipelines,
+            counters: counters,
+            asset: asset,
+            start: start,
+            duration: duration
+        )
+
+        guard writer.status == .completed else {
+            append("FAILED: writer did not complete")
+            return .failure
+        }
+
+        let size = Self.fileByteSize(at: outputURL)
+        append("SUCCESS: \(outputURL.lastPathComponent) (\(size) bytes)")
+        return .success(outputURL, size, duration)
+    }
+
+    private func loadRemuxTracks(from asset: AVURLAsset) async -> [AVAssetTrack]? {
+        do {
+            let allTracks = try await asset.load(.tracks)
+            let tracks = allTracks.filter { $0.mediaType == .video || $0.mediaType == .audio }
+            append("tracks to remux: \(tracks.count) (video+audio)")
+            return tracks
+        } catch {
+            append("FAILED: could not load tracks from movpkg asset")
+            logNSErrorChain(error)
+            return nil
+        }
+    }
+
+    private func makeRemuxReader(for asset: AVURLAsset) -> AVAssetReader? {
+        do {
+            return try AVAssetReader(asset: asset)
+        } catch {
+            append("FAILED: AVAssetReader(asset:) threw: \(error)")
+            logNSErrorChain(error)
+            return nil
+        }
+    }
+
+    private func makeRemuxPipelines(
+        tracks: [AVAssetTrack],
+        reader: AVAssetReader
+    ) async -> [RemuxTrackPipeline]? {
+        var pipelines: [RemuxTrackPipeline] = []
+        for track in tracks {
+            guard let pipeline = await makeRemuxPipeline(for: track, reader: reader) else {
+                return nil
+            }
+            pipelines.append(pipeline)
+        }
+        return pipelines
+    }
+
+    private func makeRemuxPipeline(
+        for track: AVAssetTrack,
+        reader: AVAssetReader
+    ) async -> RemuxTrackPipeline? {
+        let readerOutput = AVAssetReaderTrackOutput(track: track, outputSettings: nil)
+        readerOutput.alwaysCopiesSampleData = false
+        guard reader.canAdd(readerOutput) else {
+            append("FAILED: reader.canAdd(track output) false for \(track.mediaType.rawValue)")
+            append("reader.status: \(reader.status.rawValue)")
+            if let error = reader.error {
+                logNSErrorChain(error)
+            }
+            return nil
+        }
+        reader.add(readerOutput)
+
+        let formatDescriptions: [CMFormatDescription]
+        do {
+            formatDescriptions = try await track.load(.formatDescriptions)
+        } catch {
+            append("FAILED: could not load formatDescriptions for \(track.mediaType.rawValue)")
+            logNSErrorChain(error)
+            return nil
+        }
+        guard let formatHint = formatDescriptions.first else {
+            append("FAILED: track \(track.mediaType.rawValue) has no format description")
+            return nil
+        }
+
+        let writerInput = AVAssetWriterInput(
+            mediaType: track.mediaType,
+            outputSettings: nil,
+            sourceFormatHint: formatHint
+        )
+        writerInput.expectsMediaDataInRealTime = false
+        return RemuxTrackPipeline(
+            mediaType: track.mediaType,
+            readerOutput: readerOutput,
+            writerInput: writerInput
+        )
+    }
+
+    private func remuxOutputURL(
+        documents: URL,
+        exportStamp: Int,
+        fileExtension: String
+    ) -> URL {
         let outputURL = documents.appendingPathComponent(
             "hlsspike-export-rung5-\(exportStamp).\(fileExtension)"
         )
@@ -555,27 +646,34 @@ final class HLSDownloadRunner: NSObject, ObservableObject {
             try? FileManager.default.removeItem(at: outputURL)
         }
         append("output: \(outputURL.lastPathComponent)")
+        return outputURL
+    }
 
+    private func makeRemuxWriter(
+        outputURL: URL,
+        fileType: AVFileType,
+        pipelines: [RemuxTrackPipeline]
+    ) -> AVAssetWriter? {
         let writer: AVAssetWriter
         do {
             writer = try AVAssetWriter(outputURL: outputURL, fileType: fileType)
         } catch {
             append("FAILED: AVAssetWriter init threw: \(error)")
             logNSErrorChain(error)
-            return .failure
+            return nil
         }
 
         for pipeline in pipelines {
             guard writer.canAdd(pipeline.writerInput) else {
                 append("FAILED: writer.canAdd(input) false for \(pipeline.mediaType.rawValue)")
-                return .failure
+                return nil
             }
             writer.add(pipeline.writerInput)
         }
+        return writer
+    }
 
-        let start = Date()
-        append("remux start: \(Self.isoTimestamp(start))")
-
+    private func startRemuxReading(_ reader: AVAssetReader) -> Bool {
         guard reader.startReading() else {
             append("reader.status after startReading: \(reader.status.rawValue)")
             if let error = reader.error {
@@ -584,18 +682,21 @@ final class HLSDownloadRunner: NSObject, ObservableObject {
             } else {
                 append("reader.error after startReading: nil")
             }
-            return .failure
+            return false
         }
         append("reader.status after startReading: \(reader.status.rawValue)")
         if let error = reader.error {
             append("reader.error after startReading (non-fatal?):")
             logNSErrorChain(error)
         }
+        return true
+    }
 
-        writer.startWriting()
-        writer.startSession(atSourceTime: .zero)
-
-        let counters = RemuxSampleCounters(trackCount: pipelines.count)
+    private func copyRemuxSamples(
+        pipelines: [RemuxTrackPipeline],
+        writer: AVAssetWriter,
+        counters: RemuxSampleCounters
+    ) async {
         await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
             let queue = DispatchQueue(label: "com.cotton.hlsspike.remux")
             let group = DispatchGroup()
@@ -629,9 +730,18 @@ final class HLSDownloadRunner: NSObject, ObservableObject {
                 }
             }
         }
+    }
 
-        let end = Date()
-        let duration = end.timeIntervalSince(start)
+    private func logRemuxCompletion(
+        reader: AVAssetReader,
+        writer: AVAssetWriter,
+        pipelines: [RemuxTrackPipeline],
+        counters: RemuxSampleCounters,
+        asset: AVURLAsset,
+        start: Date,
+        duration: TimeInterval
+    ) async {
+        let end = start.addingTimeInterval(duration)
         append("remux end: \(Self.isoTimestamp(end))")
         append(String(format: "remux duration: %.2fs", duration))
 
@@ -659,15 +769,6 @@ final class HLSDownloadRunner: NSObject, ObservableObject {
         if let assetDuration = try? await asset.load(.duration) {
             append(String(format: "source duration: %.3fs", assetDuration.seconds))
         }
-
-        guard writer.status == .completed else {
-            append("FAILED: writer did not complete")
-            return .failure
-        }
-
-        let size = Self.fileByteSize(at: outputURL)
-        append("SUCCESS: \(outputURL.lastPathComponent) (\(size) bytes)")
-        return .success(outputURL, size, duration)
     }
 
     private final class RemuxSampleCounters: @unchecked Sendable {
@@ -690,8 +791,11 @@ final class HLSDownloadRunner: NSObject, ObservableObject {
             return counts[index]
         }
     }
+}
 
-    // MARK: - Inspector
+// MARK: - Inspector
+
+extension HLSDownloadRunner {
 
     private func inspectExportedFile(at url: URL) async {
         append("")

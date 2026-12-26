@@ -3420,9 +3420,9 @@
     "semantic_hash": "023e9025d0584b74b3f251aad90f7351"
   },
   ".github/workflows/swift.yml": {
-    "mtime": 1798278432.5721462,
-    "seen": 1798278649.9135711,
-    "ast_hash": "8477b1a08fc8e893e6b85099886d9afe",
+    "mtime": 1798279419.8018546,
+    "seen": 1798279462.761842,
+    "ast_hash": "89be7e5647363ad359f114b73f4f1751",
     "semantic_hash": ""
   },
   "AGENTS.MD": {
@@ -4854,9 +4854,9 @@
     "semantic_hash": ""
   },
   "catowseriOS/Base/Tests/CottonNetworkingTests/AppleHLSDownloadStrategyTests.swift": {
-    "mtime": 1797801194.4911277,
-    "seen": 1798271115.339745,
-    "ast_hash": "7fee12e8068b133275fd85494e271083",
+    "mtime": 1798279451.9018524,
+    "seen": 1798279462.7616372,
+    "ast_hash": "1458502fe3ae6af5e4a57c3d3a711ae5",
     "semantic_hash": ""
   },
   "catowseriOS/Base/Tests/CottonNetworkingTests/ConfiguredDownloadFileNamingTests.swift": {
@@ -5148,9 +5148,9 @@
     "semantic_hash": ""
   },
   "spikes/hls-download/HLSSpike/HLSSpike/HLSDownloadRunner.swift": {
-    "mtime": 1797182852.335024,
-    "seen": 1798271115.33993,
-    "ast_hash": "858724edfec0704c7a43908dd4f2b71a",
+    "mtime": 1798279438.7881796,
+    "seen": 1798279462.7618282,
+    "ast_hash": "86386c5c3173c5133196fb012761ce27",
     "semantic_hash": ""
   },
   "spikes/hls-download/HLSSpike/HLSSpike/HLSSpikeApp.swift": {

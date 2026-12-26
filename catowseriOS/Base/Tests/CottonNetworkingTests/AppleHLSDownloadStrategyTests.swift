@@ -38,109 +38,109 @@ private func testURL(_ string: String, file: StaticString = #file, line: UInt = 
   return url
 }
 
+private struct SampleHLSDownload: Downloadable {
+  let url: URL
+  var hostname: String { url.host ?? "host" }
+  var fileDescription: String { "sample" }
+  var requestHeaders: [String: String]
+}
+
+private final class FakeHLSSession: HLSAssetDownloadSessioning, @unchecked Sendable {
+  private let lock = NSLock()
+  var prepareCount = 0
+  var startCount = 0
+  var lastChosenIndex: Int?
+  var lastRequest: HLSAssetDownloadRequest?
+  var onStart: (@Sendable (Int?) -> Void)?
+  var progressFraction: Double = 0.5
+  var completionResult: Result<URL, Error> = .success(
+    URL(fileURLWithPath: "/tmp/fake.movpkg", isDirectory: true)
+  )
+
+  func prepareForDownloads() {
+    lock.lock()
+    prepareCount += 1
+    lock.unlock()
+  }
+
+  func waitUntilCleanupIsReady() async {}
+
+  func protectedOfflinePackageRelativePaths() -> Set<String> { [] }
+
+  func startDownload(
+    _ request: HLSAssetDownloadRequest,
+    chosenVariantIndex: Int?,
+    progress: @escaping @Sendable (Progress) -> Void,
+    completion: @escaping @Sendable (Result<URL, Error>) -> Void
+  ) -> any HLSAssetDownloadCancellable {
+    lock.lock()
+    startCount += 1
+    lastChosenIndex = chosenVariantIndex
+    lastRequest = request
+    let handler = onStart
+    let fraction = progressFraction
+    let result = completionResult
+    lock.unlock()
+    handler?(chosenVariantIndex)
+    let reported = Progress(totalUnitCount: 100)
+    reported.completedUnitCount = Int64(fraction * 100)
+    progress(reported)
+    completion(result)
+    return FakeCancelToken()
+  }
+}
+
+private final class FakeCancelToken: @unchecked Sendable, HLSAssetDownloadCancellable {
+  private let lock = NSLock()
+  private var cancelledFlag = false
+
+  var cancelled: Bool {
+    lock.lock()
+    defer { lock.unlock() }
+    return cancelledFlag
+  }
+
+  func cancel() {
+    lock.lock()
+    cancelledFlag = true
+    lock.unlock()
+  }
+}
+
+private struct FakeVariantLister: HLSVariantListing {
+  let variants: [HLSVariantDescriptor]
+
+  func listVariants(for request: HLSAssetDownloadRequest) async throws -> [HLSVariantDescriptor] {
+    _ = request
+    return variants
+  }
+}
+
+private final class HangingHLSSession: HLSAssetDownloadSessioning, @unchecked Sendable {
+  let token = FakeCancelToken()
+
+  func prepareForDownloads() {}
+
+  func waitUntilCleanupIsReady() async {}
+
+  func protectedOfflinePackageRelativePaths() -> Set<String> { [] }
+
+  func startDownload(
+    _ request: HLSAssetDownloadRequest,
+    chosenVariantIndex: Int?,
+    progress: @escaping @Sendable (Progress) -> Void,
+    completion: @escaping @Sendable (Result<URL, Error>) -> Void
+  ) -> any HLSAssetDownloadCancellable {
+    _ = request
+    _ = chosenVariantIndex
+    _ = progress
+    _ = completion
+    return token
+  }
+}
+
 @Suite
 struct AppleHLSDownloadStrategyTests {
-  private struct SampleHLSDownload: Downloadable {
-    let url: URL
-    var hostname: String { url.host ?? "host" }
-    var fileDescription: String { "sample" }
-    var requestHeaders: [String: String]
-  }
-
-  private final class FakeHLSSession: HLSAssetDownloadSessioning, @unchecked Sendable {
-    private let lock = NSLock()
-    var prepareCount = 0
-    var startCount = 0
-    var lastChosenIndex: Int?
-    var lastRequest: HLSAssetDownloadRequest?
-    var onStart: (@Sendable (Int?) -> Void)?
-    var progressFraction: Double = 0.5
-    var completionResult: Result<URL, Error> = .success(
-      URL(fileURLWithPath: "/tmp/fake.movpkg", isDirectory: true)
-    )
-
-    func prepareForDownloads() {
-      lock.lock()
-      prepareCount += 1
-      lock.unlock()
-    }
-
-    func waitUntilCleanupIsReady() async {}
-
-    func protectedOfflinePackageRelativePaths() -> Set<String> { [] }
-
-    func startDownload(
-      _ request: HLSAssetDownloadRequest,
-      chosenVariantIndex: Int?,
-      progress: @escaping @Sendable (Progress) -> Void,
-      completion: @escaping @Sendable (Result<URL, Error>) -> Void
-    ) -> any HLSAssetDownloadCancellable {
-      lock.lock()
-      startCount += 1
-      lastChosenIndex = chosenVariantIndex
-      lastRequest = request
-      let handler = onStart
-      let fraction = progressFraction
-      let result = completionResult
-      lock.unlock()
-      handler?(chosenVariantIndex)
-      let reported = Progress(totalUnitCount: 100)
-      reported.completedUnitCount = Int64(fraction * 100)
-      progress(reported)
-      completion(result)
-      return FakeCancelToken()
-    }
-  }
-
-  private final class FakeCancelToken: @unchecked Sendable, HLSAssetDownloadCancellable {
-    private let lock = NSLock()
-    private var cancelledFlag = false
-
-    var cancelled: Bool {
-      lock.lock()
-      defer { lock.unlock() }
-      return cancelledFlag
-    }
-
-    func cancel() {
-      lock.lock()
-      cancelledFlag = true
-      lock.unlock()
-    }
-  }
-
-  private struct FakeVariantLister: HLSVariantListing {
-    let variants: [HLSVariantDescriptor]
-
-    func listVariants(for request: HLSAssetDownloadRequest) async throws -> [HLSVariantDescriptor] {
-      _ = request
-      return variants
-    }
-  }
-
-  private final class HangingHLSSession: HLSAssetDownloadSessioning, @unchecked Sendable {
-    let token = FakeCancelToken()
-
-    func prepareForDownloads() {}
-
-    func waitUntilCleanupIsReady() async {}
-
-    func protectedOfflinePackageRelativePaths() -> Set<String> { [] }
-
-    func startDownload(
-      _ request: HLSAssetDownloadRequest,
-      chosenVariantIndex: Int?,
-      progress: @escaping @Sendable (Progress) -> Void,
-      completion: @escaping @Sendable (Result<URL, Error>) -> Void
-    ) -> any HLSAssetDownloadCancellable {
-      _ = request
-      _ = chosenVariantIndex
-      _ = progress
-      _ = completion
-      return token
-    }
-  }
-
   @Test func avURLAssetOptionsIncludeCookieAndUserAgent() {
     let url = testURL("https://cdn.example/vod.m3u8")
     let options = url.avURLAssetOptions(requestHeaders: [
