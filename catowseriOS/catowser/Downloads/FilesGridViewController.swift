@@ -237,7 +237,7 @@ extension FilesGridViewController: FileDownloadViewDelegate {
             style: .destructive
         ) { [weak self] _ in
             do {
-                try VideoDownloadDependencies.deleteOfflineHLSPackage.execute(packageURL: packageURL)
+                try VideoDownloadDependencies.deleteOfflineHLSPackage.execute(input: .packageURL(packageURL))
                 sourceView.rowViewModel?.fileDownloadViewModel.resetToInitialState()
             } catch {
                 let errorAlert = UIAlertController(

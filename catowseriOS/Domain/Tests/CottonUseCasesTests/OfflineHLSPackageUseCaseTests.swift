@@ -115,7 +115,7 @@ struct OfflineHLSPackageUseCaseTests {
     )
     let record = try save.execute(packageURL: package, assetTitle: "clip")
     let delete = DeleteOfflineHLSPackageUseCaseImpl(store: fixture.store, configuration: fixture.configuration)
-    try delete.execute(recordID: record.id)
+    try delete.execute(input: .recordID(record.id))
 
     #expect(FileManager.default.fileExists(atPath: package.path) == false)
     #expect(try fixture.store.allRecords().isEmpty)
