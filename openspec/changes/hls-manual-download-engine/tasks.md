@@ -32,5 +32,5 @@
 
 ## Workflow follow-up
 
-- After `web-video-sniffer-and-downloads` is archived, add a `video-download` delta so HLS is no longer specified as Apple-engine-only.
+- [x] After `web-video-sniffer-and-downloads` is archived, add a `video-download` delta so HLS is no longer specified as Apple-engine-only.
 - Archive this change after review.

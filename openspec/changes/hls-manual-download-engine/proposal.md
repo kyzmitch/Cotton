@@ -23,7 +23,7 @@ HLS strategy A (`AVAssetDownloadURLSession`) can keep a `.movpkg` for offline pl
 
 ### Modified Capabilities
 
-<!-- None in openspec/specs yet. After web-video-sniffer-and-downloads is archived, delta video-download so HLS is no longer Apple-engine-only. -->
+- `video-download`: HLS is no longer Apple-engine-only. The HLS download method read at tap time selects Apple (`.movpkg`, in-app playback) or Built-in (Documents / Files-app file, page `Referer`). Request context, completed-row actions, free-space peak factor, menu rows, and strategy dispatch follow the active engine.
 
 ## Impact
 
