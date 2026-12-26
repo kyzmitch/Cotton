@@ -43,6 +43,24 @@ struct EnsureFreeSpaceUseCaseTests {
     try useCase.execute(requiredBytes: nil)
   }
 
+  @Test func unknownSizeShortfallAsksForDoubleReserve() {
+    let reserve = InsufficientSpaceError.reserveBytes
+    let available: Int64 = 54_857_600
+    let useCase = EnsureFreeSpaceUseCaseImpl(
+      diskSpace: FixedDiskSpace(capacity: .known(available))
+    )
+    do {
+      try useCase.execute(requiredBytes: nil)
+      Issue.record("expected insufficient space")
+    } catch let DownloadError.insufficientSpace(info) {
+      #expect(info.requiredBytes == 0)
+      #expect(info.availableBytes == available)
+      #expect(info.bytesToFree == reserve - available)
+    } catch {
+      Issue.record("unexpected error \(error)")
+    }
+  }
+
   @Test func unknownCapacityProceeds() throws {
     let useCase = EnsureFreeSpaceUseCaseImpl(diskSpace: FixedDiskSpace(capacity: .unknown))
     try useCase.execute(requiredBytes: 9_999_999)

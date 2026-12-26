@@ -14,7 +14,7 @@ struct HLSRefererGateCheckTests {
     defer { try? FileManager.default.removeItem(at: documents) }
 
     let engine = HLSManualDownloadEngine(documentsDirectory: documents)
-    let gatedURL = URL(string: "http://127.0.0.1:8766/gate/referer/vod/prog_index.m3u8")
+    let gatedURL = URL(string: "http://127.0.0.1:8765/gate/referer/smoke-ts/index.m3u8")
       ?? URL(fileURLWithPath: "/")
 
     let denied = HLSManualDownloadFile(
@@ -37,7 +37,7 @@ struct HLSRefererGateCheckTests {
     let allowed = HLSManualDownloadFile(
       url: gatedURL,
       requestHeaders: [
-        "Referer": "https://example.com/watch",
+        "Referer": "https://example.com/gate/referer/watch",
         "User-Agent": "CottonGateCheck/1.0"
       ],
       fileName: "gated-allowed",

@@ -66,6 +66,30 @@ struct MarkupVideoSourceExtractionTests {
         #expect(try sourceURL(from: html) == "https://site.example/watch/a.mp4")
     }
 
+    @Test func progressiveMP4WithMpdInPathSuffixMustNotBecomeDASH() throws {
+        let document = try parse(#"<video src="https://cdn.example/movie.mpd.mp4"></video>"#)
+        let element = try #require(document.select("video").first())
+        let source = try #require(element.detectedVideoSource(pageTitle: nil, pageURL: pageURL))
+        #expect(source.kind == .progressive)
+    }
+
+    @Test func progressiveMP4WithM3U8InQueryMustNotBecomeHLS() throws {
+        let document = try parse(#"<video src="https://cdn.example/clip.mp4?fallback=master.m3u8"></video>"#)
+        let element = try #require(document.select("video").first())
+        let source = try #require(element.detectedVideoSource(pageTitle: nil, pageURL: pageURL))
+        #expect(source.kind == .progressive)
+    }
+
+    @Test func pathExtensionStillDetectsHLSAndDASH() throws {
+        let hlsDocument = try parse(#"<video src="https://cdn.example/master.m3u8"></video>"#)
+        let hls = try #require(hlsDocument.select("video").first()?.detectedVideoSource(pageTitle: nil, pageURL: pageURL))
+        #expect(hls.kind == .hls)
+
+        let dashDocument = try parse(#"<video src="https://cdn.example/manifest.mpd"></video>"#)
+        let dash = try #require(dashDocument.select("video").first()?.detectedVideoSource(pageTitle: nil, pageURL: pageURL))
+        #expect(dash.kind == .dash)
+    }
+
     @Test func blobMarkerIsKept() throws {
         let html = #"<video src="blob:https://site.example/1b2c"></video>"#
         let document = try parse(html)

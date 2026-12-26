@@ -31,7 +31,7 @@ public final class EnsureFreeSpaceUseCaseImpl: EnsureFreeSpaceUseCase {
       guard available >= totalRequired else {
         throw DownloadError.insufficientSpace(
           InsufficientSpaceError(
-            requiredBytes: mediaBytes == 0 ? reserve : mediaBytes,
+            requiredBytes: mediaBytes,
             availableBytes: available,
             reserveBytes: reserve
           )

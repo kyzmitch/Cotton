@@ -126,17 +126,31 @@ extension String {
     if let stemOnly = safeStem.existingFinalLocationAtName(fileExtension: fileExtension) {
       return stemOnly
     }
-    for height in [2160, 1440, 1080, 720, 480, 360, 240] {
-      if let match = "\(safeStem)_\(height)p".existingFinalLocationAtName(fileExtension: fileExtension) {
-        return match
+    guard let documentsURL = try? FileManager.default.documentsDirectoryForDownloads() else {
+      return nil
+    }
+    guard let names = try? FileManager.default.contentsOfDirectory(atPath: documentsURL.path) else {
+      return nil
+    }
+
+    var bestURL: URL?
+    var bestDate = Date.distantPast
+    for name in names {
+      guard let candidateURL = documentsURL.qualityVariantURL(
+        named: name,
+        stem: safeStem,
+        fileExtension: fileExtension
+      ) else {
+        continue
+      }
+      let modified = (try? FileManager.default.attributesOfItem(atPath: candidateURL.path)[.modificationDate] as? Date)
+        ?? Date.distantPast
+      if bestURL == nil || modified > bestDate {
+        bestURL = candidateURL
+        bestDate = modified
       }
     }
-    for kbps in [512, 384, 256, 192, 128, 96, 64] {
-      if let match = "\(safeStem)_\(kbps)k".existingFinalLocationAtName(fileExtension: fileExtension) {
-        return match
-      }
-    }
-    return nil
+    return bestURL
   }
 
   private func existingFinalLocationAtName(fileExtension: String?) -> URL? {
@@ -153,6 +167,30 @@ extension String {
       return nil
     }
     return directoryURL
+  }
+}
+
+private extension URL {
+  func qualityVariantURL(named name: String, stem: String, fileExtension: String?) -> URL? {
+    let expectsDirectory = fileExtension == nil || fileExtension?.isEmpty == true
+    let candidateStem: String
+    if let ext = fileExtension, !ext.isEmpty {
+      let suffix = ".\(ext)"
+      guard name.lowercased().hasSuffix(suffix.lowercased()) else { return nil }
+      candidateStem = String(name.dropLast(suffix.count))
+    } else {
+      candidateStem = name
+    }
+    guard candidateStem != stem, candidateStem.matchesHLSQualityVariantFileName(stem: stem) else {
+      return nil
+    }
+    let candidateURL = appendingPathComponent(name, isDirectory: expectsDirectory)
+    var isDirectory: ObjCBool = false
+    guard FileManager.default.fileExists(atPath: candidateURL.path, isDirectory: &isDirectory) else {
+      return nil
+    }
+    guard isDirectory.boolValue == expectsDirectory else { return nil }
+    return candidateURL
   }
 }
 

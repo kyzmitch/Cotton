@@ -49,13 +49,7 @@ extension Element {
         case "blob":
             kind = .blob
         case "http", "https":
-            if absoluteURL.contains(".m3u8") {
-                kind = .hls
-            } else if absoluteURL.contains(".mpd") {
-                kind = .dash
-            } else {
-                kind = .progressive
-            }
+            kind = Self.kind(forHTTPURL: url)
         default:
             return nil
         }
@@ -70,6 +64,17 @@ extension Element {
             via: ["markup"],
             isProtected: false
         )
+    }
+
+    private static func kind(forHTTPURL url: URL) -> DetectedVideoSource.Kind {
+        switch url.pathExtension.lowercased() {
+        case "m3u8":
+            return .hls
+        case "mpd":
+            return .dash
+        default:
+            return .progressive
+        }
     }
 
     private func preferredSourceChildAbsoluteURL() -> String? {

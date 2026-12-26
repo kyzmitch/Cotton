@@ -89,6 +89,9 @@ export function readMediaElement(element) {
 }
 
 export function mediaElementUrls(element, baseURI = document.baseURI) {
+  if (!element || !isMediaTagName(element.tagName)) {
+    return null;
+  }
   const { rawUrl, poster, width, height, duration } = readMediaElement(element);
   if (!rawUrl) {
     return null;

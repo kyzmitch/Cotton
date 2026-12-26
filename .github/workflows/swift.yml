@@ -8,6 +8,9 @@ on:
       - "catowseriOS/.swiftlint.yml"
       - "catowseriOS/**/*.swift"
       - "cotton-base/**/*.kt"
+      - "catowseriOS/Base/Sources/CottonPlugins/Scripts/**"
+      - "Makefile"
+      - ".github/workflows/swift.yml"
 
 jobs:
   lint-ios:

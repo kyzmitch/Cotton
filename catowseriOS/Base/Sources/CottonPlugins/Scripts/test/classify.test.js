@@ -55,8 +55,23 @@ test('classifies blob URLs without inspecting content', () => {
   );
 });
 
+test('classifies progressive AAC by extension and content type', () => {
+  assert.deepEqual(classify({ url: 'https://cdn.example/track.aac' }), {
+    kind: 'progressive',
+    mime: 'audio/aac'
+  });
+  assert.deepEqual(
+    classify({
+      url: 'https://cdn.example/track',
+      contentType: 'audio/aac'
+    }),
+    { kind: 'progressive', mime: 'audio/aac' }
+  );
+});
+
 test('rejects unsupported schemes and empty input', () => {
   assert.equal(classify({ url: 'file:///movie.mp4' }), null);
   assert.equal(classify({ url: 'ftp://cdn.example/a.mp4' }), null);
+  assert.equal(classify({ url: 'cotton-test://media/sample.mp4' }), null);
   assert.equal(classify({ url: '' }), null);
 });

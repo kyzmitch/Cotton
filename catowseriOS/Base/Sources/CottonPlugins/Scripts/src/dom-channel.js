@@ -1,6 +1,6 @@
 'use strict';
 
-import { collectMediaElements, forEachOpenShadowRoot, mediaElementUrls } from './media-element.js';
+import { collectMediaElements, forEachOpenShadowRoot, isMediaTagName, mediaElementUrls } from './media-element.js';
 
 export function installDomChannel({ reportMediaElement }) {
   const observedRoots = new WeakSet();
@@ -24,7 +24,9 @@ export function installDomChannel({ reportMediaElement }) {
     try {
       for (const record of records) {
         if (record.type === 'attributes' && record.target instanceof Element) {
-          reportElement(record.target);
+          if (isMediaTagName(record.target.tagName)) {
+            reportElement(record.target);
+          }
           continue;
         }
         for (const node of record.addedNodes) {
@@ -92,7 +94,7 @@ export function installDomChannel({ reportMediaElement }) {
   for (const eventName of mediaEvents) {
     document.addEventListener(eventName, (event) => {
       try {
-        if (event.target instanceof Element) {
+        if (event.target instanceof Element && isMediaTagName(event.target.tagName)) {
           reportElement(event.target);
         }
       } catch (_error) {

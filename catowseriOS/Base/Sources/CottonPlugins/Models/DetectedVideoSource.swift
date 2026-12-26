@@ -80,9 +80,6 @@ extension DetectedVideoSource {
         let via = viaRaw
             .split(separator: "+", omittingEmptySubsequences: true)
             .map(String.init)
-        guard !via.isEmpty else {
-            return nil
-        }
 
         let mimeValue = wireDictionary["mime"]
         let mimeType = (mimeValue is NSNull) ? nil : mimeValue as? String

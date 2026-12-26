@@ -1,8 +1,10 @@
 'use strict';
 
+import { isAllowedMediaProtocol } from './url.js';
+
 const HLS_EXTENSIONS = new Set(['m3u8']);
 const DASH_EXTENSIONS = new Set(['mpd']);
-const SEGMENT_EXTENSIONS = new Set(['ts', 'm4s', 'aac', 'cmfv', 'cmfa', 'm4i']);
+const SEGMENT_EXTENSIONS = new Set(['ts', 'm4s', 'cmfv', 'cmfa', 'm4i']);
 const PROGRESSIVE_EXTENSIONS = new Set([
   'mp4', 'm4v', 'mov', 'webm', 'mkv', 'mp3', 'm4a', 'aac', 'ogg'
 ]);
@@ -39,11 +41,7 @@ export function classify({ url, contentType = null, bodyPrefix = null }) {
     return { kind: 'blob', mime: null };
   }
 
-  if (
-    parsed.protocol !== 'http:'
-    && parsed.protocol !== 'https:'
-    && parsed.protocol !== 'cotton-test:'
-  ) {
+  if (!isAllowedMediaProtocol(parsed.protocol)) {
     return null;
   }
 
@@ -126,6 +124,8 @@ function mimeFromExtension(extension) {
       return 'audio/mpeg';
     case 'm4a':
       return 'audio/mp4';
+    case 'aac':
+      return 'audio/aac';
     default:
       return null;
   }
