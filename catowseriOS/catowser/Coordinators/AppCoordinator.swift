@@ -393,6 +393,17 @@ extension AppCoordinator: BasePluginContentDelegate {
             return
         }
         VideoDownloadDependencies.contextProvider.attach(webView: webView)
+        #if DEBUG
+        for source in snapshot.allowedSources {
+            let via = source.via.joined(separator: "+")
+            let line = "video source via=\(via) kind=\(source.kind.rawValue) url=\(source.url.absoluteString)"
+            CottonLogger.plugins.info(line)
+            Self.appendVerifyLog(line)
+        }
+        if snapshot.allowedSources.isEmpty {
+            Self.appendVerifyLog("snapshot empty denied=\(snapshot.deniedServiceNames)")
+        }
+        #endif
         publishSnapshotToUI(snapshot)
     }
 }
@@ -400,6 +411,33 @@ extension AppCoordinator: BasePluginContentDelegate {
 private extension AppCoordinator {
     func selectedTabWebView() -> WKWebView? {
         (webContentCoordinator?.startedVC as? BrowserWebViewProviding)?.browserWebView
+    }
+
+    func openDebugLaunchURLIfNeeded() {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments.dropFirst()
+        guard let raw = args.first(where: { $0.hasPrefix("http://") || $0.hasPrefix("https://") }),
+              let url = URL(string: raw) else {
+            return
+        }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 800_000_000)
+            let blockPopups = DefaultTabProvider.shared.blockPopups
+            let isJSEnabled = await FeatureManager.shared.boolValue(of: .javaScriptEnabled)
+            let settings = Site.Settings(
+                isPrivate: false,
+                blockPopups: blockPopups,
+                isJSEnabled: isJSEnabled,
+                canLoadPlugins: true
+            )
+            guard let site = Site(url, nil, settings) else {
+                Self.appendVerifyLog("launch URL rejected: \(raw)")
+                return
+            }
+            Self.appendVerifyLog("launch URL open \(url.absoluteString) snifferPending")
+            openTab(.site(site))
+        }
+        #endif
     }
 
     func webViewMatchesSelectedTab(_ webView: WKWebView) -> Bool {
@@ -627,6 +665,7 @@ private extension AppCoordinator {
         // easily from presenter
         let topAnchor = tabletTabsCoordinator?.startedView?.bottomAnchor
         searchBarCoordinator?.layout(.viewDidLoad(topAnchor))
+        openDebugLaunchURLIfNeeded()
     }
 
     func loadingProgressViewDidLoad() {
@@ -870,4 +909,26 @@ extension AppCoordinator: DeveloperMenuPresenter {
     }
 
     // swiftlint:disable:next file_length
+}
+
+extension AppCoordinator {
+    nonisolated static func appendVerifyLog(_ line: String) {
+        #if DEBUG
+        let stamp = ISO8601DateFormatter().string(from: Date())
+        let text = "\(stamp) \(line)\n"
+        let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("cotton-verify.log")
+        if let data = text.data(using: .utf8) {
+            if FileManager.default.fileExists(atPath: url.path) {
+                if let handle = try? FileHandle(forWritingTo: url) {
+                    defer { try? handle.close() }
+                    try? handle.seekToEnd()
+                    try? handle.write(contentsOf: data)
+                }
+            } else {
+                try? data.write(to: url)
+            }
+        }
+        #endif
+    }
 }

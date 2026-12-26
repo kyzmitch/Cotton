@@ -119,7 +119,31 @@ Strategy A (`AVAssetDownloadURLSession`) downloads a `.movpkg` for **offline pla
 ## 12. Cleanup, documentation, verification
 
 - [ ] 12.1 Manual verification matrix (≈ 10 pages across: direct MP4, HLS native, hls.js with `ManagedMediaSource` on iOS ≥ 17.1, iframe embed, SPA, cookie-protected, hotlink-protected, EME, blob-only, Instagram) on a real iPhone and an iPad with the default User-Agent; add a multi-variant HLS page for the quality picker (toggle on and off), a YouTube page and a page with a YouTube embed for the deny-list message, and record for every HLS page whether its CDN requires a `Referer` and whether the Apple engine downloaded it (input for scheduling the deferred strategy B, design Decision 16); paste the results table in the PR
+
+  **Interim results (2026-12-26).** Real iPhone 14 Pro (`iPhone15,2`, iOS 27.2.1), Cotton Dev debug build, default User-Agent "Safari (this device)". Local pages served from `http://AEM4Max32MacStudio.local/`. YouTube and Instagram were opened with VPN on. This is detection evidence only: downloads, the quality picker, Referer/Apple-engine results, Instagram videos, and the iPad pass are still open, so 12.1 stays unchecked.
+
+  | Page | Detected | UI | `via` | Notes |
+  |---|---|---|---|---|
+  | Direct MP4 | progressive `sample.mp4` | 1 видео | `dom+markup+resource` | Pass |
+  | HLS native | HLS `smoke-ts/index.m3u8` | 1 видео | `dom+markup+resource` | Pass; download / Referer / Apple engine not recorded |
+  | hls.js | blob + HLS manifest | 2 видео | blob `dom+markup`; HLS `network+resource` | Counted separately from blob-only |
+  | iframe embed | progressive MP4 from child frame | 1 видео | `dom+resource` | Pass |
+  | SPA | progressive MP4 after route change | 1 видео | `dom+markup+media-hook+resource` | Pass |
+  | Cookie-protected MP4 | progressive gated MP4 | 1 видео | `dom+markup+resource` | Detected; download not tried |
+  | Hotlink-protected MP4 | progressive gated MP4 | 1 видео | `dom+markup+resource` | Player stayed black |
+  | EME | progressive `sample.mp4` | 1 видео | `dom+markup+resource` | Protected flag not recorded in logs |
+  | Blob-only | blob + underlying MP4 | 2 видео | blob `dom+markup+media-hook`; MP4 `network+resource` | MP4 fetch was also visible |
+  | Multi-variant HLS | master + `stream_0.m3u8` | 2 видео | master `dom+markup+resource`; variant `resource` | Quality picker not opened |
+  | Hotlink-protected HLS | gated HLS playlist | 1 видео | `dom+markup+resource` | Fixture requires Referer; Apple download not tried; player stayed black |
+  | YouTube watch | none | deny alert | `denied=["YouTube"]` | "Скачивание недоступно / Cotton не скачивает видео с YouTube." |
+  | YouTube embed only | none | deny alert | `denied=["YouTube"]` | Same alert after play |
+  | MP4 + YouTube embed | MP4 only | 1 видео | MP4 `dom+markup+resource` | YouTube source omitted |
+  | Instagram | none | cookie dialog stuck | — | Page loaded, `ig` plugin injected; consent buttons do nothing in Cotton and Safari |
+  | W3Schools HTML5 video | MP4 + OGG | 2 видео | MP4 `dom+markup+resource`; OGG `dom` | Extra public page |
+
 - [ ] 12.2 Record which blob/MSE-only sites matter in the matrix to decide the follow-up change (design Decision 9 and Open Question 2), counting hls.js pages separately because they expose a manifest; also record, for every listed source, its `via` set as diagnostics (which channels found it; the `markup` channel is kept regardless, design Decision 5b)
+
+  **Interim 12.2 notes (same iPhone run).** hls.js is downloadable-as-HLS because the manifest is found (`network+resource`) even though the element is `blob:`. The blob-only fixture is not purely blob-only in the list, because the underlying MP4 fetch is also reported. No public MSE-only site was checked. 12.2 stays unchecked until the remaining matrix pages and the MSE follow-up decision are recorded.
 - [x] 12.3 Update `Scripts/README.md` and add a short `docs` note on the message contract (v1) and how to rebuild the bundle; add third-party notices (esbuild, dev-only; `mux.js` is not bundled by this change)
 - [x] 12.4 Run SwiftLint (`catowseriOS/.swiftlint.yml`), the full Swift test suites for `Base`, `Domain`, and the app, and `npm test`
 - [x] 12.5 Run `graphify update .` so the knowledge graph reflects the new files and removed types

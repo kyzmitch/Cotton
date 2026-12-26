@@ -65,6 +65,44 @@ export PATH="$PATH:/usr/local/Cellar/gradle@7/7.6.2/bin"
 
 Open `catowserAndroid` folder using Android Studio after that.
 
+## Simulator automation with idb
+[idb](https://fbidb.io/) (iOS Development Bridge) drives a booted iOS Simulator or a connected device from the terminal: launch Cotton, tap, type, take screenshots, and read the accessibility tree. Use it for manual checks that are awkward to repeat by hand, such as the video-download matrix.
+
+### Install
+On an Apple silicon Mac with Homebrew and a full Xcode install:
+
+```sh
+brew tap meta/fb
+brew trust meta/fb
+brew install meta/fb/idb
+```
+
+That formula installs both `idb_companion` and the `idb` CLI. Confirm with `idb list-targets`.
+
+### Common commands
+Boot a simulator in Xcode or Device Hub, then:
+
+```sh
+idb list-targets
+idb connect <UDID>
+
+# Debug build uses the Cotton Dev bundle id
+idb launch --udid <UDID> com.ae.cotton-browser.debug
+# Release / App Store bundle id
+idb launch --udid <UDID> com.ae.cotton-browser
+
+idb ui describe-all --udid <UDID> --json --filter interactable
+idb ui tap --udid <UDID> 195 79
+idb ui tap --udid <UDID> --match-key AXLabel "Clear text"
+idb ui text --udid <UDID> "https://example.com"
+idb ui key --udid <UDID> 40   # HID Return
+idb screenshot --udid <UDID> /tmp/cotton.png
+```
+
+Replace `<UDID>` with the simulator or device id from `idb list-targets`. `idb ui describe-all` is the reliable way to find tap targets; coordinates are in points, origin at the top-left of the screen.
+
+Cotton’s address bar submits only when the search field fires its Search action. Setting the field text is not enough: type the URL, then submit. If the app returns to the Home Screen, check `~/Library/Logs/DiagnosticReports/` for a `Cotton Dev-*.ips` crash report.
+
 Design documents
 -----------------
 Private repo https://github.com/kyzmitch/CatowserEvolution

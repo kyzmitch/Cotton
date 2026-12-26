@@ -49,6 +49,9 @@ extension BaseJSHandler: WKScriptMessageHandler {
         }
 
         for (key, value) in args {
+            #if DEBUG
+            Self.appendVerifyLog("handler key=\(key)")
+            #endif
             switch MessageKey(rawValue: key) {
             case .log? where value is String:
                 // swiftlint:disable:next force_cast
@@ -139,3 +142,26 @@ private extension BaseJSHandler {
         delegate?.didReceiveVideoSources(sources, in: webView, frameInfo: frameInfo)
     }
 }
+
+#if DEBUG
+private extension BaseJSHandler {
+    static func appendVerifyLog(_ line: String) {
+        let stamp = ISO8601DateFormatter().string(from: Date())
+        let text = "\(stamp) \(line)\n"
+        let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("cotton-verify.log")
+        guard let data = text.data(using: .utf8) else {
+            return
+        }
+        if FileManager.default.fileExists(atPath: url.path) {
+            if let handle = try? FileHandle(forWritingTo: url) {
+                defer { try? handle.close() }
+                try? handle.seekToEnd()
+                try? handle.write(contentsOf: data)
+            }
+        } else {
+            try? data.write(to: url)
+        }
+    }
+}
+#endif
