@@ -46,14 +46,8 @@ final class AppCoordinator: Coordinator, ContentCoordinatorsInterface, PluginsPr
     private var blankContentCoordinator: (any Navigating)?
     /// Only needed on Tablet
     private var tabletTabsCoordinator: (any Layouting)?
-    /// App window rectangle
-    private let windowRectangle: CGRect = {
-        CGRect(x: 0, y: 0, width: UIScreen.main.bounds.width, height: UIScreen.main.bounds.height)
-    }()
-    /// main app window
-    private lazy var window: UIWindow = {
-        UIWindow(frame: windowRectangle)
-    }()
+    /// Scene window provided by `SceneDelegate` before `start()`.
+    private var window: UIWindow?
     /// Not initialized, will be initialized after `TabsListManager`
     /// during tab opening. Used only during tab opening for optimization
     private var previousTabContent: CoreBrowser.Tab.ContentType?
@@ -101,7 +95,15 @@ final class AppCoordinator: Coordinator, ContentCoordinatorsInterface, PluginsPr
         pluginsDelegate.delegate = self
     }
 
+    func attach(window: UIWindow) {
+        self.window = window
+    }
+
     func start() {
+        guard let window else {
+            assertionFailure("AppCoordinator.start() requires a scene window")
+            return
+        }
         let allTabsVM = appStartInfo.allTabsVM
         let topSitesVM = appStartInfo.topSitesVM
         let suggestionsVM = appStartInfo.suggestionsVM
