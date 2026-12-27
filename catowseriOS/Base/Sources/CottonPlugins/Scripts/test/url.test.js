@@ -25,4 +25,6 @@ test('rejects non-http(s)/blob schemes', () => {
   assert.equal(isAllowedScheme('https://cdn.example/a.mp4'), true);
   assert.equal(isAllowedScheme('blob:https://example.com/uuid'), true);
   assert.equal(isAllowedScheme('file:///tmp/a.mp4'), false);
+  assert.equal(absolutise('cotton-test://media/sample.mp4', base), null);
+  assert.equal(isAllowedScheme('cotton-test://media/sample.mp4'), false);
 });

@@ -2,54 +2,63 @@
 
 import { readBodyPrefix, shouldInspectManifest } from './reporting.js';
 
+function observeNativeFunction(nativeFn, observer) {
+  return new Proxy(nativeFn, {
+    apply(target, thisArg, args) {
+      return observer(target, thisArg, args);
+    }
+  });
+}
+
 export function installNetworkHooks({ report, relayInstagramJson }) {
   if (typeof window.fetch === 'function') {
-    const nativeFetch = window.fetch.bind(window);
-    window.fetch = async function cottonFetch(input, init) {
-      const requestUrl = typeof input === 'string' ? input : input.url;
+    window.fetch = observeNativeFunction(window.fetch, (target, thisArg, args) => {
+      const input = args[0];
+      const requestUrl = typeof input === 'string' ? input : input && input.url;
       try {
         report({ url: requestUrl, via: 'network' });
       } catch (_error) {
         // Observational only.
       }
 
-      const response = await nativeFetch(input, init);
-      try {
-        const contentType = response.headers.get('content-type');
-        report({ url: response.url || requestUrl, contentType, via: 'network' });
-        if (shouldInspectManifest(requestUrl, contentType)) {
-          const bodyPrefix = await readBodyPrefix(response);
-          if (bodyPrefix) {
-            report({
-              url: response.url || requestUrl,
-              contentType,
-              bodyPrefix,
-              via: 'network'
-            });
+      const responsePromise = Reflect.apply(target, thisArg, args);
+      return Promise.resolve(responsePromise).then(async (response) => {
+        try {
+          const contentType = response.headers.get('content-type');
+          report({ url: response.url || requestUrl, contentType, via: 'network' });
+          if (shouldInspectManifest(requestUrl, contentType)) {
+            const bodyPrefix = await readBodyPrefix(response);
+            if (bodyPrefix) {
+              report({
+                url: response.url || requestUrl,
+                contentType,
+                bodyPrefix,
+                via: 'network'
+              });
+            }
           }
+        } catch (_error) {
+          // Observational only.
         }
-      } catch (_error) {
-        // Observational only.
-      }
-      return response;
-    };
-    Object.defineProperty(window.fetch, 'name', { value: 'fetch' });
+        return response;
+      });
+    });
   }
 
   const nativeOpen = XMLHttpRequest.prototype.open;
-  XMLHttpRequest.prototype.open = function open(method, url, async, username, password) {
-    this.__cottonRequestUrl = String(url);
+  XMLHttpRequest.prototype.open = observeNativeFunction(nativeOpen, (target, thisArg, args) => {
+    thisArg.__cottonRequestUrl = String(args[1]);
     try {
-      report({ url: this.__cottonRequestUrl, via: 'network' });
+      report({ url: thisArg.__cottonRequestUrl, via: 'network' });
     } catch (_error) {
       // Observational only.
     }
-    return nativeOpen.call(this, method, url, async, username, password);
-  };
+    return Reflect.apply(target, thisArg, args);
+  });
 
   const nativeSend = XMLHttpRequest.prototype.send;
-  XMLHttpRequest.prototype.send = function send(body) {
-    this.addEventListener('readystatechange', function onReadyState() {
+  XMLHttpRequest.prototype.send = observeNativeFunction(nativeSend, (target, thisArg, args) => {
+    thisArg.addEventListener('readystatechange', function onReadyState() {
       if (this.readyState !== 4) {
         return;
       }
@@ -69,6 +78,6 @@ export function installNetworkHooks({ report, relayInstagramJson }) {
         // Observational only.
       }
     });
-    return nativeSend.call(this, body);
-  };
+    return Reflect.apply(target, thisArg, args);
+  });
 }

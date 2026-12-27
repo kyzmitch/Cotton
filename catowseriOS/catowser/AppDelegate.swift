@@ -18,6 +18,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     private var appCoordinator: AppCoordinator?
     /// Plugins delegate proxy (used to be AppCoordinator, but now the init sequence is different)
     private var pluginsProxy: PluginsProxy?
+    /// Scene window created by `SceneDelegate`; UI starts only after both this and the coordinator exist.
+    private var sceneWindow: UIWindow?
+    private var didStartCoordinator = false
 
     func application(
         _ application: UIApplication,
@@ -47,11 +50,29 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
         return start()
     }
+
+    func application(
+        _ application: UIApplication,
+        configurationForConnecting connectingSceneSession: UISceneSession,
+        options: UIScene.ConnectionOptions
+    ) -> UISceneConfiguration {
+        let configuration = UISceneConfiguration(
+            name: "Default Configuration",
+            sessionRole: connectingSceneSession.role
+        )
+        configuration.delegateClass = SceneDelegate.self
+        return configuration
+    }
+
+    func sceneDidConnect(window: UIWindow) {
+        sceneWindow = window
+        startCoordinatorIfReady()
+    }
 }
 
 private extension AppDelegate {
     func start() -> Bool {
-        Task {
+        Task { @MainActor in
             let pluginsProxy = PluginsProxy()
             let appStartInfo = await AppAssembler.shared.configure(
                 baseDelegate: pluginsProxy,
@@ -65,10 +86,19 @@ private extension AppDelegate {
                 appStartInfo
             )
             appCoordinator = coordinator
-            appCoordinator?.start()
             self.pluginsProxy = pluginsProxy
+            startCoordinatorIfReady()
         }
         return true
+    }
+
+    func startCoordinatorIfReady() {
+        guard !didStartCoordinator, let sceneWindow, let appCoordinator else {
+            return
+        }
+        didStartCoordinator = true
+        appCoordinator.attach(window: sceneWindow)
+        appCoordinator.start()
     }
 }
 

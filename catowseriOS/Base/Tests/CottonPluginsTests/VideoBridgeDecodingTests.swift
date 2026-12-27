@@ -117,6 +117,19 @@ struct VideoBridgeDecodingTests {
         #expect(source?.rowPresentation(listIndex: 0).isDownloadable == false)
     }
 
+    @Test func sourceWithoutViaStillDecodes() throws {
+        let source = DetectedVideoSource(
+            wireDictionary: [
+                "url": "https://cdn.example/v.mp4",
+                "kind": "progressive"
+            ],
+            pageTitle: nil,
+            pageURL: nil
+        )
+        #expect(source != nil)
+        #expect(source?.via.isEmpty == true)
+    }
+
     @Test func viaSplitsOnPlus() throws {
         let source = DetectedVideoSource(
             wireDictionary: [

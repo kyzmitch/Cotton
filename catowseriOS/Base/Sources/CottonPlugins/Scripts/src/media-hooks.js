@@ -7,7 +7,7 @@ export function installMediaHooks(report) {
       configurable: true,
       enumerable: srcDescriptor.enumerable,
       get: srcDescriptor.get,
-      set(value) {
+      set src(value) {
         srcDescriptor.set.call(this, value);
         try {
           report({ url: String(value), via: 'media-hook' });
@@ -19,36 +19,38 @@ export function installMediaHooks(report) {
   }
 
   const originalSetAttribute = Element.prototype.setAttribute;
-  Element.prototype.setAttribute = function setAttribute(name, value) {
-    originalSetAttribute.call(this, name, value);
-    try {
-      if (String(name).toLowerCase() === 'src') {
-        const tag = this.tagName?.toLowerCase();
-        if (tag === 'video' || tag === 'audio' || tag === 'source') {
-          report({ url: String(value), via: 'media-hook' });
-        }
-      }
-    } catch (_error) {
-      // Observational only.
-    }
-  };
-
-  if (typeof Audio === 'function') {
-    const OriginalAudio = Audio;
-    // eslint-disable-next-line no-global-assign
-    window.Audio = function CottonAudio(url) {
-      const instance = url === undefined
-        ? new OriginalAudio()
-        : new OriginalAudio(url);
+  Element.prototype.setAttribute = new Proxy(originalSetAttribute, {
+    apply(target, thisArg, args) {
+      const result = Reflect.apply(target, thisArg, args);
       try {
-        if (url !== undefined) {
-          report({ url: String(url), via: 'media-hook' });
+        if (String(args[0]).toLowerCase() === 'src') {
+          const tag = thisArg.tagName?.toLowerCase();
+          if (tag === 'video' || tag === 'audio' || tag === 'source') {
+            report({ url: String(args[1]), via: 'media-hook' });
+          }
         }
       } catch (_error) {
         // Observational only.
       }
-      return instance;
-    };
-    window.Audio.prototype = OriginalAudio.prototype;
+      return result;
+    }
+  });
+
+  if (typeof Audio === 'function') {
+    const OriginalAudio = Audio;
+    // eslint-disable-next-line no-global-assign
+    window.Audio = new Proxy(OriginalAudio, {
+      construct(target, args, newTarget) {
+        const instance = Reflect.construct(target, args, newTarget);
+        try {
+          if (args.length > 0 && args[0] !== undefined) {
+            report({ url: String(args[0]), via: 'media-hook' });
+          }
+        } catch (_error) {
+          // Observational only.
+        }
+        return instance;
+      }
+    });
   }
 }

@@ -44,15 +44,24 @@ public final class JSPluginsProgramImpl: JSPluginsProgram, @preconcurrency Equat
         }
         guard canInject else {
             visitor.removeAllUserScripts()
+            #if DEBUG
+            Self.appendVerifyLog("inject skipped canInject=false")
+            #endif
             return
         }
         visitor.removeAllUserScripts() // reset old state
         plugins.forEach { pair in
             do {
                 try pair.plugin.accept(visitor, context, canInject, injectVideoSniffer, pair.handler)
+                #if DEBUG
+                Self.appendVerifyLog("inject ok plugin=\(pair.plugin.jsFileName) sniffer=\(injectVideoSniffer)")
+                #endif
             } catch {
                 let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
                 CottonLogger.plugins.error("\(#function) failed to load plugin: \(message)")
+                #if DEBUG
+                Self.appendVerifyLog("inject fail plugin=\(pair.plugin.jsFileName) \(message)")
+                #endif
             }
         }
     }
@@ -103,3 +112,26 @@ extension JSPluginsProgramImpl {
         return true
     }
 }
+
+#if DEBUG
+private extension JSPluginsProgramImpl {
+    static func appendVerifyLog(_ line: String) {
+        let stamp = ISO8601DateFormatter().string(from: Date())
+        let text = "\(stamp) \(line)\n"
+        let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("cotton-verify.log")
+        guard let data = text.data(using: .utf8) else {
+            return
+        }
+        if FileManager.default.fileExists(atPath: url.path) {
+            if let handle = try? FileHandle(forWritingTo: url) {
+                defer { try? handle.close() }
+                try? handle.seekToEnd()
+                try? handle.write(contentsOf: data)
+            }
+        } else {
+            try? data.write(to: url)
+        }
+    }
+}
+#endif

@@ -17,7 +17,7 @@ public protocol HLSProtectionFlagProviding {
   var sourceMarkedProtected: Bool { get }
 }
 
-public enum HLSDownloadMessages {
+extension HLSDownloadRefusal {
   public static let refusalLive = localized(
     "hls.refusal.live",
     defaultValue: "This HLS stream is live and cannot be saved for offline playback."
@@ -51,18 +51,18 @@ public enum HLSDownloadMessages {
     NSLocalizedString(key, bundle: .module, value: defaultValue, comment: "")
   }
 
-  public static func message(for refusal: HLSDownloadRefusal) -> String {
-    switch refusal {
+  public var message: String {
+    switch self {
     case .livePlaylist:
-      return refusalLive
+      return Self.refusalLive
     case .sampleAES:
-      return refusalSampleAES
+      return Self.refusalSampleAES
     case .fairPlayKey:
-      return refusalFairPlay
+      return Self.refusalFairPlay
     case .drmProtected:
-      return refusalDRM
+      return Self.refusalDRM
     case .sourceMarkedProtected:
-      return refusalSourceProtected
+      return Self.refusalSourceProtected
     }
   }
 }

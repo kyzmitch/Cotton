@@ -14,10 +14,7 @@ public struct AVFoundationHLSVariantLister: HLSVariantListing {
     if !request.preloadedVariants.isEmpty {
       return request.preloadedVariants
     }
-    let options = HLSAssetURLRequestContext.avURLAssetOptions(
-      url: request.playlistURL,
-      requestHeaders: request.requestHeaders
-    )
+    let options = request.playlistURL.avURLAssetOptions(requestHeaders: request.requestHeaders)
     let asset = AVURLAsset(url: request.playlistURL, options: options)
     let variants = try await asset.load(.variants)
     return variants.enumerated().map { index, variant in

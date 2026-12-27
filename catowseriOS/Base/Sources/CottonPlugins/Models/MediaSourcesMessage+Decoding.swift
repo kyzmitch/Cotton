@@ -36,7 +36,7 @@ extension Data {
             return MediaSourcesMessageV1(sources: [])
         }
 
-        if rawSources.count > VideoBridgeLimits.maxSourcesPerMessage {
+        if rawSources.count > DetectedSourcesStore.maxSourcesPerMessage {
             throw MediaSourcesDecodingError.tooManySources(rawSources.count)
         }
 

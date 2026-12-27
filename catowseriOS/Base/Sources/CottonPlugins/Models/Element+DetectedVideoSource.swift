@@ -38,7 +38,7 @@ extension Element {
             return nil
         }
 
-        guard absoluteURL.count <= VideoBridgeLimits.maxURLLength,
+        guard absoluteURL.count <= DetectedSourcesStore.maxURLLength,
               let url = URL(string: absoluteURL),
               let scheme = url.scheme?.lowercased() else {
             return nil
@@ -49,13 +49,7 @@ extension Element {
         case "blob":
             kind = .blob
         case "http", "https":
-            if absoluteURL.contains(".m3u8") {
-                kind = .hls
-            } else if absoluteURL.contains(".mpd") {
-                kind = .dash
-            } else {
-                kind = .progressive
-            }
+            kind = Self.kind(forHTTPURL: url)
         default:
             return nil
         }
@@ -70,6 +64,17 @@ extension Element {
             via: ["markup"],
             isProtected: false
         )
+    }
+
+    private static func kind(forHTTPURL url: URL) -> DetectedVideoSource.Kind {
+        switch url.pathExtension.lowercased() {
+        case "m3u8":
+            return .hls
+        case "mpd":
+            return .dash
+        default:
+            return .progressive
+        }
     }
 
     private func preferredSourceChildAbsoluteURL() -> String? {
@@ -104,7 +109,7 @@ extension Element {
               !rawPoster.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               let absolute = try? absUrl("poster"),
               !absolute.isEmpty,
-              absolute.count <= VideoBridgeLimits.maxURLLength,
+              absolute.count <= DetectedSourcesStore.maxURLLength,
               let url = URL(string: absolute),
               let scheme = url.scheme?.lowercased(),
               ["http", "https"].contains(scheme) else {

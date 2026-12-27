@@ -247,6 +247,20 @@ final class WebViewController<C: Navigating>: BaseViewController, WKUIDelegate, 
         didFinish navigation: WKNavigation!
     ) {
         viewModel.siteNavigation?.showLoadingProgress(false)
+        #if DEBUG
+        let scriptCount = webView.configuration.userContentController.userScripts.count
+        let handlerNames = webView.configuration.userContentController.userScripts.map(\.source.count)
+        AppCoordinator.appendVerifyLog(
+            "didFinish url=\(webView.url?.absoluteString ?? "nil") scripts=\(scriptCount) sizes=\(handlerNames)"
+        )
+        webView.evaluateJavaScript(
+            "JSON.stringify({cotton: typeof window.__cotton__, sniffer: !!(window.__cotton__ && window.__cotton__.sniffer), handler: !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.cottonHandler), videos: document.querySelectorAll('video').length, host: location.hostname})"
+        ) { result, error in
+            AppCoordinator.appendVerifyLog(
+                "js probe result=\(String(describing: result)) error=\(String(describing: error))"
+            )
+        }
+        #endif
 
         defer {
             let snapshotConfig = WKSnapshotConfiguration()

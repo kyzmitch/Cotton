@@ -33,7 +33,7 @@ public final class DetectedSourcesStore {
     public func ingest(_ incoming: [DetectedVideoSource], frameURL: URL?) -> VideoDownloadsSnapshot {
         var allowedBatch: [DetectedVideoSource] = []
         for source in incoming {
-            if let deniedName = VideoDownloadDenyList.deniedServiceName(
+            if let deniedName = URL.deniedVideoDownloadServiceName(
                 pageURL: source.pageURL,
                 frameURL: frameURL,
                 sourceURL: source.url
@@ -54,7 +54,7 @@ public final class DetectedSourcesStore {
             if var existing = entries[key] {
                 existing = existing.merged(with: source)
                 entries[key] = existing
-            } else if entries.count >= VideoBridgeLimits.maxSourcesPerDocument {
+            } else if entries.count >= DetectedSourcesStore.maxSourcesPerDocument {
                 CottonLogger.plugins.warning("per-web-view source cap reached; dropping \(key)")
             } else {
                 entries[key] = source
@@ -86,7 +86,7 @@ extension DetectedVideoSource {
     }
 }
 
-enum VideoBridgeLimits {
+extension DetectedSourcesStore {
     static let mediaSourcesPayloadMaxBytes = 256 * 1024
     static let htmlPayloadMaxBytes = 1_024 * 1024
     static let maxSourcesPerMessage = 50

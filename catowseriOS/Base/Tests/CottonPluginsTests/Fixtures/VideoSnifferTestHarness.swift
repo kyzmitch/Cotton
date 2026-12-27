@@ -22,7 +22,7 @@ final class VideoSnifferTestHarness {
     init() throws {
         let configuration = WKWebViewConfiguration()
         let handler = CottonTestURLSchemeHandler(scriptsRoot: Self.scriptsRoot)
-        configuration.setURLSchemeHandler(handler, forURLScheme: CottonTestURL.scheme)
+        configuration.setURLSchemeHandler(handler, forURLScheme: URL.cottonTestScheme)
 
         let userContentController = WKUserContentController()
         let basePlugin = BasePlugin()
@@ -46,7 +46,7 @@ final class VideoSnifferTestHarness {
             .appendingPathComponent("html")
             .appendingPathComponent("\(name).html")
         let html = try String(contentsOf: htmlURL, encoding: .utf8)
-        let baseURL = CottonTestURL.page(name)
+        let baseURL = URL.cottonTestPage(name)
         _ = try await webView.loadHTMLStringAndWait(html, baseURL: baseURL)
     }
 
@@ -133,7 +133,7 @@ private extension WKWebView {
         let delegate = NavigationDelegate()
         objc_setAssociatedObject(
             self,
-            &AssociatedKeys.navigationDelegateKey,
+            &navigationDelegateKey,
             delegate,
             .OBJC_ASSOCIATION_RETAIN_NONATOMIC
         )
@@ -142,6 +142,4 @@ private extension WKWebView {
     }
 }
 
-private enum AssociatedKeys {
-    nonisolated(unsafe) static var navigationDelegateKey: UInt8 = 0
-}
+nonisolated(unsafe) private var navigationDelegateKey: UInt8 = 0

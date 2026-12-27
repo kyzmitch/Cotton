@@ -229,9 +229,9 @@ struct FileDownloadViewModelTests {
     }
 
     @Test func refererFailureRowMessageIncludesHint() {
-        let mapped = HLSDownloadErrorMapper.mapHTTPStatus(403, message: "forbidden")
+        let mapped = DownloadError.mappingHTTPStatus(403, message: "forbidden")
         let message = DownloadFailurePresentation.rowMessage(for: mapped)
-        #expect(message.contains(HLSDownloadMessages.failureRefererHint))
+        #expect(message.contains(HLSDownloadRefusal.failureRefererHint))
     }
 
     @Test func sessionFailureMapsToErrorState() async throws {

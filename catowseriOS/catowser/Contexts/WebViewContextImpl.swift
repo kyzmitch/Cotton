@@ -47,6 +47,10 @@ final class WebViewContextImpl: WebViewContext {
     }
 
     func isVideoDownloadSnifferEnabled() async -> Bool {
-        await FeatureManager.shared.boolValue(of: .videoDownloadSnifferEnabled)
+        let enabled = await FeatureManager.shared.boolValue(of: .videoDownloadSnifferEnabled)
+        #if DEBUG
+        AppCoordinator.appendVerifyLog("sniffer enabled=\(enabled)")
+        #endif
+        return enabled
     }
 }

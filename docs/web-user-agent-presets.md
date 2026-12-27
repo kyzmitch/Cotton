@@ -1,10 +1,10 @@
 # Web User-Agent preset strings
 
-Cotton's **User-Agent** menu setting (Decision 15) uses fixed reduced-format strings for Chrome, Edge, and Firefox presets. They live in `WebUserAgentPresets.swift` with a `lastReviewed` date.
+Cotton's **User-Agent** menu setting (Decision 15) uses fixed reduced-format strings for Chrome, Edge, and Firefox presets. They live on `WebUserAgent` with a `presetsLastReviewed` date.
 
 ## When to refresh
 
-Update the major version numbers in `WebUserAgentPresets` when preparing a release, using current vendor UA strings as reference. Bump `lastReviewed` the same day.
+Update the major version numbers in `WebUserAgent` when preparing a release, using current vendor UA strings as reference. Bump `presetsLastReviewed` the same day.
 
 ## What not to change
 

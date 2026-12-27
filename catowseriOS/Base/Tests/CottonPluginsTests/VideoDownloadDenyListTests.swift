@@ -5,26 +5,26 @@ import Testing
 @Suite
 struct VideoDownloadDenyListTests {
     @Test func youtubeHostMatches() {
-        #expect(VideoDownloadDenyList.deniedDisplayName(forHost: "youtube.com") == "YouTube")
-        #expect(VideoDownloadDenyList.deniedDisplayName(forHost: "www.youtube.com") == "YouTube")
-        #expect(VideoDownloadDenyList.deniedDisplayName(forHost: "m.youtube.com") == "YouTube")
+        #expect("youtube.com".deniedVideoDownloadServiceName() == "YouTube")
+        #expect("www.youtube.com".deniedVideoDownloadServiceName() == "YouTube")
+        #expect("m.youtube.com".deniedVideoDownloadServiceName() == "YouTube")
     }
 
     @Test func youtuBeMatches() {
-        #expect(VideoDownloadDenyList.deniedDisplayName(forHost: "youtu.be") == "YouTube")
+        #expect("youtu.be".deniedVideoDownloadServiceName() == "YouTube")
     }
 
     @Test func googlevideoSubdomainMatches() {
-        #expect(VideoDownloadDenyList.deniedDisplayName(forHost: "rr1---sn-ab5szn7s.googlevideo.com") == "YouTube")
+        #expect("rr1---sn-ab5szn7s.googlevideo.com".deniedVideoDownloadServiceName() == "YouTube")
     }
 
     @Test func appleMusicMatches() {
-        #expect(VideoDownloadDenyList.deniedDisplayName(forHost: "music.apple.com") == "Apple Music")
+        #expect("music.apple.com".deniedVideoDownloadServiceName() == "Apple Music")
     }
 
     @Test func allowedHostReturnsNil() {
-        #expect(VideoDownloadDenyList.deniedDisplayName(forHost: "news.example") == nil)
-        #expect(VideoDownloadDenyList.deniedDisplayName(forHost: "cdn.example.com") == nil)
+        #expect("news.example".deniedVideoDownloadServiceName() == nil)
+        #expect("cdn.example.com".deniedVideoDownloadServiceName() == nil)
     }
 
     @Test func embeddedPlayerDeniedThroughFrameAndSourceHosts() throws {
@@ -32,7 +32,7 @@ struct VideoDownloadDenyListTests {
         let frameURL = try #require(URL(string: "https://www.youtube-nocookie.com/embed/abc"))
         let sourceURL = try #require(URL(string: "https://rr1---sn-ab5szn7s.googlevideo.com/videoplayback?id=abc"))
         #expect(
-            VideoDownloadDenyList.deniedServiceName(
+            URL.deniedVideoDownloadServiceName(
                 pageURL: pageURL,
                 frameURL: frameURL,
                 sourceURL: sourceURL
@@ -44,7 +44,7 @@ struct VideoDownloadDenyListTests {
         let pageURL = try #require(URL(string: "https://news.example/article"))
         let sourceURL = try #require(URL(string: "https://news.example/a.mp4"))
         #expect(
-            VideoDownloadDenyList.deniedServiceName(
+            URL.deniedVideoDownloadServiceName(
                 pageURL: pageURL,
                 frameURL: pageURL,
                 sourceURL: sourceURL

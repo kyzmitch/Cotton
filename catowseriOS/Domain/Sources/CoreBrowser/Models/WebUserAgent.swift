@@ -41,6 +41,21 @@ public enum WebUserAgent: Int, CaseIterable, Sendable {
         }
     }
 
+    /// Chrome on Android (mobile layout).
+    public static let chromeAndroidPreset =
+        "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Mobile Safari/537.36"
+    /// Chrome on Windows (desktop layout).
+    public static let chromeWindowsPreset =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
+    /// Edge on Windows (desktop layout).
+    public static let edgeWindowsPreset =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0"
+    /// Firefox on Windows (desktop layout).
+    public static let firefoxWindowsPreset =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0"
+    /// Date the preset major versions were last checked against vendor UA strings.
+    public static let presetsLastReviewed = "2026-12-13"
+
     /// Safari `Version/<v>` token from the OS version (patch omitted when zero).
     public static func safariVersionToken(from version: OperatingSystemVersion) -> String {
         let major = version.majorVersion
@@ -92,25 +107,25 @@ public enum WebUserAgent: Int, CaseIterable, Sendable {
         case .chromeAndroid:
             return ResolvedSettings(
                 applicationNameForUserAgent: nil,
-                customUserAgent: WebUserAgentPresets.chromeAndroid,
+                customUserAgent: Self.chromeAndroidPreset,
                 prefersDesktopContent: false
             )
         case .chromeWindows:
             return ResolvedSettings(
                 applicationNameForUserAgent: nil,
-                customUserAgent: WebUserAgentPresets.chromeWindows,
+                customUserAgent: Self.chromeWindowsPreset,
                 prefersDesktopContent: true
             )
         case .edgeWindows:
             return ResolvedSettings(
                 applicationNameForUserAgent: nil,
-                customUserAgent: WebUserAgentPresets.edgeWindows,
+                customUserAgent: Self.edgeWindowsPreset,
                 prefersDesktopContent: true
             )
         case .firefoxWindows:
             return ResolvedSettings(
                 applicationNameForUserAgent: nil,
-                customUserAgent: WebUserAgentPresets.firefoxWindows,
+                customUserAgent: Self.firefoxWindowsPreset,
                 prefersDesktopContent: true
             )
         }

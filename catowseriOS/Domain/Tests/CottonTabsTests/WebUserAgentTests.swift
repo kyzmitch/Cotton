@@ -53,7 +53,7 @@ struct WebUserAgentTests {
 
     @Test func chromeWindowsUsesPresetAndDesktop() {
         let resolved = WebUserAgent.chromeWindows.resolvedSettings(idiom: .phone)
-        #expect(resolved.customUserAgent == WebUserAgentPresets.chromeWindows)
+        #expect(resolved.customUserAgent == WebUserAgent.chromeWindowsPreset)
         #expect(resolved.prefersDesktopContent == true)
         #expect(resolved.applicationNameForUserAgent == nil)
     }

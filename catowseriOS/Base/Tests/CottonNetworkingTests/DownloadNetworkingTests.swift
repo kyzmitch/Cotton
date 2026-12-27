@@ -199,7 +199,7 @@ struct DownloadNetworkingTests {
       var fileExtension: String? { "mp4" }
     }
     let file = Plain(url: url, description: "missing-\(UUID().uuidString)")
-    let finalURL = try DownloadStorage.finalLocation(for: file)
+    let finalURL = try file.finalDownloadLocation()
     if FileManager.default.fileExists(atPath: finalURL.path) {
       try FileManager.default.removeItem(at: finalURL)
     }

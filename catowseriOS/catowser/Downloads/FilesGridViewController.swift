@@ -274,7 +274,7 @@ extension FilesGridViewController: FileDownloadViewDelegate {
             style: .destructive
         ) { [weak self] _ in
             do {
-                try VideoDownloadDependencies.deleteOfflineHLSPackage.execute(packageURL: packageURL)
+                try VideoDownloadDependencies.deleteOfflineHLSPackage.execute(input: .packageURL(packageURL))
                 sourceView.rowViewModel?.fileDownloadViewModel.resetToInitialState()
                 self?.reloadOfflineHLSPackages()
                 self?.tableView.reloadData()
@@ -298,8 +298,7 @@ extension FilesGridViewController: FileDownloadViewDelegate {
     private func presentInsufficientSpaceAlert(_ error: InsufficientSpaceError, lowerQualityWouldFit: Bool) {
         Task {
             let askQualityEnabled = await FeatureManager.shared.boolValue(of: .askVideoQuality)
-            let copy = InsufficientSpacePresentation.alertCopy(
-                for: error,
+            let copy = error.alertCopy(
                 idiom: UIDevice.current.userInterfaceIdiom,
                 askQualityEnabled: askQualityEnabled,
                 lowerQualityWouldFit: lowerQualityWouldFit

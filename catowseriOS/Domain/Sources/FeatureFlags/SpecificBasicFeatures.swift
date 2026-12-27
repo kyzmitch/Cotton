@@ -61,7 +61,7 @@ public enum JavaScriptEnabled: BasicFeature {
 }
 
 /// Per-download quality picker before starting a video download.
-public enum AskVideoQuality: BasicFeature {
+public struct AskVideoQuality: BasicFeature {
     public typealias Value = Bool
     public static let key = "ios.downloads.ask_quality"
     public static let defaultValue = true
@@ -69,7 +69,7 @@ public enum AskVideoQuality: BasicFeature {
 }
 
 /// HLS offline packages playable inside Cotton (not exported to Files yet).
-public enum AllowHLSInAppPlayback: BasicFeature {
+public struct AllowHLSInAppPlayback: BasicFeature {
     public typealias Value = Bool
     public static let key = "ios.downloads.hls_in_app_playback"
     public static let defaultValue = true
@@ -77,7 +77,7 @@ public enum AllowHLSInAppPlayback: BasicFeature {
 }
 
 /// In-page video sniffer (`__cotton__.js`) injection.
-public enum VideoDownloadSnifferEnabled: BasicFeature {
+public struct VideoDownloadSnifferEnabled: BasicFeature {
   public typealias Value = Bool
   public static let key = "ios.downloads.video_sniffer"
   #if DEBUG

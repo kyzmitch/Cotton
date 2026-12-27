@@ -5,22 +5,12 @@
 
 import Foundation
 
-public enum HLSDiskUsePolicy {
-  /// Spike criterion 6: peak ≈ `.movpkg` size only (no export copy).
-  public static let peakFactor: Double = 1.0
-}
-
-public enum HLSBuiltInDiskUsePolicy {
-  /// Measured on Apple bipbop streams (task 3.2): TS 1.87×, fMP4 1.80×, separate-audio mux 2.00×.
-  public static let peakFactor: Double = 2.01
-}
-
-public enum HLSDownloadErrorMapper {
-  public static func mapDownloadFailure(_ error: Error) -> DownloadError {
+extension DownloadError {
+  public static func mappingDownloadFailure(_ error: Error) -> DownloadError {
     if let downloadError = error as? DownloadError {
-      return enrichIfNeeded(downloadError)
+      return downloadError.enrichedIfNeeded()
     }
-    if OutOfSpaceErrorMapping.isOutOfSpace(error) {
+    if error.isOutOfSpace {
       return .outOfDiskSpace
     }
     let nsError = error as NSError
@@ -31,12 +21,12 @@ public enum HLSDownloadErrorMapper {
       return refererLikelyFailure(message: nsError.localizedDescription)
     }
     if let httpStatus = nsError.userInfo["HTTPStatusCode"] as? Int {
-      return mapHTTPStatus(httpStatus, message: nsError.localizedDescription)
+      return mappingHTTPStatus(httpStatus, message: nsError.localizedDescription)
     }
     return .networkError(error.localizedDescription)
   }
 
-  public static func mapHTTPStatus(_ status: Int, message: String) -> DownloadError {
+  public static func mappingHTTPStatus(_ status: Int, message: String) -> DownloadError {
     switch status {
     case 403:
       return refererLikelyFailure(message: message)
@@ -45,16 +35,16 @@ public enum HLSDownloadErrorMapper {
     }
   }
 
-  private static func enrichIfNeeded(_ error: DownloadError) -> DownloadError {
-    switch error {
+  private func enrichedIfNeeded() -> DownloadError {
+    switch self {
     case .httpStatus(403):
-      return refererLikelyFailure(message: error.localizedDescription)
+      return Self.refererLikelyFailure(message: localizedDescription)
     default:
-      return error
+      return self
     }
   }
 
   private static func refererLikelyFailure(message: String) -> DownloadError {
-    .networkError(message + HLSDownloadMessages.failureRefererHint)
+    .networkError(message + HLSDownloadRefusal.failureRefererHint)
   }
 }

@@ -114,6 +114,7 @@
 		841A2D7E203ACC220050A996 /* BlankWebPageViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 841A2D7D203ACC220050A996 /* BlankWebPageViewController.swift */; };
 		841A2D80203AD0B50050A996 /* BrowserToolbarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 841A2D7F203AD0B50050A996 /* BrowserToolbarController.swift */; };
 		8435A49B1EED5E700020102F /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8435A49A1EED5E700020102F /* AppDelegate.swift */; };
+		A1B2C3D42F90000200SCENE1 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D42F90000100SCENE1 /* SceneDelegate.swift */; };
 		8435A4A21EED5E700020102F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8435A4A11EED5E700020102F /* Assets.xcassets */; };
 		8435A4A51EED5E700020102F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 8435A4A31EED5E700020102F /* LaunchScreen.storyboard */; };
 		84704FC21EEE769800F89F6B /* TabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84704FC11EEE769800F89F6B /* TabView.swift */; };
@@ -330,6 +331,7 @@
 		841A2D7F203AD0B50050A996 /* BrowserToolbarController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserToolbarController.swift; sourceTree = "<group>"; };
 		8435A4971EED5E700020102F /* Cotton Dev.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Cotton Dev.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		8435A49A1EED5E700020102F /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		A1B2C3D42F90000100SCENE1 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		8435A4A11EED5E700020102F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		8435A4A41EED5E700020102F /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		84704FC11EEE769800F89F6B /* TabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabView.swift; sourceTree = "<group>"; };
@@ -720,6 +722,7 @@
 				8AF3352229E4AC7C00A486CF /* SearchSuggestions */,
 				847D7C871EF6C30F00291B87 /* Browser */,
 				8435A49A1EED5E700020102F /* AppDelegate.swift */,
+				A1B2C3D42F90000100SCENE1 /* SceneDelegate.swift */,
 				75ECAB142F4C759C00B6B80D /* Search */,
 				75ECAB102F4C753900B6B80D /* SwiftUI+Extensions */,
 				8435A4A11EED5E700020102F /* Assets.xcassets */,
@@ -1087,6 +1090,7 @@
 				753752882CF6FFCA008D40CF /* PluginsProxy.swift in Sources */,
 				8A81C6FC2945C8050075BEF9 /* ToolbarView.swift in Sources */,
 				8435A49B1EED5E700020102F /* AppDelegate.swift in Sources */,
+				A1B2C3D42F90000200SCENE1 /* SceneDelegate.swift in Sources */,
 				60724EEE220C4FDC0071BECF /* WebViewsReuseManager.swift in Sources */,
 				75869E052D01B38B00D981B6 /* UseCaseLocator.swift in Sources */,
 				605C54F521F8A8A100B3DC73 /* TabsPreviewsViewController.swift in Sources */,

@@ -19,7 +19,7 @@ public final class EnsureFreeSpaceUseCaseImpl: EnsureFreeSpaceUseCase {
   }
 
   public func execute(requiredBytes: Int64?) throws {
-    let reserve = DiskSpacePolicy.reserveBytes
+    let reserve = InsufficientSpaceError.reserveBytes
     let mediaBytes = requiredBytes ?? 0
     let totalRequired = mediaBytes + reserve
 
@@ -31,7 +31,7 @@ public final class EnsureFreeSpaceUseCaseImpl: EnsureFreeSpaceUseCase {
       guard available >= totalRequired else {
         throw DownloadError.insufficientSpace(
           InsufficientSpaceError(
-            requiredBytes: mediaBytes == 0 ? reserve : mediaBytes,
+            requiredBytes: mediaBytes,
             availableBytes: available,
             reserveBytes: reserve
           )

@@ -68,6 +68,29 @@ test('merges via for duplicate URLs and debounces flush', () => {
   assert.equal(messages[0].v, 1);
 });
 
+test('later sighting updates metadata and flushes merged via', () => {
+  const { registry, messages, advance } = createHarness();
+
+  registry.add({ url: 'https://cdn.example/a.mp4', kind: 'progressive', via: 'dom' });
+  advance(DEBOUNCE_MS);
+  assert.equal(messages.length, 1);
+  assert.equal(messages[0].sources[0].via, 'dom');
+
+  registry.add({
+    url: 'https://cdn.example/a.mp4',
+    kind: 'progressive',
+    via: 'resource',
+    poster: 'https://cdn.example/poster.jpg',
+    duration: 12
+  });
+  advance(DEBOUNCE_MS);
+
+  assert.equal(messages.length, 2);
+  assert.equal(messages[1].sources[0].via, 'dom+resource');
+  assert.equal(messages[1].sources[0].poster, 'https://cdn.example/poster.jpg');
+  assert.equal(messages[1].sources[0].duration, 12);
+});
+
 test('caps distinct URLs and splits oversized batches', () => {
   const { registry, messages, advance } = createHarness();
 

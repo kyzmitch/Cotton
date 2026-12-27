@@ -27,7 +27,7 @@ public struct OfflineHLSPackageRecord: Codable, Equatable, Sendable, Identifiabl
   }
 
   public func resolvedURL(homeDirectory: String = NSHomeDirectory()) -> URL {
-    HLSOfflinePackagePathResolver.absoluteURL(relativePath: relativePath, homeDirectory: homeDirectory)
+    URL.offlinePackageAbsoluteURL(relativePath: relativePath, homeDirectory: homeDirectory)
   }
 
   /// Apple HLS downloads persist `assetTitle` as the source file stem, plus a quality suffix when a variant was chosen.

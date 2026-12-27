@@ -8,6 +8,9 @@ import Foundation
 
 /// Built-in HLS engine: playlist parse, segment download, AES-128, assembly to a Documents MP4.
 public final class ManualHLSDownloadStrategy: VideoDownloadStrategy, @unchecked Sendable {
+  /// Measured on Apple bipbop streams (task 3.2): TS 1.87×, fMP4 1.80×, separate-audio mux 2.00×.
+  public static let peakDiskUseFactor: Double = 2.01
+
   private let engine: HLSManualDownloadEngine
 
   public init(engine: HLSManualDownloadEngine = HLSManualDownloadEngine()) {
@@ -60,7 +63,7 @@ public final class ManualHLSDownloadStrategy: VideoDownloadStrategy, @unchecked 
         } catch is CancellationError {
           observer.send(error: .networkError(URLError(.cancelled).localizedDescription))
         } catch {
-          observer.send(error: HLSDownloadErrorMapper.mapDownloadFailure(error))
+          observer.send(error: DownloadError.mappingDownloadFailure(error))
         }
       }
       lifetime.observeEnded {
@@ -77,6 +80,6 @@ public final class ManualHLSDownloadStrategy: VideoDownloadStrategy, @unchecked 
     _ = file
     _ = probedSizeBytes
     guard let chosenQuality, let estimatedBytes = chosenQuality.estimatedBytes else { return nil }
-    return Int64((Double(estimatedBytes) * HLSBuiltInDiskUsePolicy.peakFactor).rounded())
+    return Int64((Double(estimatedBytes) * Self.peakDiskUseFactor).rounded())
   }
 }

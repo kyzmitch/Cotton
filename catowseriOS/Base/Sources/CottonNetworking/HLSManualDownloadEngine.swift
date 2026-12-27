@@ -36,9 +36,8 @@ public struct HLSManualDownloadEngine: Sendable {
     sourceMarkedProtected: Bool
   ) async throws -> [VideoQualityOption] {
     let loaded = try await loadPlaylist(url: playlistURL, requestHeaders: requestHeaders)
-    if let refusal = HLSManualRefusal.evaluate(
+    if let refusal = loaded.parsed.manualDownloadRefusal(
       playlistText: loaded.text,
-      parsed: loaded.parsed,
       sourceMarkedProtected: sourceMarkedProtected
     ) {
       throw DownloadError.hlsRefused(refusal)
@@ -71,21 +70,20 @@ public struct HLSManualDownloadEngine: Sendable {
   ) async throws -> URL {
     let headers = file.requestHeaders
     let sourceMarkedProtected = file.sourceMarkedProtected
-    let tempDirectory = try HLSTemporaryStore.makeDirectory()
+    let tempDirectory = try FileManager.default.makeHLSTemporaryDirectory()
     var assembledTemp: URL?
     defer {
-      HLSTemporaryStore.remove(tempDirectory)
+      FileManager.default.removeHLSTemporaryDirectory(tempDirectory)
       if let assembledTemp {
-        HLSTemporaryStore.remove(assembledTemp)
+        FileManager.default.removeHLSTemporaryDirectory(assembledTemp)
       }
     }
 
     do {
       try Task.checkCancellation()
       let loaded = try await loadPlaylist(url: file.url, requestHeaders: headers)
-      if let refusal = HLSManualRefusal.evaluate(
+      if let refusal = loaded.parsed.manualDownloadRefusal(
         playlistText: loaded.text,
-        parsed: loaded.parsed,
         sourceMarkedProtected: sourceMarkedProtected
       ) {
         throw DownloadError.hlsRefused(refusal)
@@ -98,9 +96,8 @@ public struct HLSManualDownloadEngine: Sendable {
         durationSeconds: durationSeconds,
         requestHeaders: headers
       )
-      if let refusal = HLSManualRefusal.evaluate(
+      if let refusal = HLSParsedPlaylist.media(selection.media).manualDownloadRefusal(
         playlistText: selection.mediaText,
-        parsed: .media(selection.media),
         sourceMarkedProtected: false
       ) {
         throw DownloadError.hlsRefused(refusal)
@@ -118,9 +115,8 @@ public struct HLSManualDownloadEngine: Sendable {
 
       let outputTemp: URL
       if let audio = selection.audio {
-        if let refusal = HLSManualRefusal.evaluate(
+        if let refusal = HLSParsedPlaylist.media(audio.playlist).manualDownloadRefusal(
           playlistText: audio.text,
-          parsed: .media(audio.playlist),
           sourceMarkedProtected: false
         ) {
           throw DownloadError.hlsRefused(refusal)
@@ -156,7 +152,7 @@ public struct HLSManualDownloadEngine: Sendable {
 
   private func loadPlaylist(url: URL, requestHeaders: [String: String]) async throws -> LoadedPlaylist {
     let text = try await playlistFetcher.fetchPlaylistText(url: url, requestHeaders: requestHeaders)
-    return LoadedPlaylist(url: url, text: text, parsed: HLSPlaylistParser.parse(text, baseURL: url))
+    return LoadedPlaylist(url: url, text: text, parsed: HLSParsedPlaylist.parse(text, baseURL: url))
   }
 
   private func resolveSelection(
@@ -177,7 +173,7 @@ public struct HLSManualDownloadEngine: Sendable {
         throw DownloadError.hlsAssemblyUnsupported
       }
       let variant = master.variants[chosen.variantIndex]
-      guard HLSCodecSupport.isAssemblable(codecs: variant.codecs) else {
+      guard variant.codecs.isAssemblableHLSCodecList else {
         throw DownloadError.hlsAssemblyUnsupported
       }
       let mediaLoaded = try await loadPlaylist(url: variant.uri, requestHeaders: requestHeaders)
@@ -262,8 +258,8 @@ public struct HLSManualDownloadEngine: Sendable {
 
     let assembled = tempDirectory.appendingPathComponent("assembled.mp4")
     if let initData {
-      try HLSFMP4Assembler.assemble(initSegment: initData, mediaSegments: mediaSegments, to: assembled)
-    } else if mediaSegments.contains(where: { HLSFMP4Assembler.looksLikeFMP4($0) }) {
+      try assembled.writeAssembledFMP4(initSegment: initData, mediaSegments: mediaSegments)
+    } else if mediaSegments.contains(where: { $0.looksLikeFMP4 }) {
       var combined = Data()
       for segment in mediaSegments { combined.append(segment) }
       try combined.write(to: assembled, options: .atomic)
@@ -296,12 +292,12 @@ public struct HLSManualDownloadEngine: Sendable {
       keyData = try await byteFetcher.fetch(url: keyURL, requestHeaders: requestHeaders, byteRange: nil)
       keyCache[keyURL] = keyData
     }
-    let iv = HLSAES128Decryptor.initializationVector(playlistIV: key.iv, mediaSequence: mediaSequence)
-    return try HLSAES128Decryptor.decrypt(data, key: keyData, iv: iv)
+    let iv = Data.hlsAES128InitializationVector(playlistIV: key.iv, mediaSequence: mediaSequence)
+    return try data.hlsAES128Decrypt(key: keyData, iv: iv)
   }
 
   private func writeToDocuments(tempFile: URL, file: HLSManualDownloadFile) throws -> URL {
-    let documents = try documentsDirectory ?? DownloadStorage.documentsDirectory()
+    let documents = try documentsDirectory ?? FileManager.default.documentsDirectoryForDownloads()
     let safeName = file.fileName.replacingOccurrences(of: " ", with: "_")
     let finalURL = documents.appendingPathComponent("\(safeName).mp4")
     if FileManager.default.fileExists(atPath: finalURL.path) {

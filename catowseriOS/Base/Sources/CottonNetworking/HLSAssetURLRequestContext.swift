@@ -7,27 +7,24 @@ import AVFoundation
 import Foundation
 
 @available(macOS 13, iOS 16, *)
-public enum HLSAssetURLRequestContext {
-  public static func avURLAssetOptions(
-    url: URL,
-    requestHeaders: [String: String]
-  ) -> [String: Any] {
+extension URL {
+  public func avURLAssetOptions(requestHeaders: [String: String]) -> [String: Any] {
     var options: [String: Any] = [:]
     if let userAgent = requestHeaders.firstValue(forHeaderName: "User-Agent"), !userAgent.isEmpty {
       options[AVURLAssetHTTPUserAgentKey] = userAgent
     }
-    let cookies = httpCookies(from: requestHeaders, for: url)
+    let cookies = httpCookies(from: requestHeaders)
     if !cookies.isEmpty {
       options[AVURLAssetHTTPCookiesKey] = cookies
     }
     return options
   }
 
-  static func httpCookies(from headers: [String: String], for url: URL) -> [HTTPCookie] {
+  func httpCookies(from headers: [String: String]) -> [HTTPCookie] {
     guard let cookieHeader = headers.firstValue(forHeaderName: "Cookie"), !cookieHeader.isEmpty else {
       return []
     }
-    let host = url.host ?? ""
+    let host = self.host ?? ""
     return cookieHeader
       .split(separator: ";")
       .compactMap { segment -> HTTPCookie? in

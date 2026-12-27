@@ -112,7 +112,7 @@ final class FileDownloadViewModel {
       } else {
         headers = batch.requestHeaders
       }
-      fetchRemoteResourceInfo(url: batch.url, headers: headers, session: DownloadSessionProvider.shared.session)
+      fetchRemoteResourceInfo(url: batch.url, headers: headers, session: DefaultDownloadSession.sharedStorage.session)
         .observe(on: QueueScheduler.main)
         .startWithResult { [weak self] result in
           guard let self else { return }
@@ -204,7 +204,7 @@ final class FileDownloadViewModel {
       let placeholder = InsufficientSpaceError(
         requiredBytes: 0,
         availableBytes: 0,
-        reserveBytes: DiskSpacePolicy.reserveBytes
+        reserveBytes: InsufficientSpaceError.reserveBytes
       )
       downloadOutput.value = .insufficientSpace(placeholder)
       delegate?.didEncounterInsufficientSpace(placeholder, lowerQualityWouldFit: lowerQualityWouldFit)

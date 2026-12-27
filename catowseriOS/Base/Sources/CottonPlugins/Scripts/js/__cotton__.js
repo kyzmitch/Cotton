@@ -35,14 +35,33 @@
   }
 
   // src/url.js
-  var ALLOWED_SCHEMES = /* @__PURE__ */ new Set(["http:", "https:", "blob:", "cotton-test:"]);
+  var PRODUCTION_SCHEMES = /* @__PURE__ */ new Set(["http:", "https:", "blob:"]);
+  function isCottonTestDocument() {
+    try {
+      if (typeof location !== "undefined" && location.protocol === "cotton-test:") {
+        return true;
+      }
+      if (typeof document !== "undefined" && String(document.baseURI || "").startsWith("cotton-test:")) {
+        return true;
+      }
+    } catch (_error) {
+      return false;
+    }
+    return false;
+  }
+  function isAllowedMediaProtocol(protocol) {
+    if (PRODUCTION_SCHEMES.has(protocol)) {
+      return true;
+    }
+    return protocol === "cotton-test:" && isCottonTestDocument();
+  }
   function absolutise(url, baseURL) {
     if (url == null || url === "") {
       return null;
     }
     try {
       const resolved = new URL(String(url), baseURL);
-      if (!ALLOWED_SCHEMES.has(resolved.protocol)) {
+      if (!isAllowedMediaProtocol(resolved.protocol)) {
         return null;
       }
       resolved.hash = "";
@@ -121,6 +140,9 @@
     return { rawUrl, poster, width, height, duration };
   }
   function mediaElementUrls(element, baseURI = document.baseURI) {
+    if (!element || !isMediaTagName(element.tagName)) {
+      return null;
+    }
     const { rawUrl, poster, width, height, duration } = readMediaElement(element);
     if (!rawUrl) {
       return null;
@@ -153,7 +175,9 @@
       try {
         for (const record of records) {
           if (record.type === "attributes" && record.target instanceof Element) {
-            reportElement(record.target);
+            if (isMediaTagName(record.target.tagName)) {
+              reportElement(record.target);
+            }
             continue;
           }
           for (const node of record.addedNodes) {
@@ -212,7 +236,7 @@
     for (const eventName of mediaEvents) {
       document.addEventListener(eventName, (event) => {
         try {
-          if (event.target instanceof Element) {
+          if (event.target instanceof Element && isMediaTagName(event.target.tagName)) {
             reportElement(event.target);
           }
         } catch (_error) {
@@ -230,7 +254,7 @@
         configurable: true,
         enumerable: srcDescriptor.enumerable,
         get: srcDescriptor.get,
-        set(value) {
+        set src(value) {
           srcDescriptor.set.call(this, value);
           try {
             report({ url: String(value), via: "media-hook" });
@@ -240,39 +264,43 @@
       });
     }
     const originalSetAttribute = Element.prototype.setAttribute;
-    Element.prototype.setAttribute = function setAttribute(name, value) {
-      var _a;
-      originalSetAttribute.call(this, name, value);
-      try {
-        if (String(name).toLowerCase() === "src") {
-          const tag = (_a = this.tagName) == null ? void 0 : _a.toLowerCase();
-          if (tag === "video" || tag === "audio" || tag === "source") {
-            report({ url: String(value), via: "media-hook" });
-          }
-        }
-      } catch (_error) {
-      }
-    };
-    if (typeof Audio === "function") {
-      const OriginalAudio = Audio;
-      window.Audio = function CottonAudio(url) {
-        const instance = url === void 0 ? new OriginalAudio() : new OriginalAudio(url);
+    Element.prototype.setAttribute = new Proxy(originalSetAttribute, {
+      apply(target, thisArg, args) {
+        var _a;
+        const result = Reflect.apply(target, thisArg, args);
         try {
-          if (url !== void 0) {
-            report({ url: String(url), via: "media-hook" });
+          if (String(args[0]).toLowerCase() === "src") {
+            const tag = (_a = thisArg.tagName) == null ? void 0 : _a.toLowerCase();
+            if (tag === "video" || tag === "audio" || tag === "source") {
+              report({ url: String(args[1]), via: "media-hook" });
+            }
           }
         } catch (_error) {
         }
-        return instance;
-      };
-      window.Audio.prototype = OriginalAudio.prototype;
+        return result;
+      }
+    });
+    if (typeof Audio === "function") {
+      const OriginalAudio = Audio;
+      window.Audio = new Proxy(OriginalAudio, {
+        construct(target, args, newTarget) {
+          const instance = Reflect.construct(target, args, newTarget);
+          try {
+            if (args.length > 0 && args[0] !== void 0) {
+              report({ url: String(args[0]), via: "media-hook" });
+            }
+          } catch (_error) {
+          }
+          return instance;
+        }
+      });
     }
   }
 
   // src/classify.js
   var HLS_EXTENSIONS = /* @__PURE__ */ new Set(["m3u8"]);
   var DASH_EXTENSIONS = /* @__PURE__ */ new Set(["mpd"]);
-  var SEGMENT_EXTENSIONS = /* @__PURE__ */ new Set(["ts", "m4s", "aac", "cmfv", "cmfa", "m4i"]);
+  var SEGMENT_EXTENSIONS = /* @__PURE__ */ new Set(["ts", "m4s", "cmfv", "cmfa", "m4i"]);
   var PROGRESSIVE_EXTENSIONS = /* @__PURE__ */ new Set([
     "mp4",
     "m4v",
@@ -303,7 +331,7 @@
     if (parsed.protocol === "blob:") {
       return { kind: "blob", mime: null };
     }
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:" && parsed.protocol !== "cotton-test:") {
+    if (!isAllowedMediaProtocol(parsed.protocol)) {
       return null;
     }
     const normalisedType = normaliseContentType(contentType);
@@ -374,6 +402,8 @@
         return "audio/mpeg";
       case "m4a":
         return "audio/mp4";
+      case "aac":
+        return "audio/aac";
       default:
         return null;
     }
@@ -381,6 +411,7 @@
 
   // src/reporting.js
   var MAX_BODY_PREFIX_BYTES = 2 * 1024 * 1024;
+  var BODY_PREFIX_DECODE_BYTES = 256;
   function createReporter(registry, context) {
     return function reportCandidate({
       url,
@@ -423,15 +454,62 @@
         return null;
       }
       const clone = response.clone();
-      const buffer = await clone.arrayBuffer();
-      if (buffer.byteLength > MAX_BODY_PREFIX_BYTES) {
+      const bytes = await readPrefixBytes(clone, BODY_PREFIX_DECODE_BYTES);
+      if (!bytes) {
         return null;
       }
-      const bytes = new Uint8Array(buffer.slice(0, 256));
       return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
     } catch (_error) {
       return null;
     }
+  }
+  async function readPrefixBytes(response, maxBytes) {
+    if (response.body && typeof response.body.getReader === "function") {
+      const reader = response.body.getReader();
+      const chunks = [];
+      let total = 0;
+      try {
+        while (total < maxBytes) {
+          const { done, value } = await reader.read();
+          if (done) {
+            break;
+          }
+          if (!value || value.byteLength === 0) {
+            continue;
+          }
+          chunks.push(value);
+          total += value.byteLength;
+        }
+      } finally {
+        try {
+          const cancellation = reader.cancel();
+          if (cancellation && typeof cancellation.catch === "function") {
+            cancellation.catch(() => {
+            });
+          }
+        } catch (_error) {
+        }
+      }
+      if (total === 0) {
+        return new Uint8Array(0);
+      }
+      const out = new Uint8Array(Math.min(total, maxBytes));
+      let offset = 0;
+      for (const chunk of chunks) {
+        const take = Math.min(chunk.byteLength, out.length - offset);
+        out.set(chunk.subarray(0, take), offset);
+        offset += take;
+        if (offset >= out.length) {
+          break;
+        }
+      }
+      return out;
+    }
+    const buffer = await response.arrayBuffer();
+    if (buffer.byteLength > MAX_BODY_PREFIX_BYTES) {
+      return null;
+    }
+    return new Uint8Array(buffer.slice(0, maxBytes));
   }
   function shouldInspectManifest(url, contentType) {
     const lower = String(url || "").toLowerCase();
@@ -443,48 +521,56 @@
   }
 
   // src/network-hooks.js
+  function observeNativeFunction(nativeFn, observer) {
+    return new Proxy(nativeFn, {
+      apply(target, thisArg, args) {
+        return observer(target, thisArg, args);
+      }
+    });
+  }
   function installNetworkHooks({ report, relayInstagramJson }) {
     if (typeof window.fetch === "function") {
-      const nativeFetch = window.fetch.bind(window);
-      window.fetch = async function cottonFetch(input, init) {
-        const requestUrl = typeof input === "string" ? input : input.url;
+      window.fetch = observeNativeFunction(window.fetch, (target, thisArg, args) => {
+        const input = args[0];
+        const requestUrl = typeof input === "string" ? input : input && input.url;
         try {
           report({ url: requestUrl, via: "network" });
         } catch (_error) {
         }
-        const response = await nativeFetch(input, init);
-        try {
-          const contentType = response.headers.get("content-type");
-          report({ url: response.url || requestUrl, contentType, via: "network" });
-          if (shouldInspectManifest(requestUrl, contentType)) {
-            const bodyPrefix = await readBodyPrefix(response);
-            if (bodyPrefix) {
-              report({
-                url: response.url || requestUrl,
-                contentType,
-                bodyPrefix,
-                via: "network"
-              });
+        const responsePromise = Reflect.apply(target, thisArg, args);
+        return Promise.resolve(responsePromise).then(async (response) => {
+          try {
+            const contentType = response.headers.get("content-type");
+            report({ url: response.url || requestUrl, contentType, via: "network" });
+            if (shouldInspectManifest(requestUrl, contentType)) {
+              const bodyPrefix = await readBodyPrefix(response);
+              if (bodyPrefix) {
+                report({
+                  url: response.url || requestUrl,
+                  contentType,
+                  bodyPrefix,
+                  via: "network"
+                });
+              }
             }
+          } catch (_error) {
           }
-        } catch (_error) {
-        }
-        return response;
-      };
-      Object.defineProperty(window.fetch, "name", { value: "fetch" });
+          return response;
+        });
+      });
     }
     const nativeOpen = XMLHttpRequest.prototype.open;
-    XMLHttpRequest.prototype.open = function open(method, url, async, username, password) {
-      this.__cottonRequestUrl = String(url);
+    XMLHttpRequest.prototype.open = observeNativeFunction(nativeOpen, (target, thisArg, args) => {
+      thisArg.__cottonRequestUrl = String(args[1]);
       try {
-        report({ url: this.__cottonRequestUrl, via: "network" });
+        report({ url: thisArg.__cottonRequestUrl, via: "network" });
       } catch (_error) {
       }
-      return nativeOpen.call(this, method, url, async, username, password);
-    };
+      return Reflect.apply(target, thisArg, args);
+    });
     const nativeSend = XMLHttpRequest.prototype.send;
-    XMLHttpRequest.prototype.send = function send(body) {
-      this.addEventListener("readystatechange", function onReadyState() {
+    XMLHttpRequest.prototype.send = observeNativeFunction(nativeSend, (target, thisArg, args) => {
+      thisArg.addEventListener("readystatechange", function onReadyState() {
         if (this.readyState !== 4) {
           return;
         }
@@ -503,8 +589,8 @@
         } catch (_error) {
         }
       });
-      return nativeSend.call(this, body);
-    };
+      return Reflect.apply(target, thisArg, args);
+    });
   }
 
   // src/resource-timing.js
@@ -611,9 +697,24 @@
     add(source) {
       const existing = this.entries.get(source.url);
       if (existing) {
-        existing.via = mergeVia(existing.via, source.via);
-        if (source.protected === true) {
+        const mergedVia = mergeVia(existing.via, source.via);
+        let changed = mergedVia.length !== existing.via.length;
+        existing.via = mergedVia;
+        if (source.protected === true && existing.protected !== true) {
           existing.protected = true;
+          changed = true;
+        }
+        for (const key of ["kind", "mime", "poster", "width", "height", "duration"]) {
+          if (source[key] != null && source[key] !== existing[key]) {
+            existing[key] = source[key];
+            changed = true;
+          }
+        }
+        if (changed) {
+          if (!this.pendingKeys.includes(source.url)) {
+            this.pendingKeys.push(source.url);
+          }
+          this.scheduleFlush();
         }
         return;
       }

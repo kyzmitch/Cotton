@@ -17,6 +17,13 @@ endif
 # GRADLE = /usr/local/opt/gradle@7/bin/gradle
 # $(call GRADLE, wrapper);
 
+# Cotton-base (Gradle) builds need a JDK compatible with Gradle 8.x / Kotlin 1.9.
+# The default Homebrew `openjdk` (25) on PATH is too new: Kotlin's embedded
+# IntelliJ cannot parse the "25.0.2" version and build fails with
+# `IllegalArgumentException: 25.0.2`. Pin to Homebrew openjdk@17 instead.
+# Override locally if needed: make build-cotton-base-ios-release GRADLE_JAVA_HOME=...
+GRADLE_JAVA_HOME ?= /opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+
 # bash profile update every time is not a good option
 # `echo 'export PATH="/usr/local/opt/gradle@7/bin:$PATH"' >> ~/.bash_profile ;`
 
@@ -44,6 +51,7 @@ github-workflow-ios: build-cotton-base-ios-release
 github-workflow-android: build-cotton-base-android-release
 	cd catowserAndroid; \
 	echo "sdk.dir=${HOME}/Library/Android/sdk" > local.properties; \
+	export JAVA_HOME=$(GRADLE_JAVA_HOME); \
 	./gradlew ktlintCheck; \
 	./gradlew app:build; \
 	cd ..; \
@@ -64,6 +72,7 @@ build-ios-dev-release: build-cotton-base-ios-release ios-lint
 build-android-dev-release: build-cotton-base-android-release android-lint
 	cd catowserAndroid; \
 	echo "sdk.dir=${HOME}/Library/Android/sdk" > local.properties; \
+	export JAVA_HOME=$(GRADLE_JAVA_HOME); \
 	./gradlew ktlintCheck; \
 	./gradlew app:build; \
 	cd ..; \
@@ -149,6 +158,7 @@ build-cotton-base-ios-release:
 	if [ -f "$(HOME)/.zprofile" ]; then source "$(HOME)/.zprofile"; fi; \
 	echo "sdk.dir=~/Library/Android/sdk" > local.properties; \
 	export ANDROID_HOME=~/Library/Android/sdk; \
+	export JAVA_HOME=$(GRADLE_JAVA_HOME); \
 	./gradlew assembleCottonBaseReleaseXCFramework; \
 	cd ..; \
 
@@ -157,6 +167,7 @@ build-cotton-base-android-release:
 	cd cotton-base; \
 	echo "sdk.dir=~/Library/Android/sdk" > local.properties; \
 	export ANDROID_HOME=~/Library/Android/sdk; \
+	export JAVA_HOME=$(GRADLE_JAVA_HOME); \
 	./gradlew publishToMavenLocal; \
 	cd ..; \
 

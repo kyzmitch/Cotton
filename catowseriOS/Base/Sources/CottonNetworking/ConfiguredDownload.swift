@@ -42,13 +42,10 @@ public struct ConfiguredDownload: Downloadable, Sendable {
   }
 
   public func fileAtDestination() -> URL? {
-    if let exact = DownloadStorage.existingFinalLocation(for: self) {
+    if let exact = existingFinalDownloadLocation() {
       return exact
     }
-    return DownloadStorage.existingFinalLocationMatchingQualityVariants(
-      stem: base.fileName,
-      fileExtension: fileExtension
-    )
+    return base.fileName.existingFinalLocationMatchingQualityVariants(fileExtension: fileExtension)
   }
 }
 

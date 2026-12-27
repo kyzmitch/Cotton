@@ -47,9 +47,24 @@ export class SourceRegistry {
   add(source) {
     const existing = this.entries.get(source.url);
     if (existing) {
-      existing.via = mergeVia(existing.via, source.via);
-      if (source.protected === true) {
+      const mergedVia = mergeVia(existing.via, source.via);
+      let changed = mergedVia.length !== existing.via.length;
+      existing.via = mergedVia;
+      if (source.protected === true && existing.protected !== true) {
         existing.protected = true;
+        changed = true;
+      }
+      for (const key of ['kind', 'mime', 'poster', 'width', 'height', 'duration']) {
+        if (source[key] != null && source[key] !== existing[key]) {
+          existing[key] = source[key];
+          changed = true;
+        }
+      }
+      if (changed) {
+        if (!this.pendingKeys.includes(source.url)) {
+          this.pendingKeys.push(source.url);
+        }
+        this.scheduleFlush();
       }
       return;
     }

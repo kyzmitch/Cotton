@@ -8,6 +8,9 @@ on:
       - "catowseriOS/.swiftlint.yml"
       - "catowseriOS/**/*.swift"
       - "cotton-base/**/*.kt"
+      - "catowseriOS/Base/Sources/CottonPlugins/Scripts/**"
+      - "Makefile"
+      - ".github/workflows/swift.yml"
 
 jobs:
   lint-ios:
@@ -35,6 +38,7 @@ jobs:
           args: --editorconfig=cotton-base/.editorconfig --disabled_rules=indent,final-newline,trailing-comma,trailing-comma-on-call-site,trailing-comma-on-declaration-site,colon-spacing --verbose --no-wildcard-imports
           patterns: cotton-base/**/*.kt
           reporter: github-check
+          ktlint_version: 1.8.0
   ios-unit-tests:
     needs: [lint-ios, lint-kotlin-cotton-base]
     runs-on: macos-26

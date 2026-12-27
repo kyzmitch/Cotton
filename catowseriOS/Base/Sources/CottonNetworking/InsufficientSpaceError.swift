@@ -6,6 +6,9 @@
 import Foundation
 
 public struct InsufficientSpaceError: Error, Equatable, Sendable {
+  /// Headroom kept on disk for every download check (100 MB initial).
+  public static let reserveBytes: Int64 = 100 * 1024 * 1024
+
   public let requiredBytes: Int64
   public let availableBytes: Int64
   public let bytesToFree: Int64

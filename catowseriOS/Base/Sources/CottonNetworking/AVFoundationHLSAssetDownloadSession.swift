@@ -132,10 +132,7 @@ public final class AVFoundationHLSAssetDownloadSession: HLSAssetDownloadSessioni
     }
 
     let pending = PendingHLSAssetDownloadCancellable()
-    let options = HLSAssetURLRequestContext.avURLAssetOptions(
-      url: request.playlistURL,
-      requestHeaders: request.requestHeaders
-    )
+    let options = request.playlistURL.avURLAssetOptions(requestHeaders: request.requestHeaders)
 
     Task {
       await self.cleanupGate.waitUntilReady()

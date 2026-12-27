@@ -49,9 +49,53 @@ import CottonLogs
     /// Global User-Agent preset applied when the web view is created.
     public var webUserAgent: WebUserAgent = .safariThisDevice
 
-    /// Configuration should be transferred from `Site`
+    /// Configuration should be transferred from `Site`.
+    /// Cached so plugin injection and web-view creation share one instance.
+    /// `Site.Settings.webViewConfig` builds a new object on every call.
     public var configuration: WKWebViewConfiguration {
-        settings.webViewConfig(applying: webUserAgent)
+        if let cachedConfiguration,
+           cachedConfigurationMatchesCurrentInputs {
+            return cachedConfiguration
+        }
+        let created = settings.webViewConfig(applying: webUserAgent)
+        cachedConfiguration = created
+        cachedConfigurationSettings = settings
+        cachedConfigurationUserAgent = webUserAgent
+        reapplyPlugins(to: created)
+        return created
+    }
+
+    private var cachedConfiguration: WKWebViewConfiguration?
+    private var cachedConfigurationSettings: Site.Settings?
+    private var cachedConfigurationUserAgent: WebUserAgent?
+    /// Last sniffer-injection decision, reused when the configuration is rebuilt.
+    private var lastInjectVideoSniffer = true
+
+    private var cachedConfigurationMatchesCurrentInputs: Bool {
+        guard let cachedConfigurationSettings,
+              let cachedConfigurationUserAgent else {
+            return false
+        }
+        return cachedConfigurationSettings.isPrivate == settings.isPrivate
+            && cachedConfigurationSettings.blockPopups == settings.blockPopups
+            && cachedConfigurationSettings.isJSEnabled == settings.isJSEnabled
+            && cachedConfigurationSettings.canLoadPlugins == settings.canLoadPlugins
+            && cachedConfigurationUserAgent == webUserAgent
+    }
+
+    private func reapplyPlugins(to configuration: WKWebViewConfiguration) {
+        let canInject = settings.canLoadPlugins
+        guard canInject else {
+            configuration.userContentController.removeAllUserScripts()
+            return
+        }
+        injectPlugins(
+            appContext.pluginsSource.jsProgram,
+            into: configuration,
+            context: host,
+            canInject: canInject,
+            injectVideoSniffer: lastInjectVideoSniffer
+        )
     }
     /// web view model context to access plugins and other dependencies
     let appContext: any WebViewContext
@@ -215,6 +259,7 @@ private extension WebViewModelImpl {
         case .injectingPlugins(let pluginsProgram, let urlData, let settings):
             let canInject = settings.canLoadPlugins
             let injectSniffer = await appContext.isVideoDownloadSnifferEnabled()
+            lastInjectVideoSniffer = injectSniffer
             injectPlugins(
                 pluginsProgram,
                 into: configuration,

@@ -42,7 +42,7 @@ final class CottonTestURLSchemeHandler: NSObject, WKURLSchemeHandler {
     }
 
     private func loadResource(for url: URL) throws -> (Data, String) {
-        guard url.scheme?.lowercased() == CottonTestURL.scheme else {
+        guard url.scheme?.lowercased() == URL.cottonTestScheme else {
             throw CottonTestSchemeError.unsupportedScheme(url.scheme ?? "")
         }
 
@@ -124,19 +124,19 @@ final class CottonTestURLSchemeHandler: NSObject, WKURLSchemeHandler {
     }
 }
 
-enum CottonTestURL {
-    static let scheme = "cotton-test"
+extension URL {
+    static let cottonTestScheme = "cotton-test"
 
-    static func page(_ name: String) -> URL {
-        guard let url = URL(string: "\(scheme)://pages/\(name)") else {
+    static func cottonTestPage(_ name: String) -> URL {
+        guard let url = URL(string: "\(cottonTestScheme)://pages/\(name)") else {
             preconditionFailure("Invalid cotton-test page URL: \(name)")
         }
         return url
     }
 
-    static func media(_ path: String) -> String {
+    static func cottonTestMedia(_ path: String) -> String {
         let trimmed = path.hasPrefix("/") ? String(path.dropFirst()) : path
-        return "\(scheme)://media/\(trimmed)"
+        return "\(cottonTestScheme)://media/\(trimmed)"
     }
 }
 

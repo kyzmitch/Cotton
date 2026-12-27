@@ -34,14 +34,19 @@ public typealias Subscriber<R: ResponseType, S: ServerDescription> = ClientSubsc
 public final class ClientRxSubscriber<R, S, RX: RxInterface>: @unchecked Sendable where RX.Observer.Response == R, RX.Server == S {
     /// Can't use protocol type because it has associated type, should be associated with Endpoint response type
     var handlers = Set<ResponseHandlingApi<R, S, RX>>()
+    private let lock = NSLock()
 
     public init() {}
 
     public func insert(_ handler: ResponseHandlingApi<R, S, RX>) {
+        lock.lock()
+        defer { lock.unlock() }
         handlers.insert(handler)
     }
 
     public func remove(_ handler: ResponseHandlingApi<R, S, RX>) {
+        lock.lock()
+        defer { lock.unlock() }
         handlers.remove(handler)
     }
 }
@@ -50,17 +55,22 @@ public final class ClientRxSubscriber<R, S, RX: RxInterface>: @unchecked Sendabl
 public class ClientRxVoidSubscriber<S, RX: RxVoidInterface> where RX.Server == S {
     /// Can't use protocol type because it has associated type, should be associated with Endpoint response type
     var handlers = Set<ResponseVoidHandlingApi<S, RX>>()
+    private let lock = NSLock()
 
     /// Init
     public init() {}
 
     /// Insert handler
     public func insert(_ handler: ResponseVoidHandlingApi<S, RX>) {
+        lock.lock()
+        defer { lock.unlock() }
         handlers.insert(handler)
     }
 
     /// Remove handler
     public func remove(_ handler: ResponseVoidHandlingApi<S, RX>) {
+        lock.lock()
+        defer { lock.unlock() }
         handlers.remove(handler)
     }
 }

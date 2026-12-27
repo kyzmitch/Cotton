@@ -73,9 +73,9 @@ public enum DownloadError: LocalizedError, Equatable {
     case .hlsInAppPlaybackDisabled:
       return "HLS in-app downloads are disabled in settings"
     case .hlsRefused(let refusal):
-      return HLSDownloadMessages.message(for: refusal)
+      return refusal.message
     case .hlsAssemblyUnsupported:
-      return HLSDownloadMessages.assemblyUnsupported
+      return HLSDownloadRefusal.assemblyUnsupported
     case .redirectRefused:
       return "redirect to unsupported URL scheme refused"
     default:

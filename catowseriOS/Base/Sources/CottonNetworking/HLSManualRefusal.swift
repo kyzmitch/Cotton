@@ -6,10 +6,9 @@
 import Foundation
 
 /// Built-in engine refusals reuse the Apple-engine cases and messages.
-public enum HLSManualRefusal {
-  public static func evaluate(
+extension HLSParsedPlaylist {
+  public func manualDownloadRefusal(
     playlistText: String,
-    parsed: HLSParsedPlaylist,
     sourceMarkedProtected: Bool
   ) -> HLSDownloadRefusal? {
     if sourceMarkedProtected {
@@ -21,7 +20,7 @@ public enum HLSManualRefusal {
     if playlistText.lowercased().contains("skd://") {
       return .fairPlayKey
     }
-    switch parsed {
+    switch self {
     case .master(let master):
       if master.sessionKeys.contains(where: { $0.method == .sampleAES }) {
         return .sampleAES

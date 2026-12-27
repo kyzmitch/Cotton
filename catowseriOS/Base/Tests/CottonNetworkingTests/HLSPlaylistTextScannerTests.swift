@@ -19,11 +19,11 @@ struct HLSPlaylistTextScannerTests {
       #EXTINF:4.0,
       seg0.ts
       """
-    #expect(HLSPlaylistTextScanner.scan(live) == .livePlaylist)
+    #expect(live.hlsDownloadRefusal == .livePlaylist)
   }
 
   @Test func acceptsVodWithEndList() {
-    #expect(HLSPlaylistTextScanner.scan(vodPlaylist) == nil)
+    #expect(vodPlaylist.hlsDownloadRefusal == nil)
   }
 
   @Test func acceptsMasterPlaylistWithoutEndList() {
@@ -34,7 +34,7 @@ struct HLSPlaylistTextScannerTests {
       #EXT-X-STREAM-INF:BANDWIDTH=2500000,RESOLUTION=1280x720
       high.m3u8
       """
-    #expect(HLSPlaylistTextScanner.scan(master) == nil)
+    #expect(master.hlsDownloadRefusal == nil)
   }
 
   @Test func acceptsIFrameOnlyMasterPlaylistWithoutEndList() {
@@ -42,16 +42,16 @@ struct HLSPlaylistTextScannerTests {
       #EXTM3U
       #EXT-X-I-FRAME-STREAM-INF:BANDWIDTH=86000,URI="iframe.m3u8"
       """
-    #expect(HLSPlaylistTextScanner.scan(master) == nil)
+    #expect(master.hlsDownloadRefusal == nil)
   }
 
   @Test func refusesSampleAES() {
     let playlist = vodPlaylist + "\n#EXT-X-KEY:METHOD=SAMPLE-AES,URI=\"https://example/key\""
-    #expect(HLSPlaylistTextScanner.scan(playlist) == .sampleAES)
+    #expect(playlist.hlsDownloadRefusal == .sampleAES)
   }
 
   @Test func refusesFairPlaySkdURI() {
     let playlist = "#EXTM3U\n#EXT-X-KEY:URI=\"skd://fairplay\"\n#EXT-X-ENDLIST\n"
-    #expect(HLSPlaylistTextScanner.scan(playlist) == .fairPlayKey)
+    #expect(playlist.hlsDownloadRefusal == .fairPlayKey)
   }
 }

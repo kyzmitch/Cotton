@@ -61,16 +61,16 @@ struct ConfiguredDownloadFileNamingTests {
       estimatedBytes: nil
     )
     let downloaded = ConfiguredDownload(base: base, chosenVideoQuality: downloaded720)
-    let onDiskURL = try DownloadStorage.finalLocation(for: downloaded)
+    let onDiskURL = try downloaded.finalDownloadLocation()
     try? FileManager.default.removeItem(at: onDiskURL)
     try FileManager.default.createDirectory(at: onDiskURL, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: onDiskURL) }
     var isDirectory: ObjCBool = false
     #expect(FileManager.default.fileExists(atPath: onDiskURL.path, isDirectory: &isDirectory))
     #expect(isDirectory.boolValue)
-    #expect(DownloadStorage.existingFinalLocation(for: downloaded)?.lastPathComponent == "clip_stem_720p")
+    #expect(downloaded.existingFinalDownloadLocation()?.lastPathComponent == "clip_stem_720p")
     #expect(
-      DownloadStorage.existingFinalLocationMatchingQualityVariants(stem: base.fileName, fileExtension: nil)?
+      base.fileName.existingFinalLocationMatchingQualityVariants(fileExtension: nil)?
         .lastPathComponent == "clip_stem_720p"
     )
 
@@ -96,7 +96,7 @@ struct ConfiguredDownloadFileNamingTests {
       var fileDescription: String { "Clip" }
     }
     let file = StemDownload(url: testURL("https://cdn.example/video"))
-    let documents = try DownloadStorage.documentsDirectory()
+    let documents = try FileManager.default.documentsDirectoryForDownloads()
     let safeName = file.fileName.replacingOccurrences(of: " ", with: "_")
     let mp4 = documents.appendingPathComponent("\(safeName).mp4")
     try? FileManager.default.removeItem(at: mp4)
@@ -105,6 +105,24 @@ struct ConfiguredDownloadFileNamingTests {
 
     #expect(file.fileAtDestination() == nil)
     #expect(file.existingDownloadedMediaFile(matchingExtensions: ["webm", "mp4"])?.lastPathComponent == mp4.lastPathComponent)
+  }
+
+  @Test func fileAtDestinationMatchesAnyQualitySuffix() throws {
+    struct StemDownload: Downloadable {
+      let url: URL
+      var hostname: String { "example.com" }
+      var fileDescription: String { "Clip540" }
+      var fileExtension: String? { "mp4" }
+    }
+    let file = StemDownload(url: testURL("https://cdn.example/clip.m3u8"))
+    let documents = try FileManager.default.documentsDirectoryForDownloads()
+    let safeName = file.fileName.replacingOccurrences(of: " ", with: "_")
+    let downloaded = documents.appendingPathComponent("\(safeName)_540p.mp4")
+    try? FileManager.default.removeItem(at: downloaded)
+    try Data("fake".utf8).write(to: downloaded)
+    defer { try? FileManager.default.removeItem(at: downloaded) }
+
+    #expect(file.fileName.existingFinalLocationMatchingQualityVariants(fileExtension: "mp4")?.lastPathComponent == downloaded.lastPathComponent)
   }
 
   @Test func qualityFileNameMatcherAcceptsHeightAndKbpsSuffixes() {

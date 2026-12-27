@@ -304,7 +304,7 @@ final class DownloadButtonCellView: UITableViewCell {
     }
 
     private func applyInsufficientSpaceLine(_ info: InsufficientSpaceError) {
-        resourceSizeLabel.text = InsufficientSpacePresentation.rowSummary(for: info)
+        resourceSizeLabel.text = info.rowSummary()
     }
 
     deinit {

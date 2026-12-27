@@ -5,11 +5,11 @@
 
 import Foundation
 
-public enum HLSOfflinePackageFileOperations {
-  public static func directoryByteSize(at url: URL, fileManager: FileManager = .default) -> Int64 {
+extension URL {
+  public func directoryByteSize(fileManager: FileManager = .default) -> Int64 {
     let keys: Set<URLResourceKey> = [.isRegularFileKey, .fileSizeKey, .totalFileAllocatedSizeKey]
     guard let enumerator = fileManager.enumerator(
-      at: url,
+      at: self,
       includingPropertiesForKeys: Array(keys),
       options: [.skipsHiddenFiles]
     ) else {
@@ -30,14 +30,14 @@ public enum HLSOfflinePackageFileOperations {
     return total
   }
 
-  public static func setExcludedFromBackup(at packageURL: URL) throws {
+  public func setExcludedFromBackup() throws {
     var resourceValues = URLResourceValues()
     resourceValues.isExcludedFromBackup = true
-    var mutableURL = packageURL
+    var mutableURL = self
     try mutableURL.setResourceValues(resourceValues)
   }
 
-  public static func removePackage(at packageURL: URL, fileManager: FileManager = .default) {
-    try? fileManager.removeItem(at: packageURL)
+  public func removeOfflinePackage(fileManager: FileManager = .default) {
+    try? fileManager.removeItem(at: self)
   }
 }
