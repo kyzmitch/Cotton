@@ -74,9 +74,7 @@ extension LocalFeatureSource: FeatureSource {
         }
 
         let value = AnyFeature(feature)
-        if #available(iOS 13.0, *) {
-            self.featureSubject.send(value)
-        }
+        self.featureSubject.send(value)
         self.featureObserver.send(value: value)
     }
 }
@@ -99,9 +97,7 @@ extension LocalFeatureSource: EnumFeatureSource {
         await settings.setInt(for: feature.feature.key.prefixedEnum(), value: intValue)
 
         let value = AnyFeature(feature)
-        if #available(iOS 13.0, *) {
-            self.featureSubject.send(value)
-        }
+        self.featureSubject.send(value)
         self.featureObserver.send(value: value)
     }
 }

@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>XHR arraybuffer</title>
+</head>
+<body>
+  <script>
+    const request = new XMLHttpRequest();
+    request.open('GET', 'cotton-test://media/sample.bin');
+    request.responseType = 'arraybuffer';
+    request.send();
+  </script>
+</body>
+</html>

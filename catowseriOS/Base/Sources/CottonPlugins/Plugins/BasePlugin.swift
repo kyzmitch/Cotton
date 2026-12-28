@@ -11,7 +11,11 @@ import WebKit
 
 /// Base plugin interface, needs to be sendable to be able to pass it to async func
 @MainActor public protocol BasePluginContentDelegate: AnyObject, Sendable {
-    func didReceiveVideoTags(_ tags: [HTMLVideoTag])
+    func didReceiveVideoSources(
+        _ sources: [DetectedVideoSource],
+        in webView: WKWebView,
+        frameInfo: WKFrameInfo
+    )
 }
 
 public struct BasePlugin: JavaScriptPlugin {
@@ -27,7 +31,9 @@ public struct BasePlugin: JavaScriptPlugin {
         return nil
     }
 
-    public let isMainFrameOnly: Bool = true
+    public let injectionTime: WKUserScriptInjectionTime = .atDocumentStart
+
+    public let isMainFrameOnly: Bool = false
 }
 
 extension String {
@@ -40,6 +46,7 @@ extension BasePlugin: Equatable {
         return lhs.jsFileName == rhs.jsFileName
             && lhs.messageHandlerName == rhs.messageHandlerName
             && lhs.hostKeyword == rhs.hostKeyword
+            && lhs.injectionTime == rhs.injectionTime
             && lhs.isMainFrameOnly == rhs.isMainFrameOnly
     }
 }

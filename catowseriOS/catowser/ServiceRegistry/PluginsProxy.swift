@@ -7,6 +7,7 @@
 //
 
 import CottonPlugins
+import WebKit
 
 protocol PluginsProxyDelegate: AnyObject, InstagramContentDelegate, BasePluginContentDelegate { }
 
@@ -28,7 +29,12 @@ extension PluginsProxy: InstagramContentDelegate {
 // MARK: - BasePluginContentDelegate
 
 extension PluginsProxy: BasePluginContentDelegate {
-    func didReceiveVideoTags(_ tags: [HTMLVideoTag]) {
-        delegate?.didReceiveVideoTags(tags)
+    func didReceiveVideoSources(
+        _ sources: [DetectedVideoSource],
+        in webView: WKWebView,
+        frameInfo: WKFrameInfo
+    ) {
+        delegate?.didReceiveVideoSources(sources, in: webView, frameInfo: frameInfo)
     }
+
 }

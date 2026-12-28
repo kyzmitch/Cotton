@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Nested shadow video</title>
+</head>
+<body>
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const outer = document.createElement('div');
+      const outerRoot = outer.attachShadow({ mode: 'open' });
+      const inner = document.createElement('div');
+      const innerRoot = inner.attachShadow({ mode: 'open' });
+      innerRoot.innerHTML = '<video src="cotton-test://media/sample.mp4"></video>';
+      outerRoot.appendChild(inner);
+      document.body.appendChild(outer);
+    });
+  </script>
+</body>
+</html>

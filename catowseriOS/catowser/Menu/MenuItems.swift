@@ -22,6 +22,13 @@ extension String {
     static let webAutoCompleteSourceTxt: String = "ttl_web_search_auto_complete_source"
     static let appUIFrameworkTypeTxt: String = "ttl_app_ui_framework_type"
     static let observingApiTypeTxt: String = "ttl_app_observing_method"
+    static let userAgentTxt: String = "ttl_user_agent_menu_row"
+    static let downloadsSectionTtl: String = "ttl_downloads_menu"
+    static let allowHLSInAppPlaybackTitle: String = "txt_allow_hls_in_app_playback"
+    static let askVideoQualityTitle: String = "txt_ask_video_quality"
+    static let videoQualityPreferenceTitle: String = "ttl_video_quality_menu_row"
+    static let hlsDownloadEngineTitle: String = "ttl_hls_download_method"
+    static let hlsBuiltInRetryTitle: String = "ttl_hls_builtin_retry"
 }
 
 enum CottonMenuItem {
@@ -31,4 +38,8 @@ enum CottonMenuItem {
     case asyncApi
     case uiFramework
     case observingApi
+    case userAgent
+    case videoQuality
+    case hlsDownloadEngine
+    case hlsBuiltInRetry
 }

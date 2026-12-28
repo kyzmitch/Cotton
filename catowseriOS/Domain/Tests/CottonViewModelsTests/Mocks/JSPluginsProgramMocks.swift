@@ -25,7 +25,8 @@ final class MockedJSPluginsProgram: JSPluginsProgram {
     func inject(
         to visitor: WKUserContentController,
         context: CottonBase.Host,
-        canInject: Bool
+        canInject: Bool,
+        injectVideoSniffer: Bool
     ) {
 
     }

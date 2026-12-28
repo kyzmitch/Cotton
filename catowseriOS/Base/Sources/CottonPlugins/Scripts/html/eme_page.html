@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>EME page</title>
+</head>
+<body>
+  <video id="player" src="cotton-test://media/sample.mp4"></video>
+  <script>
+  if (navigator.requestMediaKeySystemAccess) {
+    navigator.requestMediaKeySystemAccess('com.widevine.alpha', [{
+      initDataTypes: ['cenc'],
+      audioCapabilities: [{ contentType: 'audio/mp4; codecs="mp4a.40.2"' }],
+      videoCapabilities: [{ contentType: 'video/mp4; codecs="avc1.42E01E"' }]
+    }]).catch(() => {});
+  }
+  </script>
+</body>
+</html>

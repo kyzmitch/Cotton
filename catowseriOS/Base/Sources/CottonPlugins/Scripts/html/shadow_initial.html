@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Shadow initial video</title>
+</head>
+<body>
+  <div id="host"></div>
+  <script>
+    const host = document.getElementById('host');
+    const root = host.attachShadow({ mode: 'open' });
+    root.innerHTML = '<video src="cotton-test://media/sample.mp4"></video>';
+  </script>
+</body>
+</html>

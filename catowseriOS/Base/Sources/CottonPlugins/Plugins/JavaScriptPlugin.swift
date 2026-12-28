@@ -26,6 +26,7 @@ public enum PluginHandlerDelegateType {
 public protocol JavaScriptPlugin: Equatable {
     var jsFileName: String { get }
     var messageHandlerName: String { get }
+    var injectionTime: WKUserScriptInjectionTime { get }
     var isMainFrameOnly: Bool { get }
     var hostKeyword: String? { get }
     /**
@@ -49,6 +50,7 @@ public protocol JavaScriptPlugin: Equatable {
         _ visitor: JavaScriptPluginVisitor,
         _ host: CottonBase.Host,
         _ canInject: Bool,
+        _ injectVideoSniffer: Bool,
         _ handler: WKScriptMessageHandler
     ) throws
 }
@@ -59,9 +61,10 @@ extension JavaScriptPlugin {
         _ visitor: JavaScriptPluginVisitor,
         _ host: CottonBase.Host,
         _ canInject: Bool,
+        _ injectVideoSniffer: Bool,
         _ handler: WKScriptMessageHandler
     ) throws {
-        guard visitor.canVisit(self, host, canInject, handler) else {
+        guard visitor.canVisit(self, host, canInject, injectVideoSniffer, handler) else {
             return
         }
         try visitor.visit(self, handler)

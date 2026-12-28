@@ -3,7 +3,7 @@
 //  JSPlugins
 //
 //  Created by Andrei Ermoshin on 6/4/22.
-//  Copyright © 2022 Cotton/Catowser Andrei Ermoshin. All rights reserved.
+//  Copyright © 2022 Cotton (former Catowser). All rights reserved.
 //
 
 import Foundation
@@ -20,12 +20,14 @@ import WebKit
      - plugin JavaScript plugin
      - host hostname from the URL, can be used to determine if plugin is specific to web site
      - canInject A boolean value which should be used as a top level check. Describes feature availability.
+     - injectVideoSniffer Controls injection of the base sniffer plugin only.
      - handler Shouled be stored separately from the plugin because it is a reference type.
      */
     func canVisit(
         _ plugin: any JavaScriptPlugin,
         _ host: CottonBase.Host,
         _ canInject: Bool,
+        _ injectVideoSniffer: Bool,
         _ handler: WKScriptMessageHandler
     ) -> Bool
     /**

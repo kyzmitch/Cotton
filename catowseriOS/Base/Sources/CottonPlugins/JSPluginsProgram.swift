@@ -29,6 +29,11 @@ public final class HandlablePlugin {
 @MainActor public protocol JSPluginsProgram: AnyObject, Sendable {
     var plugins: [HandlablePlugin] { get }
 
-    func inject(to visitor: WKUserContentController, context: CottonBase.Host, canInject: Bool)
+    func inject(
+        to visitor: WKUserContentController,
+        context: CottonBase.Host,
+        canInject: Bool,
+        injectVideoSniffer: Bool
+    )
     func enable(on webView: JavaScriptEvaluateble, context: CottonBase.Host, jsEnabled: Bool)
 }

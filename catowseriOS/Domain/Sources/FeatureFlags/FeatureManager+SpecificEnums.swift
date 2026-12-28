@@ -30,6 +30,14 @@ extension FeatureManager.StateHolder {
         // case is UIFrameworkType: keyStr = .uiFrameworkKey
         case is ObservingApiType:
             keyStr = .observingApiKey
+        case is WebUserAgent:
+            keyStr = .webUserAgentKey
+        case is VideoQualityPreference:
+            keyStr = .videoQualityPreferenceKey
+        case is HLSDownloadEngine:
+            keyStr = .hlsDownloadEngineKey
+        case is HLSBuiltInRetryPolicy:
+            keyStr = .hlsBuiltInRetryPolicyKey
         default:
             assertionFailure("Attempt to search for not supported enum feature type")
             return nil
@@ -85,6 +93,42 @@ extension FeatureManager.StateHolder {
     /// Selected observing API type
     public func observingApiTypeValue() async -> ObservingApiType {
         let feature: ApplicationEnumFeature = .observingApi
+        guard let source = source(for: feature) else {
+            return feature.defaultEnumValue
+        }
+        return await source.currentEnumValue(of: feature)
+    }
+
+    /// Selected web view User-Agent preset
+    public func webUserAgentValue() async -> WebUserAgent {
+        let feature: ApplicationEnumFeature = .webUserAgent
+        guard let source = source(for: feature) else {
+            return feature.defaultEnumValue
+        }
+        return await source.currentEnumValue(of: feature)
+    }
+
+    /// Default video quality when the per-download picker is off
+    public func videoQualityPreferenceValue() async -> VideoQualityPreference {
+        let feature: ApplicationEnumFeature = .videoQualityPreference
+        guard let source = source(for: feature) else {
+            return feature.defaultEnumValue
+        }
+        return await source.currentEnumValue(of: feature)
+    }
+
+    /// HLS download engine (Apple default, Built-in experimental)
+    public func hlsDownloadEngineValue() async -> HLSDownloadEngine {
+        let feature: ApplicationEnumFeature = .hlsDownloadEngine
+        guard let source = source(for: feature) else {
+            return feature.defaultEnumValue
+        }
+        return await source.currentEnumValue(of: feature)
+    }
+
+    /// Built-in retry policy after an Apple HLS download fails
+    public func hlsBuiltInRetryPolicyValue() async -> HLSBuiltInRetryPolicy {
+        let feature: ApplicationEnumFeature = .hlsBuiltInRetryPolicy
         guard let source = source(for: feature) else {
             return feature.defaultEnumValue
         }

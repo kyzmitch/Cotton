@@ -30,7 +30,8 @@ import WebKit
         _ program: any JSPluginsProgram,
         into configuration: WKWebViewConfiguration,
         context host: CottonBase.Host,
-        canInject: Bool
+        canInject: Bool,
+        injectVideoSniffer: Bool
     )
     var webViewConfiguration: WKWebViewConfiguration { get }
 }
@@ -81,9 +82,16 @@ public final class WebViewStateContextProxy: WebViewStateContext {
         _ program: any JSPluginsProgram,
         into configuration: WKWebViewConfiguration,
         context host: CottonBase.Host,
-        canInject: Bool
+        canInject: Bool,
+        injectVideoSniffer: Bool
     ) {
-        subject.injectPlugins(program, into: configuration, context: host, canInject: canInject)
+        subject.injectPlugins(
+            program,
+            into: configuration,
+            context: host,
+            canInject: canInject,
+            injectVideoSniffer: injectVideoSniffer
+        )
     }
 
     public var webViewConfiguration: WKWebViewConfiguration {

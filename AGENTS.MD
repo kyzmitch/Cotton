@@ -16,3 +16,8 @@ Use swiftlint rules for *.swift files. Project rules file is at `catowseriOS/.sw
 ### Use cases
 * A use case may depend on other use cases and/or data services (composition is allowed and preferred for orchestration).
 * Keep the use-case dependency graph acyclic (e.g. `CloseTabUseCase` may depend on `AddTabUseCase` / `SelectTabUseCase`, but `AddTabUseCase` must not depend on `CloseTabUseCase`).
+
+## Anti patterns
+
+### Caseless enums with static funcs
+Do not create caseless enum types with static function as namespaces, it violates OOP principles about encapsulation, create specific type instead to connect data with logic (functions).

@@ -36,8 +36,9 @@ private extension String {
 
 let package = Package(
     name: .basePackage,
+    defaultLocalization: "en",
     platforms: [
-        .iOS(.v13),
+        .iOS(.v16),
         .macOS(.v10_15)
     ],
     products: [
@@ -180,6 +181,10 @@ let package = Package(
                 .product(name: .reactiveSwiftFramework, package: .reactiveSwiftFramework),
                 .product(name: .swXmlHashFramework, package: .swXmlHashFramework),
                 .product(name: .alamofireFramework, package: .alamofireFramework)
+            ],
+            resources: [
+                .process("Resources"),
+                .copy("Vendor/muxjs")
             ]
         ),
         .binaryTarget(
@@ -209,6 +214,16 @@ let package = Package(
             dependencies: [
                 .target(name: .cottonLoggerKit),
                 .target(name: .cottonLogs)
+            ]
+        ),
+        .testTarget(
+            name: "CottonNetworkingTests",
+            dependencies: [
+                .target(name: .cottonNetworkingLibrary),
+                .product(name: .alamofireFramework, package: .alamofireFramework)
+            ],
+            resources: [
+                .copy("Fixtures")
             ]
         )
     ],

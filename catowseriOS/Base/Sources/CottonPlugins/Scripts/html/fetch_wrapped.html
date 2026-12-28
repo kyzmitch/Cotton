@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Page wraps fetch</title>
+</head>
+<body>
+  <script>
+    const nativeFetch = window.fetch.bind(window);
+    window.fetch = function wrappedFetch(input, init) {
+      return nativeFetch(input, init);
+    };
+    nativeFetch('cotton-test://media/sample.m3u8').then((response) => response.text());
+  </script>
+</body>
+</html>

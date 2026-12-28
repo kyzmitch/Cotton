@@ -7,6 +7,7 @@
 //
 
 import UIKit
+import WebKit
 import CoreBrowser
 import CottonBase
 import FeatureFlagsKit
@@ -45,14 +46,8 @@ final class AppCoordinator: Coordinator, ContentCoordinatorsInterface, PluginsPr
     private var blankContentCoordinator: (any Navigating)?
     /// Only needed on Tablet
     private var tabletTabsCoordinator: (any Layouting)?
-    /// App window rectangle
-    private let windowRectangle: CGRect = {
-        CGRect(x: 0, y: 0, width: UIScreen.main.bounds.width, height: UIScreen.main.bounds.height)
-    }()
-    /// main app window
-    private lazy var window: UIWindow = {
-        UIWindow(frame: windowRectangle)
-    }()
+    /// Scene window provided by `SceneDelegate` before `start()`.
+    private var window: UIWindow?
     /// Not initialized, will be initialized after `TabsListManager`
     /// during tab opening. Used only during tab opening for optimization
     private var previousTabContent: CoreBrowser.Tab.ContentType?
@@ -100,7 +95,15 @@ final class AppCoordinator: Coordinator, ContentCoordinatorsInterface, PluginsPr
         pluginsDelegate.delegate = self
     }
 
+    func attach(window: UIWindow) {
+        self.window = window
+    }
+
     func start() {
+        guard let window else {
+            assertionFailure("AppCoordinator.start() requires a scene window")
+            return
+        }
         let allTabsVM = appStartInfo.allTabsVM
         let topSitesVM = appStartInfo.topSitesVM
         let suggestionsVM = appStartInfo.suggestionsVM
@@ -376,13 +379,99 @@ extension AppCoordinator: InstagramContentDelegate {
 // MARK: - BasePluginContentDelegate
 
 extension AppCoordinator: BasePluginContentDelegate {
-    func didReceiveVideoTags(_ tags: [HTMLVideoTag]) {
-        linkTagsCoordinator?.showNext(.openHtmlTags(tags))
-        reloadNavigationElements(true, downloadsAvailable: true)
+    func didReceiveVideoSources(
+        _ sources: [DetectedVideoSource],
+        in webView: WKWebView,
+        frameInfo: WKFrameInfo
+    ) {
+        let snapshot = DetectedSourcesRegistry.shared.ingest(
+            sources,
+            into: webView,
+            frameURL: frameInfo.request.url
+        )
+        guard webViewMatchesSelectedTab(webView) else {
+            return
+        }
+        VideoDownloadDependencies.contextProvider.attach(webView: webView)
+        #if DEBUG
+        for source in snapshot.allowedSources {
+            let via = source.via.joined(separator: "+")
+            let line = "video source via=\(via) kind=\(source.kind.rawValue) url=\(source.url.absoluteString)"
+            CottonLogger.plugins.info(line)
+            Self.appendVerifyLog(line)
+        }
+        if snapshot.allowedSources.isEmpty {
+            Self.appendVerifyLog("snapshot empty denied=\(snapshot.deniedServiceNames)")
+        }
+        #endif
+        publishSnapshotToUI(snapshot)
     }
 }
 
 private extension AppCoordinator {
+    func selectedTabWebView() -> WKWebView? {
+        (webContentCoordinator?.startedVC as? BrowserWebViewProviding)?.browserWebView
+    }
+
+    func openDebugLaunchURLIfNeeded() {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments.dropFirst()
+        guard let raw = args.first(where: { $0.hasPrefix("http://") || $0.hasPrefix("https://") }),
+              let url = URL(string: raw) else {
+            return
+        }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 800_000_000)
+            let blockPopups = DefaultTabProvider.shared.blockPopups
+            let isJSEnabled = await FeatureManager.shared.boolValue(of: .javaScriptEnabled)
+            let settings = Site.Settings(
+                isPrivate: false,
+                blockPopups: blockPopups,
+                isJSEnabled: isJSEnabled,
+                canLoadPlugins: true
+            )
+            guard let site = Site(url, nil, settings) else {
+                Self.appendVerifyLog("launch URL rejected: \(raw)")
+                return
+            }
+            Self.appendVerifyLog("launch URL open \(url.absoluteString) snifferPending")
+            openTab(.site(site))
+        }
+        #endif
+    }
+
+    func webViewMatchesSelectedTab(_ webView: WKWebView) -> Bool {
+        guard let selected = selectedTabWebView() else {
+            return false
+        }
+        return selected === webView
+    }
+
+    func publishSnapshotToUI(_ snapshot: VideoDownloadsSnapshot) {
+        let hasOfflineLibrary = VideoDownloadDependencies.hasCompletedOfflineHLSLibrary()
+        guard snapshot.showsDownloadsAffordance || hasOfflineLibrary else {
+            linkTagsCoordinator?.showNext(.closeTags)
+            reloadNavigationElements(true, downloadsAvailable: false)
+            return
+        }
+        linkTagsCoordinator?.showNext(.openVideoDownloads(snapshot))
+        reloadNavigationElements(true, downloadsAvailable: true)
+    }
+
+    func refreshVideoDownloadsUIForSelectedTab() {
+        guard let webView = selectedTabWebView() else {
+            VideoDownloadDependencies.contextProvider.attach(webView: nil)
+            if VideoDownloadDependencies.hasCompletedOfflineHLSLibrary() {
+                publishSnapshotToUI(VideoDownloadsSnapshot(allowedSources: [], deniedServiceNames: []))
+            } else {
+                linkTagsCoordinator?.showNext(.closeTags)
+                reloadNavigationElements(false, downloadsAvailable: false)
+            }
+            return
+        }
+        VideoDownloadDependencies.contextProvider.attach(webView: webView)
+        publishSnapshotToUI(DetectedSourcesRegistry.shared.snapshot(for: webView))
+    }
 
     // MARK: - insert methods to start subview coordinators
 
@@ -581,6 +670,7 @@ private extension AppCoordinator {
         // easily from presenter
         let topAnchor = tabletTabsCoordinator?.startedView?.bottomAnchor
         searchBarCoordinator?.layout(.viewDidLoad(topAnchor))
+        openDebugLaunchURLIfNeeded()
     }
 
     func loadingProgressViewDidLoad() {
@@ -718,6 +808,7 @@ extension AppCoordinator: TabsObserver {
         _ identifier: UUID
     ) async {
         open(tabContent: content)
+        refreshVideoDownloadsUIForSelectedTab()
     }
 
     func tabDidReplace(_ tab: CoreBrowser.Tab, at index: Int) async {
@@ -803,14 +894,19 @@ extension AppCoordinator: SearchBarDelegate {
 
 extension AppCoordinator: DeveloperMenuPresenter {
     func emulateLinkTags() {
+        guard let webView = selectedTabWebView() else {
+            return
+        }
         // swiftlint:disable:next force_unwrapping
         let url1 = URL(string: "https://www.mozilla.org/media/img/favicons/mozilla/apple-touch-icon.8cbe9c835c00.png")!
         // swiftlint:disable:next force_unwrapping
         let url2 = URL(string: "https://www.opennet.ru/opennet_120.png")!
-        let tag1: HTMLVideoTag = .init(srcURL: url1, posterURL: url1, name: "example 1")
-        let tag2: HTMLVideoTag = .init(srcURL: url2, posterURL: url2, name: "example 2")
-        let tags: [HTMLVideoTag] = [tag1, tag2]
-        didReceiveVideoTags(tags)
+        let sources = [
+            DetectedVideoSource(url: url1, kind: .progressive, via: ["dom"]),
+            DetectedVideoSource(url: url2, kind: .progressive, via: ["dom"])
+        ]
+        let snapshot = DetectedSourcesRegistry.shared.ingest(sources, into: webView, frameURL: webView.url)
+        publishSnapshotToUI(snapshot)
     }
 
     func host(_ host: Host, willUpdateJsState enabled: Bool) {
@@ -818,4 +914,26 @@ extension AppCoordinator: DeveloperMenuPresenter {
     }
 
     // swiftlint:disable:next file_length
+}
+
+extension AppCoordinator {
+    nonisolated static func appendVerifyLog(_ line: String) {
+        #if DEBUG
+        let stamp = ISO8601DateFormatter().string(from: Date())
+        let text = "\(stamp) \(line)\n"
+        let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("cotton-verify.log")
+        if let data = text.data(using: .utf8) {
+            if FileManager.default.fileExists(atPath: url.path) {
+                if let handle = try? FileHandle(forWritingTo: url) {
+                    defer { try? handle.close() }
+                    try? handle.seekToEnd()
+                    try? handle.write(contentsOf: data)
+                }
+            } else {
+                try? data.write(to: url)
+            }
+        }
+        #endif
+    }
 }
