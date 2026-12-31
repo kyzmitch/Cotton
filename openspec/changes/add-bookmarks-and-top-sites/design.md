@@ -96,11 +96,13 @@ Add `CottonDbModel 2.xcdatamodel` with the three entities and make it current. T
 
 This was checked on macOS with the real model file, compiled by `momc` and loaded with the same options as `Database`: a store created with version 1 opened with version 2, its tab was kept, `mergedModel(from:)` picked only the current version, and deleting a folder removed only its own bookmarks. Editing version 1 in place also opened the old store there. The versioned model is still preferred because it is the documented migration path. iOS 17 has not been tested, so `tasks.md` includes a device-side upgrade check.
 
-### D6: Starter set is added once
+### D6: Top sites start empty
 
-`DefaultTabProvider.topSites` becomes a list of starter links (still with the extra Debug entries). The repository receives it and, on first read, inserts it if a `UserDefaults` flag is unset and the table is empty, then sets the flag. If the app stops between the two steps, the next start finds a non-empty table and only sets the flag.
+`DefaultTabProvider.topSites` is deleted, including its Debug-only entries, and nothing replaces it. This needs no seeding code or "already seeded" flag, and matches the comment in the Release default ("only User can decide").
 
-*Alternative:* start empty. That matches a comment in the Release default ("only User can decide"), but existing users would lose the cards they have now, and new users would see an empty first tab.
+With no saved sites, both grids show one localized hint in place of the cards: open a web site, tap the book button, then "Add to Top Sites". The hint appears only after the first load has finished, so it does not flash before saved cards appear.
+
+*Alternative:* insert the current sites once as a starter set. Rejected by product decision. The cost is that existing users lose the built-in cards on update, and the first tab has no cards until a site is added.
 
 ### D7: Grid size is computed, not scrolled
 
@@ -149,5 +151,5 @@ Raw value 3 decodes to `.topSites` in both `init?(rawValue:)` and `create(rawVal
 ## Migration Plan
 
 1. Ship the new model version; migration runs in `Database.loadStore()` at first launch.
-2. The starter set is inserted on the first top sites read.
+2. The built-in top sites disappear with the update. They were never stored, so there is no data to move.
 3. Rollback: revert the UI and service code but keep model version 2. A build without version 2 cannot open a migrated store.

@@ -13,8 +13,7 @@ New unit tests use Swift Testing. New app target files must be added to `catowse
 - [ ] 2.1 Add `CottonDbModel 2.xcdatamodel` with `TopSite`, `Bookmark` and `BookmarkFolder`, and make it the current version (design D5); verify the app builds and version 1 is unchanged in git
 - [ ] 2.2 Implement `BookmarksRepositoryImpl` for top sites: read, add, replace, remove, each in one `perform` block (design D4); verify against an in-memory store that the 9-site limit, unique address, kept position on replace, and closed gap on remove all hold, including two concurrent adds with 8 sites saved
 - [ ] 2.3 Implement folders and bookmarks in the repository: create, rename, delete, edit, move; verify against an in-memory store that folder names are unique, deleting a folder removes only its own bookmarks, and a failed save leaves no pending changes
-- [ ] 2.4 Turn `DefaultTabProvider.topSites` into starter links and insert them once (design D6); verify tests cover first run, all sites removed, and a stop between insert and flag
-- [ ] 2.5 Check the upgrade: install the build from the base branch on an iOS 17 simulator, open several tabs, then install this build over it; verify the same tabs and selected tab are restored
+- [ ] 2.4 Check the upgrade: install the build from the base branch on an iOS 17 simulator, open several tabs, then install this build over it; verify the same tabs and selected tab are restored
 
 ## 3. Use cases
 
@@ -25,8 +24,8 @@ New unit tests use Swift Testing. New app target files must be added to `catowse
 ## 4. Top sites grid
 
 - [ ] 4.1 Add `TopSitesGridLayout` (design D7); verify unit tests cover the three rows of the design table and that 9 cards fit the container
-- [ ] 4.2 Change `TopSitesViewModel` to `[TopSite]` with `.load` and `.remove`, creating the `Site` on tap with the current JavaScript setting (design D8); verify the updated `TopSitesVM` tests pass
-- [ ] 4.3 Update `TopSitesViewController`: computed sizes, no scrolling, reload on appear and on state change, long-press removal, empty hint; verify on iPhone in both orientations
+- [ ] 4.2 Change `TopSitesViewModel` to `[TopSite]` with `.load` and `.remove`, creating the `Site` on tap with the current JavaScript setting (design D8), and delete `DefaultTabProvider.topSites` with its use in `ViewModelFactory` (design D6); verify the updated `TopSitesVM` tests pass and cover "not loaded yet" and "loaded, no sites" as different states
+- [ ] 4.3 Update `TopSitesViewController`: computed sizes, no scrolling, reload on appear and on state change, long-press removal, hint when there are no sites (design D6); verify on iPhone in both orientations with 0, 1 and 9 sites
 - [ ] 4.4 Update `TopSitesViewV2` and `TitledImageView` the same way; verify in `.swiftUI` mode on iPhone and iPad
 - [ ] 4.5 Remove `.favorites`, decode raw value 3 as `.topSites`, and make top sites the default in all builds (design D11); verify tests cover both decoding functions and a Release build opens a new tab with the grid
 
@@ -36,7 +35,7 @@ New unit tests use Swift Testing. New app target files must be added to `catowse
 - [ ] 5.2 Add `BookmarksViewModel` with state, actions, context and transitions; verify Swift Testing coverage for loading, each edit, a full grid leading to replacement, and an error keeping the saved data on screen
 - [ ] 5.3 Build `BookmarksView`: current page section, folders, bookmarks, folder contents, swipe to delete, folder create and rename, delete confirmation; verify with previews for empty, filled and no-current-page states
 - [ ] 5.4 Build the add/edit form with the folder picker and "New Folder", and the 9-card replacement picker; verify saving is disabled for a blank title and a taken folder name shows a message
-- [ ] 5.5 Add English and Russian strings; verify neither language shows a raw key
+- [ ] 5.5 Add English and Russian strings, including the empty top sites hint; verify neither language shows a raw key
 
 ## 6. Entry points and opening
 

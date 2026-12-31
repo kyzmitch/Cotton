@@ -7,7 +7,7 @@ The top sites grid is a hardcoded list in `DefaultTabProvider`, so users cannot 
 ## What Changes
 
 - Top sites become user data: up to 9 cards in a grid that never scrolls. Users add the page they are viewing, remove a card, or, when all 9 are used, choose a card to replace.
-- The current hardcoded sites become a one-time starter set. Once removed they do not come back.
+- The hardcoded sites are removed. The grid starts empty, for new and existing users, with a short hint on how to add a site.
 - New bookmarks: an unlimited list of saved pages, optionally grouped in folders. Folders are one level deep.
 - New Bookmarks screen, opened by a book button in the iPhone toolbar and the iPad address bar. It is a sheet on iPhone and a popover on iPad. It lists bookmarks, manages folders, and saves the current page to bookmarks, to an existing or new folder, or to top sites.
 - "Favorites" and "Top sites" become one thing. The duplicate "Favorites" new-tab option is removed, saved "Favorites" values are read as top sites, and top sites become the default new-tab content in every build.
@@ -17,7 +17,7 @@ Out of scope: nested folders, manual reordering, search, import/export, sync, op
 ## Capabilities
 
 ### New Capabilities
-- `top-sites`: The user-editable, fixed-size grid of favorite sites shown as tab content, including its capacity, replacement, removal, starter set and layout.
+- `top-sites`: The user-editable, fixed-size grid of favorite sites shown as tab content, including its capacity, replacement, removal, empty state and layout.
 - `bookmarks`: Saving web pages without a limit, organizing them in folders, and browsing, editing and opening them on iPhone and iPad.
 
 ### Modified Capabilities
