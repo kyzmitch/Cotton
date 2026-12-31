@@ -3,7 +3,7 @@ name: Cotton-iOS
 on:
   pull_request:
     branches: [ "develop" ]
-    types: [opened, reopened]
+    types: [opened, reopened, synchronize]
     paths:
       - "catowseriOS/.swiftlint.yml"
       - "catowseriOS/**/*.swift"
@@ -29,11 +29,11 @@ jobs:
       - name: Copy editorconfig
         run: cp cotton-base/.editorconfig .editorconfig
       - name: ktlint
-        uses: ScaCap/action-ktlint@master
+        uses: ScaCap/action-ktlint@dda1600e3cb797439e775eb67ad204354bc88c94
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          args: --editorconfig=cotton-base/.editorconfig --disabled_rules=indent,final-newline,trailing-comma,trailing-comma-on-call-site,trailing-comma-on-declaration-site,colon-spacing --verbose --no-wildcard-imports
-          patterns: cotton-base/**/*.kt
+          ktlint_version: 0.48.2
+          file_glob: cotton-base/**/*.kt
           reporter: github-check
   ios-unit-tests:
     needs: [lint-ios, lint-kotlin-cotton-base]
