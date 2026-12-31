@@ -45,6 +45,8 @@ extension WKWebView: @retroactive JavaScriptEvaluateble {
 final class WebViewController<C: Navigating>: BaseViewController, WKUIDelegate, WKNavigationDelegate where C.R == WebContentRoute {
     /// A view model, optional because it is tricky to inject it in constructor in init because of async dependencies
     let viewModel: any WebViewModel
+    /// Captured at setup, not looked up from the currently selected tab in a callback.
+    var representedTabID: UUID?
     /// A coordinator reference
     private weak var coordinator: C?
     /// State of observers
@@ -95,6 +97,7 @@ final class WebViewController<C: Navigating>: BaseViewController, WKUIDelegate, 
     ) {
         self.coordinator = coordinator
         self.viewModel = viewModel
+        self.representedTabID = viewModel.representedTabID
         self.mode = mode
         super.init(nibName: nil, bundle: nil)
     }
@@ -140,7 +143,10 @@ final class WebViewController<C: Navigating>: BaseViewController, WKUIDelegate, 
         // it means that it was replaced with some different content
         // maybe top sites, so, we have to reset navigation controls
         // and it can be done by sending `nil` interface
-        viewModel.siteNavigation?.webViewDidReplace(nil)
+        if representedTabID == viewModel.representedTabID {
+            viewModel.siteNavigation?.showLoadingProgress(false)
+            viewModel.siteNavigation?.webViewDidReplace(nil)
+        }
         authHandlers.removeAll()
         unsubscribe()
     }
@@ -155,22 +161,25 @@ final class WebViewController<C: Navigating>: BaseViewController, WKUIDelegate, 
     }
 
     private func onDomainStateChange(_ state: WebViewModelState<WebViewStateContextProxy>) {
+        guard representedTabID == viewModel.representedTabID else { return }
         switch state {
         case .updatingWebView(_, let urlInfo):
             recreateWebView(false)
             reattachWebViewObservers()
-            Task { [weak self] in
-                guard let self else { return }
+            Task { [weak self, weak webView] in
+                guard let self, let webView else { return }
                 let useIP = await viewModel.isDohEnabled
-                webView?.load(urlInfo.urlRequest(useIP))
+                guard self.isCurrentWebView(webView) else { return }
+                webView.load(urlInfo.urlRequest(useIP))
             }
         case .updatingJS(_, _, let urlInfo):
             recreateWebView(true)
             reattachWebViewObservers()
-            Task { [weak self] in
-                guard let self else { return }
+            Task { [weak self, weak webView] in
+                guard let self, let webView else { return }
                 let useIP = await viewModel.isDohEnabled
-                webView?.load(urlInfo.urlRequest(useIP))
+                guard self.isCurrentWebView(webView) else { return }
+                webView.load(urlInfo.urlRequest(useIP))
             }
         default:
             break
@@ -195,6 +204,7 @@ final class WebViewController<C: Navigating>: BaseViewController, WKUIDelegate, 
         _ webView: WKWebView,
         decidePolicyFor navigationAction: WKNavigationAction
     ) async -> WKNavigationActionPolicy {
+        guard isCurrentWebView(webView) else { return .cancel }
         if let domain = viewModel.nativeAppDomainNameString {
             viewModel.siteNavigation?.siteDidOpen(appName: domain)
             // no need to interrupt
@@ -211,6 +221,10 @@ final class WebViewController<C: Navigating>: BaseViewController, WKUIDelegate, 
         decidePolicyFor navigationAction: WKNavigationAction,
         decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
     ) {
+        guard isCurrentWebView(webView) else {
+            decisionHandler(.cancel)
+            return
+        }
         if let domain = viewModel.nativeAppDomainNameString {
             viewModel.siteNavigation?.siteDidOpen(appName: domain)
             // no need to interrupt
@@ -229,6 +243,7 @@ final class WebViewController<C: Navigating>: BaseViewController, WKUIDelegate, 
         _ webView: WKWebView,
         didCommit navigation: WKNavigation!
     ) {
+        guard isCurrentWebView(webView) else { return }
         viewModel.siteNavigation?.showLoadingProgress(true)
     }
 
@@ -236,6 +251,7 @@ final class WebViewController<C: Navigating>: BaseViewController, WKUIDelegate, 
         _ webView: WKWebView,
         didFinish navigation: WKNavigation!
     ) {
+        guard isCurrentWebView(webView), let tabID = representedTabID else { return }
         viewModel.siteNavigation?.showLoadingProgress(false)
 
         defer {
@@ -244,13 +260,15 @@ final class WebViewController<C: Navigating>: BaseViewController, WKUIDelegate, 
             let h = webView.bounds.size.height
             snapshotConfig.rect = CGRect(x: 0, y: 0, width: w, height: h)
             snapshotConfig.snapshotWidth = 256
-            webView.takeSnapshot(with: snapshotConfig) { [weak self] (image, error) in
+            webView.takeSnapshot(with: snapshotConfig) { [weak self, weak webView] (image, error) in
                 switch (image, error) {
                 case (_, let err?):
                     CottonLogger.webView.error("failed to take a screenshot \(err)")
                 case (let img?, _):
                     Task {
-                        await self?.viewModel.updateTabPreview(img.pngData())
+                        guard let self, let webView, self.isCurrentWebView(webView),
+                              self.representedTabID == tabID else { return }
+                        await self.viewModel.updateTabPreview(img.pngData(), expectedSiteTabID: tabID)
                     }
                 default:
                     CottonLogger.webView.error("failed to take a screenshot")
@@ -264,7 +282,7 @@ final class WebViewController<C: Navigating>: BaseViewController, WKUIDelegate, 
         }
 
         viewModel.sendAction(
-            .finishLoading(newURL, webView, viewModel.settings.isJSEnabled)
+            .finishLoading(newURL, webView, viewModel.settings.isJSEnabled, expectedSiteTabID: tabID)
         ) { result in
             if case .failure(let error) = result {
                 CottonLogger.webView.error("\(#function) - failed to finish loading: \(error.localizedDescription)")
@@ -277,6 +295,7 @@ final class WebViewController<C: Navigating>: BaseViewController, WKUIDelegate, 
         didFail navigation: WKNavigation!,
         withError error: Error
     ) {
+        guard isCurrentWebView(webView) else { return }
         CottonLogger.webView.error("Error occured during a committed main frame: \(error.localizedDescription)")
         viewModel.siteNavigation?.showLoadingProgress(false)
     }
@@ -293,11 +312,11 @@ final class WebViewController<C: Navigating>: BaseViewController, WKUIDelegate, 
             completionHandler
         )
         authHandlers.insert(handler)
-        handler.solve { [weak self, weak handler] stopLoadingProgress in
+        handler.solve { [weak self, weak handler, weak webView] stopLoadingProgress in
             guard let self else {
                 return
             }
-            if stopLoadingProgress != nil {
+            if stopLoadingProgress != nil, let webView, isCurrentWebView(webView) {
                 viewModel.siteNavigation?.showLoadingProgress(false)
             }
             guard let handler else {
@@ -312,6 +331,7 @@ final class WebViewController<C: Navigating>: BaseViewController, WKUIDelegate, 
         didFailProvisionalNavigation navigation: WKNavigation!,
         withError error: Error
     ) {
+        guard isCurrentWebView(webView) else { return }
         CottonLogger.webView.error("Error occured while starting to load data: \(error.localizedDescription)")
         viewModel.siteNavigation?.showLoadingProgress(false)
         let handler = WebViewLoadingErrorHandler(error, webView)
@@ -322,6 +342,10 @@ final class WebViewController<C: Navigating>: BaseViewController, WKUIDelegate, 
 // MARK: - private functions
 
 private extension WebViewController {
+    func isCurrentWebView(_ candidate: WKWebView) -> Bool {
+        candidate === webView && representedTabID == viewModel.representedTabID
+    }
+
     func unsubscribe() {
         dohCancellable?.cancel()
         dohDisposable?.dispose()
@@ -400,38 +424,39 @@ private extension WebViewController {
         loadingProgressObservation?.invalidate()
         loadingProgressObservation = webView?.observe(
             \.estimatedProgress,
-            options: [.new]) { [weak self] (_, change) in
+            options: [.new]) { [weak self] (observedWebView, change) in
             guard let self, let value = change.newValue else {
                 return
             }
-            Task {
-                await viewModel
-                    .siteNavigation?
-                    .loadingProgressDidChange(Float(value))
+            Task { @MainActor in
+                guard self.isCurrentWebView(observedWebView) else { return }
+                self.viewModel.siteNavigation?.loadingProgressDidChange(Float(value))
             }
         }
     }
 
     func addWebViewCanGoBackObserver() {
         canGoBackObservation?.invalidate()
-        canGoBackObservation = webView?.observe(\.canGoBack, options: [.new]) { [weak self] (_, change) in
+        canGoBackObservation = webView?.observe(\.canGoBack, options: [.new]) { [weak self] (observedWebView, change) in
             guard let self, let value = change.newValue else {
                 return
             }
-            Task {
-                await viewModel.siteNavigation?.backNavigationDidUpdate(to: value)
+            Task { @MainActor in
+                guard self.isCurrentWebView(observedWebView) else { return }
+                self.viewModel.siteNavigation?.backNavigationDidUpdate(to: value)
             }
         }
     }
 
     func addWebViewCanGoForwardObserver() {
         canGoForwardObservation?.invalidate()
-        canGoForwardObservation = webView?.observe(\.canGoForward, options: [.new]) { [weak self] (_, change) in
+        canGoForwardObservation = webView?.observe(\.canGoForward, options: [.new]) { [weak self] (observedWebView, change) in
             guard let self, let value = change.newValue else {
                 return
             }
-            Task {
-                await viewModel.siteNavigation?.forwardNavigationDidUpdate(to: value)
+            Task { @MainActor in
+                guard self.isCurrentWebView(observedWebView) else { return }
+                self.viewModel.siteNavigation?.forwardNavigationDidUpdate(to: value)
             }
         }
     }
@@ -457,6 +482,7 @@ extension WebViewController {
       // https://developer.apple.com/forums/thread/126890
       // but for re-usable web view there is no other way
       // of resetting the old navigation history
+      webView?.navigationDelegate = nil
       webView?.removeFromSuperview()
       let newWebView = createWebView(with: viewModel.configuration)
       view.addSubview(newWebView)

@@ -56,6 +56,7 @@ final class AppCoordinator: Coordinator, ContentCoordinatorsInterface, PluginsPr
     /// Not initialized, will be initialized after `TabsListManager`
     /// during tab opening. Used only during tab opening for optimization
     private var previousTabContent: CoreBrowser.Tab.ContentType?
+    private var selectedTabID: UUID?
     /// Not a constant because can't be initialized in init
     private var jsPluginsBuilder: (any JSPluginsSource)?
 
@@ -551,14 +552,17 @@ private extension AppCoordinator {
             /// It is fine to do async coordinator start in this specific case
             /// first because it requires new Site every time
             /// second, layout is done in scope of start, so, coordinator won't be nil during layout request
+            let tabID = selectedTabID
+            webContentCoordinator = coordinator
             Task {
                 /// Need to do init of view model from outside, because `start` needs to be synhronious to be able to get non nil `startedVC`
                 let viewModel = await ViewModelFactory.shared.getWebViewModel(site, context, coordinator)
+                guard webContentCoordinator === coordinator, selectedTabID == tabID else { return }
+                viewModel.representedTabID = tabID
                 coordinator.viewModel = viewModel
                 coordinator.start()
                 // Set new interface after starting, it is new for every site/webView
                 siteNavigator = coordinator.startedVC as? WebViewNavigatable
-                webContentCoordinator = coordinator
             }
         case .swiftUIWrapper, .swiftUI:
             break
@@ -671,6 +675,7 @@ private extension AppCoordinator {
             blankContentCoordinator?.stop()
         }
 
+        showLoadingProgress(false)
         switch tabContent {
         case .site(let site):
             // need to display progress view before load start
@@ -717,10 +722,12 @@ extension AppCoordinator: TabsObserver {
         _ content: CoreBrowser.Tab.ContentType,
         _ identifier: UUID
     ) async {
+        selectedTabID = identifier
         open(tabContent: content)
     }
 
     func tabDidReplace(_ tab: CoreBrowser.Tab, at index: Int) async {
+        guard tab.id == selectedTabID else { return }
         switch previousTabContent {
         case .site:
             break

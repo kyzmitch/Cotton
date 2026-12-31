@@ -16,7 +16,7 @@ import CottonLogs
 /// because we have to reuse existing web view for all the tabs
 @MainActor
 protocol WebViewReusable: AnyObject {
-    func resetTo(_ site: Site)
+    func resetTo(_ site: Site, tabID: UUID)
 }
 
 /// web view specific to SwiftUI
@@ -50,6 +50,8 @@ struct WebView<W: WebViewModel>: View {
 /// SwiftUI wrapper around UIKit web view view controller
 private struct WebViewLegacyView: CatowserUIVCRepresentable {
     typealias UIViewControllerType = UIViewController
+
+    @EnvironmentObject private var browserContentVM: BrowserContentViewModel
 
     private let viewModel: any WebViewModel
     /// Initial site with an url to load the web view
@@ -86,6 +88,8 @@ private struct WebViewLegacyView: CatowserUIVCRepresentable {
      We have to re-create web view inside view controller.
      */
     func makeUIViewController(context: Context) -> UIViewControllerType {
+        viewModel.siteNavigation?.showLoadingProgress(false)
+        viewModel.representedTabID = browserContentVM.selectedTabID
         let manager = UIServiceRegistry.shared().reuseManager
         let vc = try? manager.controllerFor(site, dummyArgument, viewModel, .swiftUIWrapper)
         // Bypasses `WebViewReusable.resetTo` isResetable guard for first embed.
@@ -108,9 +112,9 @@ private struct WebViewLegacyView: CatowserUIVCRepresentable {
         }
         // View update is getting called sometimes when it is not expected
         // so, that, using a boolean state variable to avoid unnecessary updates
-        guard webViewNeedsUpdate else {
+        guard webViewNeedsUpdate, let tabID = browserContentVM.selectedTabID else {
             return
         }
-        reusableWebView.resetTo(site)
+        reusableWebView.resetTo(site, tabID: tabID)
     }
 }

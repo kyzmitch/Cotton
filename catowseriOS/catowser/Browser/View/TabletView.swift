@@ -130,7 +130,7 @@ struct TabletView<
             )
             .frame(height: .toolbarViewHeight)
             // this should be the same with the value in `SearchBarBaseViewController`
-            if toolbarVM.state.showProgress {
+            if !contentType.isStatic && toolbarVM.state.showProgress {
                 ProgressView(value: toolbarVM.state.loadingProgress)
             }
             if showSearchSuggestions {
@@ -207,7 +207,7 @@ struct TabletView<
             )
             .frame(height: .toolbarViewHeight)
             .environmentObject(toolbarVM)
-            if toolbarVM.state.showProgress {
+            if !contentType.isStatic && toolbarVM.state.showProgress {
                 ProgressView(value: toolbarVM.state.loadingProgress)
             }
             if showSearchSuggestions {

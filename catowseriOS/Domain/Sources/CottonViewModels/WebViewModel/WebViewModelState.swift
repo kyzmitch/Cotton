@@ -217,7 +217,7 @@ public enum WebViewModelState<C: WebViewStateContext>: ViewModelState {
 
     public var isResetable: Bool {
         switch self {
-        case .viewing:
+        case .viewing, .updatingWebView:
             return true
         case .waitingForNavigation:
             // Workaround for now to fix tab changes

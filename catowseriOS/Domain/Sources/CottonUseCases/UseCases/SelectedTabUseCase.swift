@@ -20,6 +20,8 @@ public protocol SelectedTabUseCase: CoreUseCase, AutoMockable, Sendable {
     /// - Parameter input: The preview image data, or nil to clear it.
     /// - Returns: Void
     func execute(input: Data?) async throws -> Void
+    /// A delayed snapshot may only update the site tab that initiated it.
+    func execute(input: Data?, expectedSiteTabID: UUID) async throws
 }
 
 public final class SelectedTabUseCaseImpl: SelectedTabUseCase {
@@ -30,7 +32,17 @@ public final class SelectedTabUseCaseImpl: SelectedTabUseCase {
     }
 
     public func execute(input: Data?) async throws {
-        let serviceData = await tabsDataService.sendCommand(.updateSelectedTabPreview(input), nil)
+        try await updatePreview(input, expectedSiteTabID: nil)
+    }
+
+    public func execute(input: Data?, expectedSiteTabID: UUID) async throws {
+        try await updatePreview(input, expectedSiteTabID: expectedSiteTabID)
+    }
+
+    private func updatePreview(_ input: Data?, expectedSiteTabID: UUID?) async throws {
+        let serviceData = await tabsDataService.sendCommand(
+            .updateSelectedTabPreview(input, expectedSiteTabID: expectedSiteTabID), nil
+        )
         guard case let .finished(result) = serviceData.tabPreviewUpdated else {
             throw AppError.commandNotFinishedYet
         }

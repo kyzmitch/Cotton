@@ -79,7 +79,7 @@ class WebViewVMFixture: XCTestCase {
     }
 
     func makeViewModel(site: Site? = nil) -> WebViewModelImpl {
-        WebViewModelImpl(
+        let viewModel = WebViewModelImpl(
             webViewContext,
             resolveDnsUseCaseMock,
             selectedTabUseCaseMock,
@@ -87,5 +87,7 @@ class WebViewVMFixture: XCTestCase {
             nil,
             site ?? exampleSite
         )
+        viewModel.representedTabID = UUID()
+        return viewModel
     }
 }

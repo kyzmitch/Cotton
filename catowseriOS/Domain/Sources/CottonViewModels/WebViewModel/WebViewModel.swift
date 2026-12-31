@@ -36,7 +36,7 @@ where State == WebViewModelState<WebViewStateContextProxy>,
     func decidePolicy(
         _ navigationAction: NavigationActionable
     ) async -> WKNavigationActionPolicy
-    func updateTabPreview(_ screenshot: Data?) async
+    func updateTabPreview(_ screenshot: Data?, expectedSiteTabID: UUID) async
 
     // MARK: - public properties
 
@@ -59,4 +59,6 @@ where State == WebViewModelState<WebViewStateContextProxy>,
 
     /// Site navigation delegate property should allow to set it later, e.g. in case of SwiftUI mode (e.g. with ToolbarViewModel)
     var siteNavigation: SiteExternalNavigationDelegate? { get set }
+    /// Identity of the tab represented by the current web view.
+    var representedTabID: UUID? { get set }
 }

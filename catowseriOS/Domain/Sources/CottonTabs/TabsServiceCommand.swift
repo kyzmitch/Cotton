@@ -23,7 +23,8 @@ public enum TabsServiceCommand: GenericDataServiceCommand, Sendable {
     case selectTab(Tab)
     /// Persists the given tab in place of the stored tab with the same id
     case updateTab(Tab)
-    case updateSelectedTabPreview(Data?)
+    case replaceContent(Tab.ContentType, expectedSiteTabID: Tab.ID? = nil)
+    case updateSelectedTabPreview(Data?, expectedSiteTabID: Tab.ID? = nil)
 
     /// All enum cases
     public static let allCases: [TabsServiceCommand] = [
@@ -36,6 +37,7 @@ public enum TabsServiceCommand: GenericDataServiceCommand, Sendable {
         .closeAll,
         .selectTab(.blank),
         .updateTab(.blank),
+        .replaceContent(.blank),
         .updateSelectedTabPreview(nil)
     ]
 }

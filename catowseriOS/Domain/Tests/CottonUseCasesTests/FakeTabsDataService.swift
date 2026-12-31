@@ -60,6 +60,20 @@ actor FakeTabsDataService: TabsDataServiceProtocol {
             serviceData.allTabsClosed = .finished(output: .success(()))
         case .updateTab(let tab):
             update(tab)
+        case .replaceContent(let content, let expectedSiteTabID):
+            guard let index = tabs.firstIndex(where: { $0.id == selectedTabId }) else {
+                serviceData.tabContentReplaced = .finished(output: .failure(.selectedNotFound))
+                break
+            }
+            if let expectedSiteTabID,
+               expectedSiteTabID != selectedTabId || tabs[index].contentType.isStatic {
+                serviceData.tabContentReplaced = .finished(output: .success(()))
+                break
+            }
+            var tab = tabs[index]
+            tab.contentType = content
+            tab.previewData = nil
+            update(tab)
         case .closeTabWithId, .updateSelectedTabPreview:
             break
         }

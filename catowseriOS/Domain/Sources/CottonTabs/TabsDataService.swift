@@ -139,8 +139,10 @@ actor TabsDataService: TabsDataServiceProtocol {
             return await handleSelectTabCommand(value)
         case .updateTab(let value):
             return await handleUpdateTabCommand(value)
-        case .updateSelectedTabPreview(let value):
-            return await handleUpdateSelectedTabPreviewCommand(value)
+        case .replaceContent(let value, let expectedSiteTabID):
+            return await handleReplaceTabContentCommand(value, expectedSiteTabID)
+        case .updateSelectedTabPreview(let value, let expectedSiteTabID):
+            return await handleUpdateSelectedTabPreviewCommand(value, expectedSiteTabID)
         }
     }
 }
@@ -431,13 +433,82 @@ private extension TabsDataService {
         }
     }
 
-    func handleUpdateSelectedTabPreviewCommand(_ image: Data?) async -> TabsServiceData {
+    func handleReplaceTabContentCommand(
+        _ tabContent: CoreBrowser.Tab.ContentType,
+        _ expectedSiteTabID: Tab.ID?
+    ) async -> TabsServiceData {
         await waitThenRunMutation {
-            await self.performUpdateSelectedTabPreview(image)
+            await self.performReplaceTabContent(tabContent, expectedSiteTabID)
         }
     }
 
-    func performUpdateSelectedTabPreview(_ image: Data?) async -> TabsServiceData {
+    func performReplaceTabContent(
+        _ tabContent: CoreBrowser.Tab.ContentType,
+        _ expectedSiteTabID: Tab.ID?
+    ) async -> TabsServiceData {
+        let selectedTabIdentifier = await resolvedSelectedTabId()
+        var tabs: [CoreBrowser.Tab]
+        do {
+            tabs = try await resolvedAllTabs()
+        } catch let error as TabsListError {
+            serviceData.tabContentReplaced = .finished(output: .failure(error))
+            return serviceData
+        } catch {
+            serviceData.tabContentReplaced = .finished(output: .failure(.noAnyTabs))
+            return serviceData
+        }
+        guard let tabTuple = tabs.element(by: selectedTabIdentifier) else {
+            serviceData.tabContentReplaced = .finished(output: .failure(.selectedNotFound))
+            return serviceData
+        }
+        let void: Void = ()
+        if let expectedSiteTabID,
+           expectedSiteTabID != selectedTabIdentifier || tabTuple.tab.contentType.isStatic {
+            serviceData.tabContentReplaced = .finished(output: .success(void))
+            return serviceData
+        }
+        guard tabTuple.tab.contentType != tabContent else {
+            serviceData.tabContentReplaced = .finished(output: .success(void))
+            return serviceData
+        }
+        var newTab = tabTuple.tab
+        let tabIndex = tabTuple.index
+        newTab.contentType = tabContent
+        newTab.previewData = nil
+        do {
+            _ = try tabsRepository.update(tab: newTab)
+            tabs[tabIndex] = newTab
+            serviceData.allTabs = .finished(output: .success(tabs))
+            if observingType.isSystemObservation {
+                await notifyAboutReplacedTab(at: tabIndex, newTab: newTab)
+            } else {
+                removeWeakObserversIfNeeded()
+                for observer in tabObservers {
+                    await observer.tabDidReplace(newTab, at: tabIndex)
+                }
+            }
+            serviceData.tabContentReplaced = .finished(output: .success(void))
+            return serviceData
+        } catch {
+            CottonLogger.tabs.error("Failed to update tab content to storage \(error)")
+            serviceData.tabContentReplaced = .finished(output: .failure(.repositoryFailure(error as NSError)))
+            return serviceData
+        }
+    }
+
+    func handleUpdateSelectedTabPreviewCommand(
+        _ image: Data?,
+        _ expectedSiteTabID: Tab.ID?
+    ) async -> TabsServiceData {
+        await waitThenRunMutation {
+            await self.performUpdateSelectedTabPreview(image, expectedSiteTabID)
+        }
+    }
+
+    func performUpdateSelectedTabPreview(
+        _ image: Data?,
+        _ expectedSiteTabID: Tab.ID?
+    ) async -> TabsServiceData {
         let selectedTabIdentifier = await resolvedSelectedTabId()
         let defaultValue = positioning.defaultSelectedTabId
         guard selectedTabIdentifier != defaultValue else {
@@ -456,6 +527,11 @@ private extension TabsDataService {
         }
         guard let tabTuple = tabs.element(by: selectedTabIdentifier) else {
             serviceData.tabPreviewUpdated = .finished(output: .failure(.selectedNotFound))
+            return serviceData
+        }
+        if let expectedSiteTabID,
+           expectedSiteTabID != selectedTabIdentifier || tabTuple.tab.contentType.isStatic {
+            serviceData.tabPreviewUpdated = .finished(output: .success(()))
             return serviceData
         }
         var tab = tabTuple.tab

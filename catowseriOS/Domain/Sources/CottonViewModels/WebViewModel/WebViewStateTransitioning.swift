@@ -96,10 +96,10 @@ public struct WebViewStateTransitioning<C: WebViewStateContext>: StateTransition
               .loadWebView):
             nextState = .updatingWebView(settings, urlData)
         case (.updatingWebView(let settings, let urlData),
-              .finishLoading(let finalURL, let pluginsSubject, let jsEnabled)):
+              .finishLoading(let finalURL, let pluginsSubject, let jsEnabled, _)):
             nextState = .finishingLoading(settings, finalURL, pluginsSubject, jsEnabled, urlData)
         case (.waitingForNavigation(let settings, let urlInfo),
-              .finishLoading(let finalURL, let pluginsSubject, let jsEnabled)):
+              .finishLoading(let finalURL, let pluginsSubject, let jsEnabled, _)):
             nextState = .finishingLoading(settings, finalURL, pluginsSubject, jsEnabled, urlInfo)
         case (.finishingLoading(let settings, _, _, _, _),
               .startView(let updatedURLInfo)):
@@ -131,7 +131,8 @@ public struct WebViewStateTransitioning<C: WebViewStateContext>: StateTransition
         case (.pendingLoad, .openSite(let site)),
              (.initialized, .openSite(let site)),
              (.viewing, .openSite(let site)),
-             (.waitingForNavigation, .openSite(let site)):
+             (.waitingForNavigation, .openSite(let site)),
+             (.updatingWebView, .openSite(let site)):
             nextState = .pendingPlugins(site.urlInfo, site.settings)
         case (.waitingForNavigation(let settings, let uRLInfo),
               .reload):
