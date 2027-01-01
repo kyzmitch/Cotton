@@ -137,8 +137,8 @@ actor TabsDataService: TabsDataServiceProtocol {
             return await handleCloseAllCommand()
         case .selectTab(let value):
             return await handleSelectTabCommand(value)
-        case .replaceContent(let value):
-            return await handleReplaceTabContentCommand(value)
+        case .updateTab(let value):
+            return await handleUpdateTabCommand(value)
         case .updateSelectedTabPreview(let value):
             return await handleUpdateSelectedTabPreviewCommand(value)
         }
@@ -319,7 +319,6 @@ private extension TabsDataService {
     }
 
     func performCloseAll() async -> TabsServiceData {
-        let contentState = await positioning.contentState
         let tabsCopy: [CoreBrowser.Tab]
         do {
             tabsCopy = try await resolvedAllTabs()
@@ -339,24 +338,22 @@ private extension TabsDataService {
             //
             // need to create a local copy to unlink data from the actor
             _ = try await tabsRepository.remove(tabs: tabsCopy)
-            // removing all the tabs
-            serviceData.allTabs = .finished(output: .success([]))
-            serviceData.tabsCount = .finished(output: .success(0))
-            if observingType.isSystemObservation {
-                await notifyAboutClearedTabs()
-            } else {
-                tabsCountInput.yield(0)
-            }
-            let tab: CoreBrowser.Tab = .init(contentType: contentState)
-            _ = try await tabsRepository.add(tab, select: true)
-            serviceData.allTabs = .finished(output: .success([tab]))
         } catch {
-            // tab view should be removed immediately on view level anyway
-            CottonLogger.tabs.error("Failure to remove tab and reset to one tab: \(error)")
+            CottonLogger.tabs.error("Failure to remove all tabs: \(error)")
+            serviceData.allTabsClosed = .finished(
+                output: .failure(.repositoryFailure(error as NSError))
+            )
+            return serviceData
+        }
+        serviceData.allTabs = .finished(output: .success([]))
+        serviceData.tabsCount = .finished(output: .success(0))
+        if observingType.isSystemObservation {
+            await notifyAboutClearedTabs()
+        } else {
+            tabsCountInput.yield(0)
         }
         let void: Void = ()
         serviceData.allTabsClosed = .finished(output: .success(void))
-        serviceData.tabsCount = .finished(output: .success(1))
         return serviceData
     }
 
@@ -390,18 +387,13 @@ private extension TabsDataService {
         return serviceData
     }
 
-    func handleReplaceTabContentCommand(
-        _ tabContent: CoreBrowser.Tab.ContentType
-    ) async -> TabsServiceData {
+    func handleUpdateTabCommand(_ tab: CoreBrowser.Tab) async -> TabsServiceData {
         await waitThenRunMutation {
-            await self.performReplaceTabContent(tabContent)
+            await self.performUpdateTab(tab)
         }
     }
 
-    func performReplaceTabContent(
-        _ tabContent: CoreBrowser.Tab.ContentType
-    ) async -> TabsServiceData {
-        let selectedTabIdentifier = await resolvedSelectedTabId()
+    func performUpdateTab(_ newTab: CoreBrowser.Tab) async -> TabsServiceData {
         var tabs: [CoreBrowser.Tab]
         do {
             tabs = try await resolvedAllTabs()
@@ -412,20 +404,11 @@ private extension TabsDataService {
             serviceData.tabContentReplaced = .finished(output: .failure(.noAnyTabs))
             return serviceData
         }
-        guard let tabTuple = tabs.element(by: selectedTabIdentifier) else {
+        guard let tabIndex = tabs.element(by: newTab.id)?.index else {
             serviceData.tabContentReplaced = .finished(output: .failure(.selectedNotFound))
             return serviceData
         }
         let void: Void = ()
-        guard tabTuple.tab.contentType != tabContent else {
-            serviceData.tabContentReplaced = .finished(output: .success(void))
-            return serviceData
-        }
-        var newTab = tabTuple.tab
-        let tabIndex = tabTuple.index
-        newTab.contentType = tabContent
-        newTab.previewData = nil
-
         do {
             _ = try tabsRepository.update(tab: newTab)
             tabs[tabIndex] = newTab

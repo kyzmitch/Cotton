@@ -27,10 +27,17 @@ public final class ReplaceSelectedTabUseCaseImpl: ReplaceSelectedTabUseCase {
     }
 
     public func execute(input tabContent: CoreBrowser.Tab.ContentType) async throws {
-        let serviceData = await tabsDataService.sendCommand(
-            .replaceContent(tabContent),
-            nil
-        )
+        let tabs = try await tabsDataService.readAllTabs()
+        let selectedTabId = try await tabsDataService.readSelectedTabId()
+        guard var tab = tabs.first(where: { $0.id == selectedTabId }) else {
+            throw AppError.tabsServiceError(.selectedNotFound)
+        }
+        guard tab.contentType != tabContent else {
+            return
+        }
+        tab.contentType = tabContent
+        tab.previewData = nil
+        let serviceData = await tabsDataService.sendCommand(.updateTab(tab), nil)
         guard case let .finished(result) = serviceData.tabContentReplaced else {
             throw AppError.commandNotFinishedYet
         }

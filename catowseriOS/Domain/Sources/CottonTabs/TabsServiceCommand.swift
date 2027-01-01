@@ -21,7 +21,8 @@ public enum TabsServiceCommand: GenericDataServiceCommand, Sendable {
     case closeTabWithId(Tab.ID)
     case closeAll
     case selectTab(Tab)
-    case replaceContent(Tab.ContentType)
+    /// Persists the given tab in place of the stored tab with the same id
+    case updateTab(Tab)
     case updateSelectedTabPreview(Data?)
 
     /// All enum cases
@@ -34,7 +35,7 @@ public enum TabsServiceCommand: GenericDataServiceCommand, Sendable {
         .closeTabWithId(.init()),
         .closeAll,
         .selectTab(.blank),
-        .replaceContent(.blank),
+        .updateTab(.blank),
         .updateSelectedTabPreview(nil)
     ]
 }

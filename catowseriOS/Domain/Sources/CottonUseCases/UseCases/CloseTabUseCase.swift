@@ -42,8 +42,8 @@ public final class CloseTabUseCaseImpl: CloseTabUseCase {
     }
 
     public func execute(input tab: CoreBrowser.Tab) async throws -> Tab.ID? {
-        let tabsBefore = try await readAllTabs()
-        let selectedIdBefore = try await readSelectedTabId()
+        let tabsBefore = try await tabsDataService.readAllTabs()
+        let selectedIdBefore = try await tabsDataService.readSelectedTabId()
         guard let closedTabIndex = tabsBefore.firstIndex(where: { $0.id == tab.id }) else {
             throw TabsListError.closingNonExistingTab
         }
@@ -73,7 +73,7 @@ public final class CloseTabUseCaseImpl: CloseTabUseCase {
             context: context,
             removedIndex: closedTabIndex
         )
-        let tabsAfter = try await readAllTabs()
+        let tabsAfter = try await tabsDataService.readAllTabs()
 
         if let strategyIndex {
             guard strategyIndex >= 0, strategyIndex < tabsAfter.count else {
@@ -104,21 +104,5 @@ public final class CloseTabUseCaseImpl: CloseTabUseCase {
         let newTab = CoreBrowser.Tab(contentType: contentState)
         try await addTabUseCase.execute(input: newTab)
         return newTab.id
-    }
-
-    private func readAllTabs() async throws -> [CoreBrowser.Tab] {
-        let serviceData = await tabsDataService.sendCommand(.getAllTabs, nil)
-        guard case let .finished(result) = serviceData.allTabs else {
-            throw AppError.commandNotFinishedYet
-        }
-        return try result.get()
-    }
-
-    private func readSelectedTabId() async throws -> Tab.ID {
-        let serviceData = await tabsDataService.sendCommand(.getSelectedTabId, nil)
-        guard case let .finished(result) = serviceData.selectedTabId else {
-            throw AppError.commandNotFinishedYet
-        }
-        return try result.get()
     }
 }

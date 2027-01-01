@@ -12,6 +12,7 @@ actor FakeTabsDataService: TabsDataServiceProtocol {
     var serviceData: TabsServiceData
     private var tabs: [CoreBrowser.Tab]
     private var selectedTabId: CoreBrowser.Tab.ID
+    private(set) var updatedTabs: [CoreBrowser.Tab] = []
 
     init(tabs: [CoreBrowser.Tab], selectedTabId: CoreBrowser.Tab.ID) {
         self.tabs = tabs
@@ -52,10 +53,28 @@ actor FakeTabsDataService: TabsDataServiceProtocol {
             selectedTabId = tab.id
             serviceData.selectedTabId = .finished(output: .success(selectedTabId))
             serviceData.tabSelected = .finished(output: .success(()))
-        case .closeTabWithId, .closeAll, .replaceContent, .updateSelectedTabPreview:
+        case .closeAll:
+            tabs.removeAll()
+            serviceData.allTabs = .finished(output: .success(tabs))
+            serviceData.tabsCount = .finished(output: .success(0))
+            serviceData.allTabsClosed = .finished(output: .success(()))
+        case .updateTab(let tab):
+            update(tab)
+        case .closeTabWithId, .updateSelectedTabPreview:
             break
         }
         return serviceData
+    }
+
+    private func update(_ tab: CoreBrowser.Tab) {
+        guard let index = tabs.firstIndex(where: { $0.id == tab.id }) else {
+            serviceData.tabContentReplaced = .finished(output: .failure(.selectedNotFound))
+            return
+        }
+        tabs[index] = tab
+        updatedTabs.append(tab)
+        serviceData.allTabs = .finished(output: .success(tabs))
+        serviceData.tabContentReplaced = .finished(output: .success(()))
     }
 
     func attach(_ observer: TabsObserver, notify: Bool) async {}
