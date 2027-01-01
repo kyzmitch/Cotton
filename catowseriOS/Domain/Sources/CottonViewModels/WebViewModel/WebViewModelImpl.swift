@@ -75,6 +75,8 @@ import CottonLogs
 
     public weak var siteNavigation: SiteExternalNavigationDelegate?
 
+    public var representedTabID: UUID?
+
     private lazy var proxy = WebViewStateContextProxy(subject: self)
 
     /// Guards re-entrant pipeline continuations from nested `sendAction`.
@@ -119,9 +121,16 @@ import CottonLogs
     }
 
     public override func sendAction(_ action: Action) async throws {
+        let tabID: UUID?
+        if case .finishLoading(_, _, _, let expectedSiteTabID) = action {
+            guard expectedSiteTabID == nil || expectedSiteTabID == representedTabID else { return }
+            tabID = expectedSiteTabID ?? representedTabID
+        } else {
+            tabID = representedTabID
+        }
         try await super.sendAction(action)
         guard !isContinuingPipeline else { return }
-        try await runPipeline()
+        try await runPipeline(for: tabID)
     }
 
     public func decidePolicy(
@@ -179,9 +188,10 @@ import CottonLogs
         isSystemAppRedirectNeeded(url) != nil
     }
 
-    public func updateTabPreview(_ screenshot: Data?) async {
+    public func updateTabPreview(_ screenshot: Data?, expectedSiteTabID tabID: UUID) async {
+        guard tabID == representedTabID else { return }
         do {
-            try await selectTabUseCase.execute(input: screenshot)
+            try await selectTabUseCase.execute(input: screenshot, expectedSiteTabID: tabID)
         } catch {
             CottonLogger.viewModels.error("Fail to update tab preview: \(error)")
         }
@@ -193,15 +203,15 @@ import CottonLogs
 private extension WebViewModelImpl {
     /// After each user-facing transition, run side effects and follow-up actions.
     /// Uses `super.sendAction` inside the loop so intermediate states publish without re-entrancy.
-    func runPipeline() async throws {
+    func runPipeline(for tabID: UUID?) async throws {
         isContinuingPipeline = true
         defer { isContinuingPipeline = false }
-        while try await stepPipelineOnce() {}
+        while try await stepPipelineOnce(for: tabID) {}
     }
 
     /// Returns `true` when another pipeline step may be needed.
     // swiftlint:disable:next cyclomatic_complexity
-    func stepPipelineOnce() async throws -> Bool {
+    func stepPipelineOnce(for tabID: UUID?) async throws -> Bool {
         switch state {
         case .pendingLoad, .initialized, .waitingForNavigation, .viewing:
             return false
@@ -247,7 +257,9 @@ private extension WebViewModelImpl {
             let host = updatedInfo.host()
             await InMemoryDomainSearchProvider.shared.remember(host: host)
             enablePlugins(on: subject, context: host, jsEnabled: enable)
-            try await replaceTabUseCase.execute(input: .site(site))
+            if let tabID {
+                try await replaceTabUseCase.execute(input: .site(site), expectedSiteTabID: tabID)
+            }
             try await super.sendAction(.startView(updatedInfo))
             return true
         case .updatingJS(let settings, let subject, let urlInfo):
@@ -351,7 +363,8 @@ extension WebViewModelImpl: WebViewStateContext {
     }
 
     public func replaceSelectedTab(with site: Site) async throws {
-        try await replaceTabUseCase.execute(input: .site(site))
+        guard let tabID = representedTabID else { return }
+        try await replaceTabUseCase.execute(input: .site(site), expectedSiteTabID: tabID)
     }
 
     public func enablePlugins(

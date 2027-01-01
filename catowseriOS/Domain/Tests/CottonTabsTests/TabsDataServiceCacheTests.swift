@@ -4,12 +4,91 @@
 //
 
 import CoreBrowser
+import CottonBase
 import Foundation
 import GenericServiceKit
 import Testing
 @testable import CottonTabs
 
 struct TabsDataServiceCacheTests {
+    @Test(arguments: [Tab.ContentType.blank, .topSites])
+    func lateNavigationDoesNotOverwriteSelectedStaticTab(contentType: Tab.ContentType) async throws {
+        let loadingTab = Tab(contentType: .site(try makeSite(path: "loading")))
+        let staticTab = Tab(contentType: contentType)
+        let repository = FakeTabsRepository(tabs: [loadingTab, staticTab], selectedTabId: loadingTab.id)
+        let service = await TabsDataService(repository, FakeTabsStates(), nil)
+        let completedContent: Tab.ContentType = .site(try makeSite(path: "finished"))
+
+        _ = await service.sendCommand(.selectTab(staticTab), nil)
+
+        let replaced = await service.sendCommand(
+            .replaceContent(completedContent, expectedSiteTabID: loadingTab.id), nil
+        )
+        let preview = await service.sendCommand(
+            .updateSelectedTabPreview(Data([1, 2, 3]), expectedSiteTabID: loadingTab.id), nil
+        )
+        let replacedTabs = try finishedTabs(replaced.allTabs)
+        let previewTabs = try finishedTabs(preview.allTabs)
+        #expect(replacedTabs.map(\.contentType) == [loadingTab.contentType, contentType])
+        #expect(previewTabs[1].previewData == nil)
+        #expect(try finishedIdentifier(preview.selectedTabId) == staticTab.id)
+
+        // The guard must also reject the originating ID if it is now static.
+        let sameID = await service.sendCommand(
+            .replaceContent(completedContent, expectedSiteTabID: staticTab.id), nil
+        )
+        #expect(try finishedTabs(sameID.allTabs)[1].contentType == contentType)
+        let sameIDPreview = await service.sendCommand(
+            .updateSelectedTabPreview(Data([1, 2, 3]), expectedSiteTabID: staticTab.id), nil
+        )
+        #expect(try finishedTabs(sameIDPreview.allTabs)[1].previewData == nil)
+
+        // Explicit navigation from Top Sites or blank must still work.
+        let explicit = await service.sendCommand(.replaceContent(completedContent), nil)
+        #expect(try finishedTabs(explicit.allTabs)[1].contentType == completedContent)
+    }
+
+    @Test func navigationUpdatesOnlyTheMatchingSelectedSiteTab() async throws {
+        let loadingTab = Tab(contentType: .site(try makeSite(path: "loading")))
+        let otherTab = Tab(contentType: .site(try makeSite(path: "other")))
+        let repository = FakeTabsRepository(tabs: [loadingTab, otherTab], selectedTabId: loadingTab.id)
+        let service = await TabsDataService(repository, FakeTabsStates(), nil)
+        let completedContent: Tab.ContentType = .site(try makeSite(path: "finished"))
+        let screenshot = Data([1, 2, 3])
+
+        _ = await service.sendCommand(.selectTab(otherTab), nil)
+        let stale = await service.sendCommand(
+            .replaceContent(completedContent, expectedSiteTabID: loadingTab.id), nil
+        )
+        #expect(try finishedTabs(stale.allTabs)[1].contentType == otherTab.contentType)
+        let stalePreview = await service.sendCommand(
+            .updateSelectedTabPreview(screenshot, expectedSiteTabID: loadingTab.id), nil
+        )
+        #expect(try finishedTabs(stalePreview.allTabs)[1].previewData == nil)
+
+        _ = await service.sendCommand(.selectTab(loadingTab), nil)
+        let replaced = await service.sendCommand(
+            .replaceContent(completedContent, expectedSiteTabID: loadingTab.id), nil
+        )
+        #expect(try finishedTabs(replaced.allTabs)[0].contentType == completedContent)
+        let preview = await service.sendCommand(
+            .updateSelectedTabPreview(screenshot, expectedSiteTabID: loadingTab.id), nil
+        )
+        #expect(try finishedTabs(preview.allTabs)[0].previewData == screenshot)
+    }
+
+    private func makeSite(path: String) throws -> Site {
+        let domain = try DomainName(input: "www.example.com")
+        let urlInfo = URLInfo(scheme: .https, path: path, query: nil, domainName: domain, ipAddress: nil)
+        let settings = Site.Settings(
+            isPrivate: false,
+            blockPopups: true,
+            isJSEnabled: false,
+            canLoadPlugins: false
+        )
+        return Site.create(urlInfo: urlInfo, settings: settings)
+    }
+
     @Test func initialAllTabsLoadIsSingleFlightAndNotifiesObservers() async throws {
         let existing = CoreBrowser.Tab(contentType: .blank)
         let repository = FakeTabsRepository(tabs: [existing], selectedTabId: existing.id)

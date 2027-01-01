@@ -286,6 +286,7 @@ let package = Package(
         .testTarget(
             name: "CottonTabsTests",
             dependencies: [
+                .product(name: .cottonBase, package: .basePackage),
                 .target(name: .tabsLibrary),
                 .target(name: .genericServiceKit),
                 .target(name: .coreBrowserLibrary),

@@ -100,6 +100,13 @@ struct WebViewStateTransitioningTests {
             with: nil
         )
         #expect(next == .pendingPlugins(urlInfo, settings))
+
+        let whileLoading = try await strategy.transition(
+            from: .updatingWebView(settings, urlInfo),
+            on: .openSite(site),
+            with: nil
+        )
+        #expect(whileLoading == .pendingPlugins(urlInfo, settings))
     }
 
     @MainActor

@@ -26,7 +26,7 @@ public enum WebViewAction: Sendable, ViewModelAction {
     case resolveDomainName(_ useDoH: Bool)
     case createRequestAnyway(IPAddress?)
     case loadWebView
-    case finishLoading(URL, JavaScriptEvaluateble, _ jsEnabled: Bool)
+    case finishLoading(URL, JavaScriptEvaluateble, _ jsEnabled: Bool, expectedSiteTabID: UUID? = nil)
     case startView(URLInfo)
 
     // middle actions

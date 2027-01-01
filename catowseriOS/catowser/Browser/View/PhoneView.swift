@@ -144,7 +144,7 @@ struct PhoneView<
                 maxWidth: .infinity,
                 maxHeight: CGFloat.searchViewHeight
             )
-            if toolbarVM.state.showProgress {
+            if !contentType.isStatic && toolbarVM.state.showProgress {
                 ProgressView(value: toolbarVM.state.loadingProgress)
             }
             if showSearchSuggestions {
@@ -223,7 +223,7 @@ struct PhoneView<
                     $searchBarAction,
                     searchBarVM
                 ).frame(minWidth: 0, maxWidth: .infinity)
-                if toolbarVM.state.showProgress {
+                if !contentType.isStatic && toolbarVM.state.showProgress {
                     ProgressView(value: toolbarVM.state.loadingProgress)
                 }
                 if showSearchSuggestions {

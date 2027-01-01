@@ -119,6 +119,8 @@ extension WebContentCoordinator: Navigating {
         // a lot of tabs are opened.
         // It is because it's very tricky to save navigation history
         // for reused web view and for some other reasons.
+        delegate = nil
+        viewModel?.siteNavigation = nil
         startedVC?.viewController.removeFromChild()
         parent?.coordinatorDidFinish(self)
     }

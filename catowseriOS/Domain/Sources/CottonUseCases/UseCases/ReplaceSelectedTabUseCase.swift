@@ -7,6 +7,7 @@
 //
 
 import AutoMockable
+import Foundation
 import CoreBrowser
 import CottonTabs
 import BaseUseCaseKit
@@ -17,6 +18,8 @@ public protocol ReplaceSelectedTabUseCase: CoreUseCase, AutoMockable, Sendable {
     ///
     /// - Parameter tabContent: A tab content to replace with
     func execute(input: CoreBrowser.Tab.ContentType) async throws
+    /// A page-load callback may only update the site tab that initiated it.
+    func execute(input: CoreBrowser.Tab.ContentType, expectedSiteTabID: UUID) async throws
 }
 
 public final class ReplaceSelectedTabUseCaseImpl: ReplaceSelectedTabUseCase {
@@ -27,17 +30,18 @@ public final class ReplaceSelectedTabUseCaseImpl: ReplaceSelectedTabUseCase {
     }
 
     public func execute(input tabContent: CoreBrowser.Tab.ContentType) async throws {
-        let tabs = try await tabsDataService.readAllTabs()
-        let selectedTabId = try await tabsDataService.readSelectedTabId()
-        guard var tab = tabs.first(where: { $0.id == selectedTabId }) else {
-            throw AppError.tabsServiceError(.selectedNotFound)
-        }
-        guard tab.contentType != tabContent else {
-            return
-        }
-        tab.contentType = tabContent
-        tab.previewData = nil
-        let serviceData = await tabsDataService.sendCommand(.updateTab(tab), nil)
+        try await replace(tabContent, expectedSiteTabID: nil)
+    }
+
+    public func execute(input: CoreBrowser.Tab.ContentType, expectedSiteTabID: UUID) async throws {
+        try await replace(input, expectedSiteTabID: expectedSiteTabID)
+    }
+
+    private func replace(_ tabContent: CoreBrowser.Tab.ContentType, expectedSiteTabID: UUID?) async throws {
+        let serviceData = await tabsDataService.sendCommand(
+            .replaceContent(tabContent, expectedSiteTabID: expectedSiteTabID),
+            nil
+        )
         guard case let .finished(result) = serviceData.tabContentReplaced else {
             throw AppError.commandNotFinishedYet
         }

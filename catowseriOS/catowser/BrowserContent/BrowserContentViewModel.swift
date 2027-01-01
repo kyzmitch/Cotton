@@ -17,6 +17,7 @@ import CottonTabs
 @MainActor final class BrowserContentViewModel: ObservableObject {
     /// View content type. https://stackoverflow.com/a/56724174
     @Published var contentType: CoreBrowser.Tab.ContentType
+    @Published private(set) var selectedTabID: UUID?
     /// Tab's content loading
     @Published var loading: Bool
     /// Web view needs an update after changing selected tab content.
@@ -133,6 +134,7 @@ extension BrowserContentViewModel: TabsObserver {
         _ content: CoreBrowser.Tab.ContentType,
         _ identifier: UUID
     ) async {
+        selectedTabID = identifier
         if let previousValue = previousTabContent, previousValue.isStatic && previousValue == content {
             // Optimization to not do remove & insert of the same static view
             return
@@ -161,6 +163,7 @@ extension BrowserContentViewModel: TabsObserver {
         _ tab: CoreBrowser.Tab,
         at index: Int
     ) async {
+        guard tab.id == selectedTabID else { return }
         if loading {
             loading = false
         }
